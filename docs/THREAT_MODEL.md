@@ -17,8 +17,8 @@
 | 7 | Receita maliciosa | Operações fechadas; campo desconhecido ou repetido recusado; endereço montado pelo código | `RecipeReaderTests` | Testado |
 | 8 | Queda no meio da instalação | Diário completo antes da primeira mudança | `InstallerTests`, com queda em cada passo, inclusive na volta e na recuperação | Testado |
 | 9 | Perda de arquivo alterado pela pessoa | Comparação de hash; o que mudou fica ou é guardado | `InstallerTests` | Testado |
-| 10 | Catálogo remoto falso ou antigo | Assinatura e recusa de versão menor | | Não há catálogo remoto ainda |
-| 11 | Injeção em linha de comando | Lista de argumentos, sem shell | | Fase 2 |
+| 10 | Catálogo remoto falso ou antigo | Assinatura e recusa de versão menor | | Não há catálogo remoto (ADR 0006) |
+| 11 | Injeção em linha de comando | Lista de argumentos, sem shell; iniciador de mod só abre com o hash instalado | `SteamTests` | Testado |
 | 12 | Vazamento da chave do Nexus | Gerenciador de Credenciais; nunca em log | | Quando houver fonte Nexus |
 | 13 | Dados pessoais no diagnóstico | Filtro de usuário, caminho e chave | | Fase 3 |
 | 14 | Action de terceiro comprometida | SHA fixo, permissões mínimas | Revisão | Ativo |

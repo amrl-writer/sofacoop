@@ -1,0 +1,35 @@
+name: Vigia do catálogo
+on:
+  schedule:
+    - cron: '43 10 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  versoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/catalog-watch.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+  pacotes-reais:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/SofaCoop.Integration.Tests -c Release --filter "FullyQualifiedName~RealPackageTests"
+        env:
+          SOFACOOP_TESTES_DE_REDE: 1

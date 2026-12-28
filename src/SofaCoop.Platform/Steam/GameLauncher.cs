@@ -1,0 +1,47 @@
+using System.Diagnostics;
+using System.Globalization;
+using SofaCoop.Core.Install;
+using SofaCoop.Core.Recipes;
+using SofaCoop.Platform.Files;
+
+namespace SofaCoop.Platform.Steam;
+
+public enum LaunchFailure
+{
+    SteamNotFound,
+
+    /// <summary>O iniciador do mod não é o que o launcher instalou.</summary>
+    LauncherChanged,
+    LauncherMissing,
+}
+
+public sealed class LaunchException(LaunchFailure failure) : Exception(failure.ToString())
+{
+    public LaunchFailure Failure { get; } = failure;
+}
+
+public static class GameLauncher
+{
+    /// <summary>Argumentos vão em lista, nunca concatenados, e nada passa por um shell.</summary>
+    public static ProcessStartInfo Prepare(Recipe recipe, GameFolder game, InstallRecord record, string? steamFolder)
+    {
+        if (recipe.Launch.Kind == LaunchKind.Steam)
+        {
+            var steam = steamFolder is null ? null : Path.Combine(steamFolder, "steam.exe");
+            if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
+            return new ProcessStartInfo(steam, ["-applaunch", recipe.Game.SteamAppId.ToString(CultureInfo.InvariantCulture)]) { UseShellExecute = false };
+        }
+
+        var relative = recipe.Launch.Path!;
+        var path = game.Resolve(relative);
+        var installed = record.Files.FirstOrDefault(f => f.Path.Equals(relative.Value, StringComparison.OrdinalIgnoreCase));
+        if (installed is null || !File.Exists(path)) throw new LaunchException(LaunchFailure.LauncherMissing);
+        if (FileHash.Compute(path) != installed.NewSha256) throw new LaunchException(LaunchFailure.LauncherChanged);
+        return new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = game.Root };
+    }
+
+    public static void Start(ProcessStartInfo info)
+    {
+        using var _ = Process.Start(info);
+    }
+}
