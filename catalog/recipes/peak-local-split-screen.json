@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "peak-local-split-screen",
+  "game": { "name": "PEAK", "steamAppId": 3527290, "executable": "PEAK.exe" },
+  "mode": "native-splitscreen",
+  "players": { "min": 2, "max": 4 },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": { "kind": "steam" },
+  "howToPlay": [
+    "No menu do PEAK, escolha \"Split the screen\".",
+    "Cada pessoa aperta A no próprio controle.",
+    "Com todos dentro, o jogador 1 aperta Start.",
+    "Com 2 ou 3 pessoas, escolha a divisão da tela com esquerda e direita, e aperte A."
+  ],
+  "prepare": [
+    { "op": "requireFile", "path": "PEAK_Data/ScriptingAssemblies.json" },
+    {
+      "op": "conflictFile",
+      "path": "PEAK_Data/Managed/PeakSplitScreen.dll",
+      "reason": "O mod já foi instalado pelo instalador do próprio autor. Abra aquele instalador, remova o mod e volte aqui."
+    },
+    {
+      "op": "conflictFile",
+      "path": "BepInEx/plugins/PeakSplitScreen.dll",
+      "reason": "O mod já foi copiado à mão. Apague o arquivo BepInEx/plugins/PeakSplitScreen.dll e volte aqui."
+    },
+    { "op": "backupPath", "root": "localLowAppData", "path": "LandCrab/PEAK" }
+  ],
+  "packages": [
+    {
+      "id": "bepinex",
+      "source": "thunderstore",
+      "ref": "BepInEx/BepInExPack_PEAK/5.4.75301",
+      "author": "BepInEx",
+      "sha256": "a71432613ab0b2f560046bc341d949c9d853b4f5d5223ab5e7f2ef1f113522e7",
+      "sizeBytes": 670172,
+      "install": [{ "op": "extract", "from": "BepInExPack_PEAK", "to": "." }]
+    },
+    {
+      "id": "local-split-screen",
+      "source": "thunderstore",
+      "ref": "LeFinnaBust/PEAK_Local_Split_Screen/1.1.0",
+      "author": "LeFinnaBust",
+      "sha256": "063b7fb01dc060b3ef7f0028d12d52309c53ac7e729eca83e339a611a2c53bb0",
+      "sizeBytes": 299372,
+      "install": [
+        {
+          "op": "copy",
+          "from": "plugins/PeakSplitScreen.dll",
+          "to": "BepInEx/plugins/LeFinnaBust-PEAK_Local_Split_Screen/PeakSplitScreen.dll"
+        }
+      ]
+    }
+  ]
+}
