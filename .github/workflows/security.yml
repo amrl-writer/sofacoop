@@ -26,8 +26,10 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks git . --redact --no-banner
       - name: Autor dos commits não expõe e-mail pessoal
+        # No PR, HEAD é um merge temporário que o GitHub cria com o e-mail da conta. Ele não vai para a main.
         run: |
-          bad=$(git log --all --format='%ae%n%ce' | sort -u | grep -Ev '@users\.noreply\.github\.com$|^noreply@github\.com$' || true)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then refs="HEAD^1 HEAD^2"; else refs=HEAD; fi
+          bad=$(git log $refs --format='%ae%n%ce' | sort -u | grep -Ev '@users\.noreply\.github\.com$|^noreply@github\.com$' || true)
           if [ -n "$bad" ]; then echo "Há commit com e-mail fora do noreply."; exit 1; fi
 
   dependencias:
