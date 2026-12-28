@@ -1,0 +1,21 @@
+bin/
+obj/
+artifacts/
+TestResults/
+coverage*.json
+coverage*.xml
+.vs/
+.idea/
+.vscode/
+*.user
+# Segredos, mods e arquivos de jogo nunca entram no repositório
+.env
+*.pem
+*.pfx
+*.key
+*.zip
+*.7z
+*.rar
+*.dll
+*.exe
+.claude/settings.local.json
