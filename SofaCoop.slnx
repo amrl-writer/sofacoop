@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SofaCoop.App/SofaCoop.App.csproj" />
     <Project Path="src/SofaCoop.Core/SofaCoop.Core.csproj" />
     <Project Path="src/SofaCoop.Platform/SofaCoop.Platform.csproj" />
     <Project Path="src/SofaCoop.Sources/SofaCoop.Sources.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SofaCoop.App.Tests/SofaCoop.App.Tests.csproj" />
     <Project Path="tests/SofaCoop.Core.Tests/SofaCoop.Core.Tests.csproj" />
     <Project Path="tests/SofaCoop.Integration.Tests/SofaCoop.Integration.Tests.csproj" />
   </Folder>

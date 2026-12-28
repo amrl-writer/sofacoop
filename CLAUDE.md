@@ -8,6 +8,7 @@
 dotnet build -c Release
 dotnet test tests/SofaCoop.Core.Tests -c Release -p:CollectCoverage=true
 dotnet test tests/SofaCoop.Integration.Tests -c Release
+dotnet test tests/SofaCoop.App.Tests -c Release   # SOFACOOP_CAPTURAS=<pasta> salva as telas
 dotnet format --verify-no-changes
 ```
 

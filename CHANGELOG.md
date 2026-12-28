@@ -13,3 +13,5 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Detecção de jogos da Steam e abertura do jogo.
 - Receita experimental do PEAK.
 - Verificação semanal de versões novas e links quebrados.
+- Interface completa, navegável só com controle.
+- Diagnóstico sem dados pessoais e registro local com rotação.

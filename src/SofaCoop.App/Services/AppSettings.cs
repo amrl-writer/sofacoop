@@ -1,0 +1,31 @@
+using System.Text.Json;
+
+namespace SofaCoop.App.Services;
+
+public sealed class AppSettings
+{
+    public bool FullScreen { get; set; } = true;
+
+    /// <summary>Pastas apontadas pela pessoa, por App ID.</summary>
+    public Dictionary<uint, string> GameFolders { get; init; } = [];
+
+    public static AppSettings Load(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings() : new AppSettings();
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            // Preferência ilegível não impede de jogar; volta ao padrão.
+            return new AppSettings();
+        }
+    }
+
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(this));
+        File.Move(path + ".tmp", path, overwrite: true);
+    }
+}

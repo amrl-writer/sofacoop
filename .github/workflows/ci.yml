@@ -33,3 +33,13 @@ jobs:
         run: dotnet test tests/SofaCoop.Core.Tests --no-build -c Release -p:CollectCoverage=true
       - name: Testes de integração
         run: dotnet test tests/SofaCoop.Integration.Tests --no-build -c Release
+      - name: Fluxos de tela só com controle
+        run: dotnet test tests/SofaCoop.App.Tests --no-build -c Release
+        env:
+          SOFACOOP_CAPTURAS: ${{ github.workspace }}/artifacts/capturas
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: capturas-1080p
+          path: artifacts/capturas
+          retention-days: 14

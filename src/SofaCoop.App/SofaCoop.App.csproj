@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SofaCoop</AssemblyName>
+    <RootNamespace>SofaCoop.App</RootNamespace>
+    <ApplicationIcon>Assets/sofacoop.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <Description>Instala e abre mods de coop local na mesma tela</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <ProjectReference Include="../SofaCoop.Platform/SofaCoop.Platform.csproj" />
+    <ProjectReference Include="../SofaCoop.Sources/SofaCoop.Sources.csproj" />
+    <EmbeddedResource Include="../../catalog/recipes/*.json" LogicalName="recipes/%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets/**" />
+    <InternalsVisibleTo Include="SofaCoop.App.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,225 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="using:SofaCoop.App.Screens"
+        xmlns:t="using:SofaCoop.App.Localization"
+        x:Class="SofaCoop.App.Views.ShellWindow"
+        x:DataType="s:Shell"
+        Title="SofaCoop"
+        Icon="avares://SofaCoop/Assets/sofacoop.ico"
+        Width="1280" Height="720" MinWidth="960" MinHeight="540"
+        Background="{StaticResource Night}">
+  <Window.DataTemplates>
+    <DataTemplate DataType="s:ScreenAction">
+      <Button Content="{Binding Text}" Command="{Binding Command}" Classes.primary="{Binding Primary}" />
+    </DataTemplate>
+
+    <DataTemplate DataType="s:LibraryScreen">
+      <DockPanel>
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="{x:Static t:Texts.Settings}" Command="{Binding Settings}" />
+        <TextBlock DockPanel.Dock="Bottom" Classes="good" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Games}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="28" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="s:GameCard">
+              <StackPanel Width="380" Spacing="12">
+                <Button Classes="card" Height="540" Command="{Binding Open}" AutomationProperties.Name="{Binding Name}">
+                  <Panel>
+                    <TextBlock Text="{Binding Name}" Classes="title" FontSize="48" LineHeight="54" Margin="28" VerticalAlignment="Bottom" />
+                    <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                  </Panel>
+                </Button>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="32" Margin="12,0" />
+                <TextBlock Text="{Binding Status}" Classes="quiet" Classes.good="{Binding Ready}" Margin="12,0" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:GameScreen">
+      <Grid ColumnDefinitions="460,80,620,80,*">
+        <Border CornerRadius="24" ClipToBounds="True" Height="690" VerticalAlignment="Top" Background="{StaticResource Panel}">
+          <Panel>
+            <TextBlock Text="{Binding Title}" Classes="title" Margin="36" VerticalAlignment="Bottom" />
+            <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="2" Spacing="20">
+          <TextBlock Classes="lead quiet" Text="{Binding Players}" />
+          <TextBlock Classes="lead good" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="warn" Text="{Binding Warning}" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,-10,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+        <StackPanel Grid.Column="4" Spacing="20" IsVisible="{Binding HasSteps}">
+          <TextBlock Classes="lead" FontWeight="SemiBold" Text="{x:Static t:Texts.HowToPlay}" />
+          <ItemsControl ItemsSource="{Binding Steps}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="20" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" LineHeight="40" /></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:PlanScreen">
+      <StackPanel Spacing="28" MaxWidth="1400" HorizontalAlignment="Left">
+        <TextBlock Classes="lead" FontWeight="SemiBold" Text="{x:Static t:Texts.PlanDownload}" />
+        <ItemsControl ItemsSource="{Binding Downloads}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="s:PlannedDownload">
+              <Border Background="{StaticResource Panel}" CornerRadius="16" Padding="32,22">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="32" />
+                    <TextBlock Text="{Binding Origin}" Classes="quiet" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Size}" VerticalAlignment="Center" Margin="60,0,0,0" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="16" Margin="-10,12,0,0">
+          <Button Classes="primary" Content="{x:Static t:Texts.PlanStart}" Command="{Binding Start}" />
+          <Button Content="{x:Static t:Texts.Cancel}" Command="{Binding Cancel}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:ProgressScreen">
+      <StackPanel VerticalAlignment="Center" Spacing="40">
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" IsIndeterminate="{Binding Indeterminate}" Height="28" CornerRadius="14" Foreground="{StaticResource Lamp}" Background="{StaticResource Panel}" />
+        <TextBlock Classes="lead quiet" Text="{Binding Hint}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:RestoreScreen">
+      <Grid ColumnDefinitions="*,80,760">
+        <StackPanel Spacing="28">
+          <TextBlock Classes="lead" Text="{x:Static t:Texts.RestoreExplain}" />
+          <StackPanel Margin="-10,0,-10,0" Spacing="8">
+            <Button Classes="primary" Content="{x:Static t:Texts.RestoreSetAside}" Command="{Binding SetAside}" />
+            <Button Content="{x:Static t:Texts.RestoreKeep}" Command="{Binding Keep}" />
+            <Button Content="{x:Static t:Texts.Cancel}" Command="{Binding Cancel}" />
+          </StackPanel>
+        </StackPanel>
+        <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="24" Padding="36" VerticalAlignment="Top">
+          <ItemsControl ItemsSource="{Binding Files}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="18" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="26" /></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:PadsScreen">
+      <StackPanel Spacing="36">
+        <TextBlock Classes="lead quiet" Text="{x:Static t:Texts.PadsHint}" />
+        <ItemsControl ItemsSource="{Binding Slots}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="28" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="s:PadSlot">
+              <Border Background="{StaticResource Panel}" CornerRadius="24" Padding="36" Height="300" Classes.pressed="{Binding Pressed}" Classes.off="{Binding !Connected}">
+                <Border.Styles>
+                  <Style Selector="Border.pressed"><Setter Property="Background" Value="{StaticResource PanelUp}" /></Style>
+                  <Style Selector="Border.off"><Setter Property="Opacity" Value="0.6" /></Style>
+                </Border.Styles>
+                <DockPanel>
+                  <Border DockPanel.Dock="Top" Width="88" Height="88" CornerRadius="44" HorizontalAlignment="Left"
+                          Background="{Binding Index, Converter={x:Static s:PlayerColors.Converter}}" />
+                  <StackPanel VerticalAlignment="Bottom" Spacing="6">
+                    <TextBlock Text="{Binding Name}" FontSize="36" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding State}" Classes="quiet" />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="warn" Text="{Binding Missing}" IsVisible="{Binding Missing, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:FolderScreen">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="lead" Text="{Binding Hint}" />
+        <TextBlock DockPanel.Dock="Top" Classes="quiet" Text="{Binding Location}" Margin="0,12,0,24" />
+        <ScrollViewer Margin="-10,0,0,0">
+          <ItemsControl ItemsSource="{Binding Entries}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="s:FolderEntry">
+                <Button Content="{Binding Name}" Command="{Binding Open}" Classes.primary="{Binding Primary}" Padding="36,14" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:ErrorScreen">
+      <StackPanel Spacing="28" MaxWidth="1300" HorizontalAlignment="Left">
+        <TextBlock Classes="lead" FontSize="40" LineHeight="54" Text="{Binding What}" />
+        <TextBlock Classes="lead quiet" Text="{x:Static t:Texts.ErrorNext}" Margin="0,16,0,-16" />
+        <TextBlock Classes="lead" Text="{Binding Next}" />
+        <StackPanel Orientation="Horizontal" Spacing="16" Margin="-10,20,0,0">
+          <Button Classes="primary" Content="{x:Static t:Texts.TryAgain}" Command="{Binding Retry}" />
+          <Button Content="{x:Static t:Texts.GoBack}" Command="{Binding Leave}" />
+          <Button Content="{x:Static t:Texts.CopyDiagnostics}" Command="{Binding Copy}" />
+        </StackPanel>
+        <TextBlock Classes="good" Text="{Binding Copied}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:SettingsScreen">
+      <Grid ColumnDefinitions="760,80,*">
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <StackPanel Grid.Column="2" Spacing="24">
+          <TextBlock Classes="lead good" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Text="{Binding Version}" />
+          <TextBlock Classes="quiet" LineHeight="40" Text="{x:Static t:Texts.AboutPrivacy}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <!-- Desenhado em 1920x1080 e escalado por igual: na TV, 24 px continuam 24 px. -->
+  <Viewbox Stretch="Uniform">
+    <DockPanel Width="1920" Height="1080">
+      <Border DockPanel.Dock="Bottom" Padding="96,0,96,40">
+        <StackPanel Orientation="Horizontal" Spacing="44">
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource Mint}"><TextBlock Text="A" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Night}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <TextBlock Text="{x:Static t:Texts.Confirm}" FontSize="26" Classes="quiet" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding Current.CanGoBack}">
+            <Border Width="40" Height="40" CornerRadius="20" Background="#FF7D6B"><TextBlock Text="B" FontSize="24" FontWeight="Bold" Foreground="{StaticResource Night}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <TextBlock Text="{x:Static t:Texts.GoBack}" FontSize="26" Classes="quiet" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="96,56,96,36">
+        <TextBlock Classes="title" Text="{Binding Current.Title}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+          <Image Source="avares://SofaCoop/Assets/sofacoop.png" Width="48" Height="48" />
+          <TextBlock Text="SofaCoop" Classes="quiet" VerticalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+      <ContentControl Name="Stage" Content="{Binding Current}" Margin="76,0,76,32" Padding="20,0" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+    </DockPanel>
+  </Viewbox>
+</Window>

@@ -20,7 +20,7 @@
 | 10 | Catálogo remoto falso ou antigo | Assinatura e recusa de versão menor | | Não há catálogo remoto (ADR 0006) |
 | 11 | Injeção em linha de comando | Lista de argumentos, sem shell; iniciador de mod só abre com o hash instalado | `SteamTests` | Testado |
 | 12 | Vazamento da chave do Nexus | Gerenciador de Credenciais; nunca em log | | Quando houver fonte Nexus |
-| 13 | Dados pessoais no diagnóstico | Filtro de usuário, caminho e chave | | Fase 3 |
+| 13 | Dados pessoais no diagnóstico | `Redactor`; montado só a pedido | `DiagnosticsTests`, `FlowTests` | Testado |
 | 14 | Action de terceiro comprometida | SHA fixo, permissões mínimas | Revisão | Ativo |
 | 15 | Segredo ou nome real no Git | gitleaks e checagem de autor no CI | `security.yml` | Ativo |
 | 16 | Registro local adulterado apontando para fora do jogo | Caminhos do registro passam pela mesma validação | `InstallerTests` | Testado |

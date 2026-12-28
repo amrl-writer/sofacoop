@@ -1,0 +1,97 @@
+using System.Windows.Input;
+using Avalonia.Media.Imaging;
+using SofaCoop.App.Localization;
+using SofaCoop.App.Services;
+using SofaCoop.Core.Planning;
+using SofaCoop.Core.Recipes;
+using SofaCoop.Platform.Install;
+
+namespace SofaCoop.App.Screens;
+
+public sealed record ScreenAction(string Text, ICommand Command, bool Primary);
+
+/// <summary>Um jogo, com uma ação principal conforme a situação dele.</summary>
+public sealed class GameScreen : Screen
+{
+    private readonly GameStatus _status;
+
+    public GameScreen(Shell shell, Recipe recipe, string? notice = null) : base(shell)
+    {
+        _status = shell.Service.GetStatus(recipe);
+        Notice = notice;
+        Cover = LibraryScreen.LoadCover(shell, recipe);
+        Players = Texts.Format(Texts.Players, recipe.Players.Min, recipe.Players.Max);
+        Warning = FindWarning();
+        Actions = BuildActions().ToList();
+        Steps = _status.Installed is null ? [] : recipe.HowToPlay.Select((text, i) => $"{i + 1}. {text}").ToList();
+    }
+
+    public override string Title => _status.Recipe.Game.Name;
+
+    public string? Notice { get; }
+
+    public Bitmap? Cover { get; }
+
+    public string Players { get; }
+
+    public string? Warning { get; }
+
+    public IReadOnlyList<ScreenAction> Actions { get; }
+
+    public IReadOnlyList<string> Steps { get; }
+
+    public bool HasSteps => Steps.Count > 0;
+
+    private string? FindWarning() =>
+        _status.Recipe.Status == RecipeStatus.Broken ? _status.Recipe.StatusReason
+        : _status.Game is null ? Texts.GameMissingHint
+        : _status.Build == BuildCompatibility.Changed ? Texts.BuildChangedHint
+        : _status.Recipe.Status == RecipeStatus.Experimental ? Texts.ExperimentalHint
+        : null;
+
+    private IEnumerable<ScreenAction> BuildActions()
+    {
+        var recipe = _status.Recipe;
+        ScreenAction Action(string text, Action run, bool primary = false) => new(text, new ActionCommand(Shell, run), primary);
+        var pickFolder = () => Shell.Go(new FolderScreen(Shell, recipe));
+
+        if (_status.Installed is not null)
+        {
+            // Receita bloqueada depois de instalada: só resta voltar.
+            var blocked = recipe.Status == RecipeStatus.Broken;
+            var changed = _status.Build == BuildCompatibility.Changed;
+            if (!blocked) yield return Action(changed ? Texts.PlayAnyway : Texts.PlayCoop, () => Shell.Go(new PadsScreen(Shell, _status)), primary: true);
+            if (changed && !blocked) yield return new ScreenAction(Texts.LookForUpdate, new ActionCommand(Shell, OpenModPage), false);
+            yield return new ScreenAction(Texts.Restore, new ActionCommand(Shell, RestoreAsync), blocked);
+        }
+        else if (recipe.Status != RecipeStatus.Broken)
+        {
+            if (_status.Game is null) yield return Action(Texts.PointToFolder, pickFolder, primary: true);
+            else
+            {
+                yield return Action(Texts.InstallCoop, () =>
+                {
+                    CoopService.CheckBeforeDownload(_status);
+                    Shell.Go(new PlanScreen(Shell, _status));
+                }, primary: true);
+                yield return Action(Texts.ChangeFolder, pickFolder);
+            }
+        }
+
+        yield return Action(Texts.GoBack, Back, primary: recipe.Status == RecipeStatus.Broken && _status.Installed is null);
+    }
+
+    private Task OpenModPage()
+    {
+        // O último pacote é o mod; os anteriores são dependências dele.
+        var mod = _status.Recipe.Packages[^1];
+        return PackageReference.TryParse(mod.Source, mod.Ref, out var reference) ? Shell.OpenPage(reference.PageUri) : Task.CompletedTask;
+    }
+
+    private async Task RestoreAsync()
+    {
+        var changes = await Shell.Service.FindChangesAsync(_status);
+        if (changes.Count > 0) Shell.Go(new RestoreScreen(Shell, _status, changes));
+        else await RestoreScreen.RunAsync(Shell, _status, RestoreMode.KeepChanged);
+    }
+}

@@ -12,6 +12,7 @@ Precisa do SDK do .NET 10.
 dotnet build -c Release
 dotnet test tests/SofaCoop.Core.Tests -c Release -p:CollectCoverage=true
 dotnet test tests/SofaCoop.Integration.Tests -c Release
+dotnet test tests/SofaCoop.App.Tests -c Release
 ```
 
 ## Limites

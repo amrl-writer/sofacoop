@@ -1,0 +1,225 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using SofaCoop.Core.Install;
+using SofaCoop.Core.Packages;
+using SofaCoop.Core.Planning;
+using SofaCoop.Core.Recipes;
+using SofaCoop.Platform.Diagnostics;
+using SofaCoop.Platform.Files;
+using SofaCoop.Platform.Install;
+using SofaCoop.Platform.Steam;
+using SofaCoop.Sources;
+
+namespace SofaCoop.App.Services;
+
+/// <param name="Game">Nulo quando o jogo não foi encontrado.</param>
+/// <param name="Installed">Nulo quando o coop não está instalado.</param>
+public sealed record GameStatus(Recipe Recipe, InstalledGame? Game, InstallRecord? Installed, BuildCompatibility Build);
+
+public sealed class GameNotReadyException() : Exception("O jogo está baixando ou atualizando na Steam.");
+
+/// <summary>O que muda entre o programa de verdade e os testes.</summary>
+public sealed record CoopServiceOptions(string DataFolder)
+{
+    public SteamLibrary Steam { get; init; } = SteamLibrary.Detect();
+    public IReadOnlyList<Recipe> Recipes { get; init; } = Catalog.Load();
+    public PackageDownloader Downloader { get; init; } = new();
+    public InstallEnvironment Environment { get; init; } = new();
+    public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
+}
+
+public sealed class CoopService
+{
+    private const int LogTailLines = 150;
+    private readonly CoopServiceOptions _options;
+    private readonly string _settingsPath;
+
+    public CoopService(CoopServiceOptions options)
+    {
+        _options = options;
+        _settingsPath = Path.Combine(options.DataFolder, "settings.json");
+        Settings = AppSettings.Load(_settingsPath);
+        Log = new FileLog(Path.Combine(options.DataFolder, "logs"));
+    }
+
+    public static string Version => typeof(CoopService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    public string DataFolder => _options.DataFolder;
+
+    public AppSettings Settings { get; }
+
+    public FileLog Log { get; }
+
+    public IReadOnlyList<Recipe> Recipes => _options.Recipes;
+
+    public string? SteamFolder => _options.Steam.SteamFolder;
+
+    public void SaveSettings() => Settings.Save(_settingsPath);
+
+    public GameStatus GetStatus(Recipe recipe)
+    {
+        var game = Settings.GameFolders.TryGetValue(recipe.Game.SteamAppId, out var folder) && Directory.Exists(folder)
+            ? SteamLibrary.FromFolder(folder, recipe.Game.SteamAppId)
+            : _options.Steam.Find(recipe.Game.SteamAppId);
+        if (game is null) return new GameStatus(recipe, null, null, BuildCompatibility.Unknown);
+        var installed = InstallerFor(game).Installed;
+        return new GameStatus(recipe, game, installed, GameBuildCheck.Evaluate(recipe, game.Build, installed?.GameBuild));
+    }
+
+    /// <summary>Resolve instalações interrompidas. Devolve verdadeiro se desfez ou terminou alguma.</summary>
+    public bool RecoverAll()
+    {
+        var changed = false;
+        foreach (var recipe in Recipes)
+        {
+            if (GetStatus(recipe).Game is not { } game || !InstallerFor(game).NeedsRecovery) continue;
+            var result = InstallerFor(game).Recover();
+            Log.Write($"{recipe.Id}: recuperação = {result}");
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    /// <summary>Confere o que dá para conferir antes de gastar a internet da pessoa.</summary>
+    public static void CheckBeforeDownload(GameStatus status)
+    {
+        if (!status.Game!.FullyInstalled) throw new GameNotReadyException();
+        var problems = InstallPlanner.CheckGame(status.Recipe, new GameFolder(status.Game.Folder));
+        if (problems.Count > 0) throw new PlanException(problems);
+    }
+
+    public async Task InstallAsync(GameStatus status, IProgress<InstallProgress> progress, CancellationToken cancellation)
+    {
+        CheckBeforeDownload(status);
+        var recipe = status.Recipe;
+        Log.Write($"{recipe.Id}: instalando, build {status.Game!.Build ?? "?"}");
+        var packages = new Dictionary<string, IPackageContents>();
+        try
+        {
+            var total = recipe.Packages.Sum(p => p.SizeBytes);
+            long done = 0;
+            foreach (var package in recipe.Packages)
+            {
+                var before = done;
+                var file = await FetchAsync(package, new Relay(p => progress.Report(new(InstallStage.Downloading, (before + (p * package.SizeBytes)) / total))), cancellation).ConfigureAwait(false);
+                packages[package.Id] = ZipPackage.Open(file, package.Sha256, ArchiveLimits.Default);
+                done += package.SizeBytes;
+            }
+
+            cancellation.ThrowIfCancellationRequested();
+            progress.Report(new(InstallStage.Installing, 0));
+            await Task.Run(() =>
+            {
+                var folder = new GameFolder(status.Game.Folder);
+                var plan = InstallPlanner.Create(recipe, packages, folder);
+                InstallerFor(status.Game).Install(plan, packages, status.Game.Build, new Relay(p => progress.Report(new(InstallStage.Installing, p))));
+            }, CancellationToken.None).ConfigureAwait(false);
+            Log.Write($"{recipe.Id}: instalado");
+        }
+        finally
+        {
+            foreach (var package in packages.Values.OfType<IDisposable>()) package.Dispose();
+        }
+    }
+
+    public Task<IReadOnlyList<string>> FindChangesAsync(GameStatus status) => Task.Run(() => InstallerFor(status.Game!).FindChanges());
+
+    public async Task<RestoreReport> RestoreAsync(GameStatus status, RestoreMode mode)
+    {
+        var report = await Task.Run(() => InstallerFor(status.Game!).Uninstall(mode)).ConfigureAwait(false);
+        Log.Write($"{status.Recipe.Id}: voltou ao original; mantidos {report.Kept.Count}, guardados {report.SetAside.Count}");
+        return report;
+    }
+
+    public void Play(GameStatus status)
+    {
+        var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder);
+        Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
+        _options.Start(info);
+    }
+
+    /// <summary>Texto para colar numa mensagem. Só é montado quando a pessoa pede.</summary>
+    public string BuildDiagnostics(int connectedPads)
+    {
+        var text = new StringBuilder();
+        text.AppendLine(CultureInfo.InvariantCulture, $"SofaCoop {Version}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"{RuntimeInformation.OSDescription}, {RuntimeInformation.OSArchitecture}, .NET {Environment.Version}");
+        text.AppendLine(CultureInfo.InvariantCulture, $"Memória: {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024 / 1024} MB; controles: {connectedPads}; Steam: {(SteamFolder is null ? "não encontrada" : "encontrada")}");
+        foreach (var recipe in Recipes)
+        {
+            text.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"[{recipe.Id}] {recipe.Status}");
+            try
+            {
+                var status = GetStatus(recipe);
+                if (status.Game is not { } game)
+                {
+                    text.AppendLine("jogo não encontrado");
+                    continue;
+                }
+
+                text.AppendLine(CultureInfo.InvariantCulture, $"pasta {game.Folder}; build {game.Build ?? "?"}; completo {game.FullyInstalled}; compatibilidade {status.Build}");
+                if (status.Installed is not { } record) continue;
+                text.AppendLine(CultureInfo.InvariantCulture, $"instalado em {record.InstalledAt:u}, build {record.GameBuild ?? "?"}, {record.Files.Count} arquivos");
+                foreach (var file in InstallerFor(game).FindChanges()) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
+                AppendTail(text, Path.Combine(game.Folder, "BepInEx", "LogOutput.log"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InstallException)
+            {
+                text.AppendLine(CultureInfo.InvariantCulture, $"falha ao ler: {ex.Message}");
+            }
+        }
+
+        AppendTail(text, Log.FilePath);
+        return Redactor.ForCurrentUser().Clean(text.ToString());
+    }
+
+    private static void AppendTail(StringBuilder text, string path)
+    {
+        if (!File.Exists(path)) return;
+        text.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"--- {Path.GetFileName(path)}");
+        // O jogo aberto mantém o registro dele aberto para escrita.
+        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        var tail = new Queue<string>();
+        while (reader.ReadLine() is { } line)
+        {
+            tail.Enqueue(line);
+            if (tail.Count > LogTailLines) tail.Dequeue();
+        }
+
+        foreach (var line in tail) text.AppendLine(line);
+    }
+
+    private async Task<string> FetchAsync(RecipePackage package, IProgress<double> progress, CancellationToken cancellation)
+    {
+        var cache = Path.Combine(_options.DataFolder, "downloads");
+        Directory.CreateDirectory(cache);
+        var file = Path.Combine(cache, package.Sha256 + ".zip");
+        if (await Task.Run(() => FileHash.ComputeIfExists(file), cancellation).ConfigureAwait(false) == package.Sha256) return file;
+
+        if (!PackageReference.TryParse(package.Source, package.Ref, out var reference) || reference.DownloadUri is null)
+            throw new InvalidOperationException($"{package.Id}: a fonte não permite baixar direto");
+        await _options.Downloader.DownloadAsync(reference.DownloadUri, file, package.Sha256, package.SizeBytes, progress, cancellation).ConfigureAwait(false);
+        return file;
+    }
+
+    private Installer InstallerFor(InstalledGame game) =>
+        new(Path.Combine(_options.DataFolder, "state"), new GameFolder(game.Folder), environment: _options.Environment);
+
+    /// <summary>Repassa na hora. <see cref="Progress{T}"/> criaria uma fila para cada etapa interna.</summary>
+    private sealed class Relay(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
+    }
+}
+
+public enum InstallStage
+{
+    Downloading,
+    Installing,
+}
+
+public readonly record struct InstallProgress(InstallStage Stage, double Fraction);
