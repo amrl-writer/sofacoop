@@ -1,0 +1,107 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace SofaCoop.Core.Recipes;
+
+/// <summary>Lê uma receita como dado hostil: campo desconhecido, duplicado ou ausente é erro.</summary>
+public static partial class RecipeReader
+{
+    public const int CurrentSchemaVersion = 1;
+    public const int MaxBytes = 256 * 1024;
+    public const long MaxPackageBytes = 2L * 1024 * 1024 * 1024;
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNameCaseInsensitive = false,
+        NumberHandling = JsonNumberHandling.Strict,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+        AllowOutOfOrderMetadataProperties = true,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        MaxDepth = 16,
+        Converters = { new SafeRelativePathConverter(), new JsonStringEnumConverter(null, allowIntegerValues: false) },
+    };
+
+    public static Recipe Read(ReadOnlySpan<byte> utf8Json)
+    {
+        if (utf8Json.Length > MaxBytes) throw new RecipeException([$"passa de {MaxBytes} bytes"]);
+        Recipe recipe;
+        try
+        {
+            recipe = JsonSerializer.Deserialize<Recipe>(utf8Json, Options)
+                ?? throw new RecipeException(["o arquivo contém null"]);
+        }
+        catch (Exception ex) when (ex is JsonException or UnsafePathException or NotSupportedException)
+        {
+            throw new RecipeException(ex.Message, ex);
+        }
+
+        var problems = Validate(recipe).ToList();
+        return problems.Count == 0 ? recipe : throw new RecipeException(problems);
+    }
+
+    private static IEnumerable<string> Validate(Recipe r)
+    {
+        if (r.SchemaVersion != CurrentSchemaVersion) yield return $"schemaVersion {r.SchemaVersion} não é suportado";
+        if (!IdPattern().IsMatch(r.Id)) yield return "id deve ter só letras minúsculas, números e hífen";
+        if (string.IsNullOrWhiteSpace(r.Game.Name)) yield return "game.name vazio";
+        if (r.Game.SteamAppId == 0) yield return "game.steamAppId inválido";
+        if (!IsExe(r.Game.Executable)) yield return "game.executable deve ser um .exe";
+        if (r.Players.Min < 2 || r.Players.Max < r.Players.Min || r.Players.Max > 8) yield return "players fora da faixa";
+        if (r.TestedGameBuilds.Any(b => !BuildPattern().IsMatch(b))) yield return "testedGameBuilds deve ter só números de build";
+        if (r.Status == RecipeStatus.Broken && string.IsNullOrWhiteSpace(r.StatusReason)) yield return "broken exige statusReason";
+        if (r.Status == RecipeStatus.Verified && (r.VerifiedOn is null || r.TestedGameBuilds.Count == 0))
+            yield return "verified exige verifiedOn e testedGameBuilds";
+        if (r.Launch.Kind == LaunchKind.ModLauncher ? r.Launch.Path is null || !IsExe(r.Launch.Path) : r.Launch.Path is not null)
+            yield return "launch.path só vale para modLauncher e deve ser um .exe";
+        if (r.Packages.Count == 0 && r.Status != RecipeStatus.Broken) yield return "sem pacotes";
+        if (r.Packages.Select(p => p.Id).Distinct(StringComparer.Ordinal).Count() != r.Packages.Count) yield return "pacote com id repetido";
+        if (r.Prepare.Any(o => o is not (RequireFileOperation or ConflictFileOperation or BackupPathOperation)))
+            yield return "prepare só aceita requireFile, conflictFile e backupPath";
+
+        foreach (var package in r.Packages)
+        {
+            if (!IdPattern().IsMatch(package.Id)) yield return $"pacote com id inválido: {package.Id}";
+            if (string.IsNullOrWhiteSpace(package.Author)) yield return $"{package.Id}: author vazio";
+            if (!Sha256Pattern().IsMatch(package.Sha256)) yield return $"{package.Id}: sha256 deve ter 64 dígitos hexadecimais minúsculos";
+            if (package.SizeBytes is <= 0 or > MaxPackageBytes) yield return $"{package.Id}: sizeBytes fora do limite";
+            if (!PackageReference.TryParse(package.Source, package.Ref, out _)) yield return $"{package.Id}: ref inválido para {package.Source}";
+            if (package.Install.Count == 0) yield return $"{package.Id}: install vazio";
+        }
+
+        foreach (var operation in r.Prepare.Concat(r.Packages.SelectMany(p => p.Install)))
+            if (ValidateOperation(operation) is { } problem) yield return problem;
+    }
+
+    private static string? ValidateOperation(RecipeOperation operation) => operation switch
+    {
+        CopyOperation c when c.From == SafeRelativePath.Root || c.To == SafeRelativePath.Root => "copy exige arquivo em from e to",
+        // Copiar uma raiz inteira levaria junto dados de outros programas.
+        BackupPathOperation b when b.Path == SafeRelativePath.Root => "backupPath não aceita a pasta raiz",
+        WriteIniOperation i when !IsSingleLine(i.Section) || !IsSingleLine(i.Key) || i.Key.Length == 0 || i.Key.Contains('=', StringComparison.Ordinal)
+            || !IsSingleLine(i.Value) || i.Section.Contains(']', StringComparison.Ordinal) => "writeIni com seção, chave ou valor inválido",
+        WriteJsonOperation j when j.Path.Count == 0 || j.Path.Any(string.IsNullOrEmpty)
+            || j.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False) => "writeJson exige path e valor simples",
+        ConflictFileOperation c when string.IsNullOrWhiteSpace(c.Reason) => "conflictFile exige reason",
+        _ => null,
+    };
+
+    private static bool IsSingleLine(string text) => !text.Any(char.IsControl);
+
+    private static bool IsExe(SafeRelativePath path) => path.Value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*\\z")] private static partial Regex IdPattern();
+    [GeneratedRegex("^[0-9]{1,20}\\z")] private static partial Regex BuildPattern();
+    [GeneratedRegex("^[0-9a-f]{64}\\z")] private static partial Regex Sha256Pattern();
+
+    private sealed class SafeRelativePathConverter : JsonConverter<SafeRelativePath>
+    {
+        public override SafeRelativePath Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            SafeRelativePath.Parse(reader.GetString() ?? throw new JsonException("caminho nulo"));
+
+        public override void Write(Utf8JsonWriter writer, SafeRelativePath value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
+}

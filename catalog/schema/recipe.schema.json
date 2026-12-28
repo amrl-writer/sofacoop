@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Receita do SofaCoop",
+  "description": "Dados, nunca código. Mudou aqui, mude também RecipeReader.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "game", "mode", "players", "testedGameBuilds", "status", "launch", "packages"],
+  "properties": {
+    "schemaVersion": { "enum": [1] },
+    "id": { "$ref": "#/definitions/id" },
+    "game": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "steamAppId", "executable"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "steamAppId": { "type": "integer", "minimum": 1 },
+        "executable": { "type": "string", "pattern": "\\.exe$" }
+      }
+    },
+    "mode": { "enum": ["native-splitscreen", "dual-instance"] },
+    "players": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 2 },
+        "max": { "type": "integer", "minimum": 2, "maximum": 8 }
+      }
+    },
+    "testedGameBuilds": { "type": "array", "items": { "type": "string", "pattern": "^[0-9]{1,20}$" } },
+    "status": { "enum": ["experimental", "verified", "broken"] },
+    "statusReason": { "type": "string", "minLength": 1 },
+    "verifiedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["steam", "modLauncher"] },
+        "path": { "type": "string", "pattern": "\\.exe$" }
+      }
+    },
+    "howToPlay": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "prepare": { "type": "array", "items": { "$ref": "#/definitions/check" } },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "ref", "author", "sha256", "sizeBytes", "install"],
+        "properties": {
+          "id": { "$ref": "#/definitions/id" },
+          "source": { "enum": ["thunderstore", "github", "nexus"] },
+          "ref": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*){2,3}$" },
+          "author": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "sizeBytes": { "type": "integer", "minimum": 1 },
+          "install": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "anyOf": [{ "$ref": "#/definitions/check" }, { "$ref": "#/definitions/write" }] }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "path": { "type": "string", "minLength": 1, "maxLength": 240 },
+    "check": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "path"],
+          "properties": { "op": { "enum": ["requireFile"] }, "path": { "$ref": "#/definitions/path" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "path", "reason"],
+          "properties": {
+            "op": { "enum": ["conflictFile"] },
+            "path": { "$ref": "#/definitions/path" },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "root", "path"],
+          "properties": {
+            "op": { "enum": ["backupPath"] },
+            "root": { "enum": ["game", "documents", "roamingAppData", "localAppData", "localLowAppData"] },
+            "path": { "$ref": "#/definitions/path" }
+          }
+        }
+      ]
+    },
+    "write": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "from", "to"],
+          "properties": {
+            "op": { "enum": ["extract", "copy"] },
+            "from": { "$ref": "#/definitions/path" },
+            "to": { "$ref": "#/definitions/path" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "file", "section", "key", "value"],
+          "properties": {
+            "op": { "enum": ["writeIni"] },
+            "file": { "$ref": "#/definitions/path" },
+            "section": { "type": "string" },
+            "key": { "type": "string", "minLength": 1 },
+            "value": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "file", "path", "value"],
+          "properties": {
+            "op": { "enum": ["writeJson"] },
+            "file": { "$ref": "#/definitions/path" },
+            "path": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "value": { "type": ["string", "number", "boolean"] }
+          }
+        }
+      ]
+    }
+  }
+}

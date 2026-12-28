@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace SofaCoop.Core.Recipes;
+
+public sealed record Recipe(
+    int SchemaVersion,
+    string Id,
+    GameInfo Game,
+    CoopMode Mode,
+    PlayerRange Players,
+    IReadOnlyList<string> TestedGameBuilds,
+    RecipeStatus Status,
+    LaunchInfo Launch,
+    IReadOnlyList<RecipePackage> Packages)
+{
+    /// <summary>Por que a receita está bloqueada. Obrigatório quando <see cref="Status"/> é broken.</summary>
+    public string? StatusReason { get; init; }
+
+    /// <summary>Data em que uma pessoa jogou com esta receita. Obrigatória quando é verified.</summary>
+    public DateOnly? VerifiedOn { get; init; }
+
+    /// <summary>Verificações e backups feitos antes de qualquer pacote.</summary>
+    public IReadOnlyList<RecipeOperation> Prepare { get; init; } = [];
+
+    /// <summary>Instruções curtas para os jogadores, na ordem.</summary>
+    public IReadOnlyList<string> HowToPlay { get; init; } = [];
+}
+
+public sealed record GameInfo(string Name, uint SteamAppId, SafeRelativePath Executable);
+
+public sealed record PlayerRange(int Min, int Max);
+
+/// <param name="Kind">Como abrir o jogo com o mod.</param>
+public sealed record LaunchInfo(LaunchKind Kind)
+{
+    /// <summary>Iniciador do próprio mod, dentro da pasta do jogo. Só para <see cref="LaunchKind.ModLauncher"/>.</summary>
+    public SafeRelativePath? Path { get; init; }
+}
+
+public sealed record RecipePackage(
+    string Id,
+    PackageSource Source,
+    string Ref,
+    string Author,
+    string Sha256,
+    long SizeBytes,
+    IReadOnlyList<RecipeOperation> Install);
+
+public enum CoopMode
+{
+    [JsonStringEnumMemberName("native-splitscreen")] NativeSplitscreen,
+    [JsonStringEnumMemberName("dual-instance")] DualInstance,
+}
+
+public enum RecipeStatus
+{
+    [JsonStringEnumMemberName("experimental")] Experimental,
+    [JsonStringEnumMemberName("verified")] Verified,
+    [JsonStringEnumMemberName("broken")] Broken,
+}
+
+public enum LaunchKind
+{
+    [JsonStringEnumMemberName("steam")] Steam,
+    [JsonStringEnumMemberName("modLauncher")] ModLauncher,
+}
+
+public enum PackageSource
+{
+    [JsonStringEnumMemberName("thunderstore")] Thunderstore,
+    [JsonStringEnumMemberName("github")] GitHub,
+    [JsonStringEnumMemberName("nexus")] Nexus,
+}
+
+/// <summary>Lista fechada de operações. Incluir uma nova exige ADR.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "op", UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization)]
+[JsonDerivedType(typeof(ExtractOperation), "extract")]
+[JsonDerivedType(typeof(CopyOperation), "copy")]
+[JsonDerivedType(typeof(WriteIniOperation), "writeIni")]
+[JsonDerivedType(typeof(WriteJsonOperation), "writeJson")]
+[JsonDerivedType(typeof(RequireFileOperation), "requireFile")]
+[JsonDerivedType(typeof(ConflictFileOperation), "conflictFile")]
+[JsonDerivedType(typeof(BackupPathOperation), "backupPath")]
+public abstract record RecipeOperation;
+
+/// <summary>Extrai o conteúdo de uma pasta do pacote, sem a pasta em si.</summary>
+public sealed record ExtractOperation(SafeRelativePath From, SafeRelativePath To) : RecipeOperation;
+
+/// <summary>Copia um único arquivo do pacote.</summary>
+public sealed record CopyOperation(SafeRelativePath From, SafeRelativePath To) : RecipeOperation;
+
+public sealed record WriteIniOperation(SafeRelativePath File, string Section, string Key, string Value) : RecipeOperation;
+
+/// <param name="File">Arquivo JSON dentro da pasta do jogo.</param>
+/// <param name="Path">Chaves, da raiz até o valor.</param>
+/// <param name="Value">Texto, número ou booleano.</param>
+public sealed record WriteJsonOperation(SafeRelativePath File, IReadOnlyList<string> Path, JsonElement Value) : RecipeOperation;
+
+public sealed record RequireFileOperation(SafeRelativePath Path) : RecipeOperation;
+
+public sealed record ConflictFileOperation(SafeRelativePath Path, string Reason) : RecipeOperation;
+
+public sealed record BackupPathOperation(BackupRoot Root, SafeRelativePath Path) : RecipeOperation;
+
+public enum BackupRoot
+{
+    [JsonStringEnumMemberName("game")] Game,
+    [JsonStringEnumMemberName("documents")] Documents,
+    [JsonStringEnumMemberName("roamingAppData")] RoamingAppData,
+    [JsonStringEnumMemberName("localAppData")] LocalAppData,
+    [JsonStringEnumMemberName("localLowAppData")] LocalLowAppData,
+}
