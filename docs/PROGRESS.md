@@ -1,6 +1,6 @@
 # Progresso
 
-**Fase atual:** 4, Pesquisa Souls
+**Fase atual:** 4, Pesquisa Souls. **Parada: aguarda decisão do dono (ADR 0007)**
 
 | Fase | Estado |
 |---|---|
@@ -8,7 +8,8 @@
 | 1. Motor | Concluída. Testado com jogo falso |
 | 2. PEAK | Concluída. Receita `experimental` |
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
-| 4 e 5. Souls | A fazer |
+| 4. Pesquisa Souls | Pesquisa concluída. Falta a decisão, e o protótipo depende dela |
+| 5. Souls | A fazer, depende da decisão |
 | 6. Lançamento | A fazer |
 
 ## Testado (automático, com jogo falso)
@@ -32,4 +33,7 @@
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
-- Fase 4: responder às perguntas da seção 8 e escrever o ADR.
+- **Decisão do dono (seção 13):** todo caminho encontrado para Elden Ring, DS3 e DSR usa emulador de Steam. Recomendação: ficar só com mods nativos.
+- Se aceitar: marcar o ADR 0007 como aceito, criar as três receitas `broken` com `statusReason` e seguir para a Fase 6.
+- Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
+- Conferir num navegador se o Ko-fi do Two Fingers tem download.
