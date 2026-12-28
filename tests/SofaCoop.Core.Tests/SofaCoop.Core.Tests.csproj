@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Ativado com -p:CollectCoverage=true -->
+    <Include>[SofaCoop.Core]*</Include>
+    <Threshold>85</Threshold>
+    <ThresholdType>line,branch</ThresholdType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NJsonSchema" />
+    <ProjectReference Include="../../src/SofaCoop.Core/SofaCoop.Core.csproj" />
+  </ItemGroup>
+</Project>

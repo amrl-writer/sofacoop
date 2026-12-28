@@ -1,0 +1,20 @@
+name: Receita nova
+description: Sugerir um mod de coop local
+body:
+  - type: input
+    attributes: { label: Link da origem do mod }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Autor do mod }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Versão do mod }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Build do jogo }
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Prova de teste
+      description: Foto ou vídeo de duas pessoas jogando na mesma tela, e quantos jogadores. Não anexe o mod.
+    validations: { required: true }

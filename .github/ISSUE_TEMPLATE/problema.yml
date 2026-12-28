@@ -1,0 +1,13 @@
+name: Problema
+description: Algo não funcionou
+body:
+  - type: textarea
+    attributes: { label: O que aconteceu e o que você esperava }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Jogo e versão do SofaCoop }
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Diagnóstico
+      description: Cole o texto do botão "Copiar diagnóstico". Ele não inclui nome de usuário nem chaves.
