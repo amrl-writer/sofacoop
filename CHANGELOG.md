@@ -7,3 +7,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ### Adicionado
 - Fundação do projeto: solução, CI, busca de segredos, auditoria de dependências e modelo de ameaças.
 - Validação de caminhos vindos de receitas e de arquivos zip.
+- Receitas em JSON com schema e lista fechada de operações.
+- Planejamento, instalação com diário, recuperação depois de queda e volta ao original.
+- Download só de domínios conhecidos, com SHA-256 obrigatório.

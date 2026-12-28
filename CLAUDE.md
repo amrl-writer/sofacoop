@@ -20,4 +20,4 @@ dotnet format --verify-no-changes
 - Todo texto da interface fica nos recursos de tradução.
 - Separe "testado" de "não testado". Só uma pessoa jogando promove receita para `verified`.
 - Autor dos commits: `amrl-writer`, e-mail `noreply`. Nenhum nome real, caminho pessoal, mod ou arquivo de jogo no repositório.
-- Branch curta, pull request, CI verde, merge com `gh pr merge --squash --delete-branch --author-email 332060531+amrl-writer@users.noreply.github.com`. Sem essa opção o GitHub grava o e-mail pessoal da conta (ADR 0003).
+- Branch curta, pull request, CI verde e merge **local**: `git switch main && git merge --ff-only <branch> && git push`. O GitHub marca o PR como merged. Nunca use o botão de merge nem `gh pr merge`: gravam o e-mail pessoal da conta (ADR 0003).

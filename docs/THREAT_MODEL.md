@@ -8,18 +8,22 @@
 
 | # | Ameaça | Defesa | Teste | Estado |
 |---|---|---|---|---|
-| 1 | Zip slip, caminho absoluto, UNC, nome reservado, ADS | `SafeRelativePath` | `SafeRelativePathTests` | Caminho pronto; extração na Fase 1 |
-| 2 | Zip bomb | Limite de total, quantidade e taxa | | Fase 1 |
-| 3 | Link simbólico ou junction desviando a escrita | Resolver o destino e recusar | | Fase 1 |
-| 4 | Download trocado | SHA-256 fixo na receita, sem opção de ignorar | | Fase 1 |
-| 5 | Redirecionamento para fora ou para HTTP | Lista fechada, conferida a cada salto | | Fase 1 |
-| 6 | Download sem fim | Limite de tamanho e tempo | | Fase 1 |
-| 7 | Receita maliciosa | Operações fechadas, campo desconhecido recusado | | Fase 1 |
-| 8 | Queda no meio da instalação | Diário gravado antes de cada mudança | | Fase 1 |
-| 9 | Perda de arquivo alterado pela pessoa | Comparação de hash antes de remover | | Fase 1 |
-| 10 | Catálogo remoto falso ou antigo | Assinatura e recusa de versão menor | | Fase 2 |
+| 1 | Zip slip, caminho absoluto, UNC, nome reservado, ADS | `SafeRelativePath` | `SafeRelativePathTests`, `ZipPackageTests` | Testado |
+| 2 | Zip bomb | `ArchivePolicy` antes de extrair; leitura limitada ao tamanho declarado | `ArchivePolicyTests`, `ZipPackageTests` | Testado |
+| 3 | Link simbólico ou junction desviando a escrita | `GameFolder.Resolve`, repetido antes de cada gravação | `InstallerTests` (junction), `ZipPackageTests` (link no zip) | Testado |
+| 4 | Download trocado | SHA-256 fixo na receita; o arquivo fica travado entre conferir e extrair | `PackageDownloaderTests`, `ZipPackageTests` | Testado |
+| 5 | Redirecionamento para fora ou para HTTP | Lista fechada, conferida a cada salto | `PackageDownloaderTests` | Testado |
+| 6 | Download sem fim | Tamanho exato da receita e tempo máximo | `PackageDownloaderTests` | Testado |
+| 7 | Receita maliciosa | Operações fechadas; campo desconhecido ou repetido recusado; endereço montado pelo código | `RecipeReaderTests` | Testado |
+| 8 | Queda no meio da instalação | Diário completo antes da primeira mudança | `InstallerTests`, com queda em cada passo, inclusive na volta e na recuperação | Testado |
+| 9 | Perda de arquivo alterado pela pessoa | Comparação de hash; o que mudou fica ou é guardado | `InstallerTests` | Testado |
+| 10 | Catálogo remoto falso ou antigo | Assinatura e recusa de versão menor | | Não há catálogo remoto ainda |
 | 11 | Injeção em linha de comando | Lista de argumentos, sem shell | | Fase 2 |
 | 12 | Vazamento da chave do Nexus | Gerenciador de Credenciais; nunca em log | | Quando houver fonte Nexus |
 | 13 | Dados pessoais no diagnóstico | Filtro de usuário, caminho e chave | | Fase 3 |
 | 14 | Action de terceiro comprometida | SHA fixo, permissões mínimas | Revisão | Ativo |
 | 15 | Segredo ou nome real no Git | gitleaks e checagem de autor no CI | `security.yml` | Ativo |
+| 16 | Registro local adulterado apontando para fora do jogo | Caminhos do registro passam pela mesma validação | `InstallerTests` | Testado |
+| 17 | Receita trocando a biblioteca da Steam ou o executável | Destinos protegidos no planejador | `InstallPlannerTests` | Testado |
+
+**Risco aceito:** entre conferir que não há link e gravar, outro programa da mesma pessoa poderia criar um. Quem já roda com os poderes dela não ganha nada com isso.

@@ -1,0 +1,63 @@
+namespace SofaCoop.Platform.Files;
+
+/// <summary>
+/// Toda escrita da instalação passa por aqui, para os testes poderem interrompê-la
+/// em qualquer ponto, como numa queda de energia.
+/// </summary>
+public interface IDisk
+{
+    void CreateDirectory(string path);
+
+    /// <summary>Grava um arquivo novo e só volta depois de o conteúdo estar no disco.</summary>
+    void Write(string path, Stream content);
+
+    /// <summary>Como <see cref="Write"/>, mantendo data e atributos do original.</summary>
+    void Copy(string source, string destination);
+
+    /// <summary>Troca o destino de uma vez: ou fica o antigo inteiro, ou o novo inteiro.</summary>
+    void MoveReplace(string source, string destination);
+
+    void DeleteFile(string path);
+
+    void DeleteEmptyDirectory(string path);
+}
+
+public sealed class WindowsDisk : IDisk
+{
+    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+
+    public void Write(string path, Stream content)
+    {
+        using var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        content.CopyTo(output);
+        output.Flush(flushToDisk: true);
+    }
+
+    public void Copy(string source, string destination)
+    {
+        using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read)) Write(destination, input);
+        File.SetLastWriteTimeUtc(destination, File.GetLastWriteTimeUtc(source));
+        File.SetAttributes(destination, File.GetAttributes(source));
+    }
+
+    public void MoveReplace(string source, string destination)
+    {
+        ClearReadOnly(destination);
+        File.Move(source, destination, overwrite: true);
+    }
+
+    public void DeleteFile(string path)
+    {
+        ClearReadOnly(path);
+        File.Delete(path);
+    }
+
+    public void DeleteEmptyDirectory(string path) => Directory.Delete(path, recursive: false);
+
+    private static void ClearReadOnly(string path)
+    {
+        if (!File.Exists(path)) return;
+        var attributes = File.GetAttributes(path);
+        if (attributes.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+    }
+}
