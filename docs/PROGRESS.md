@@ -30,6 +30,8 @@
 - Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
 - Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita e agora espera até 3 s o programa terminar de fechar, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
 - Controle de PlayStation na mão. A leitura tem teste com relatórios montados, não com o aparelho. No R.E.P.O., o da janela sem foco pode parar.
+- O launcher voltar para a frente, já aceitando o controle, quando as cópias fecham. Testado o aviso de que fecharam, não a troca de janela no Windows.
+- Aperto dobrado quando a Steam aberta transforma o controle em teclado. É suspeita: conferir com o controle na mão.
 - Reconhecer controle virtual do DS4Windows. O código compara o aparelho pai, mas não havia um para testar.
 - Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.

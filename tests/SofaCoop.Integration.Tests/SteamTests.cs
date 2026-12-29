@@ -144,20 +144,27 @@ public sealed class SteamTests : IDisposable
         var name = "copia" + Guid.NewGuid().ToString("N")[..8];
         File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), box.At(name + ".exe"));
         System.Diagnostics.ProcessStartInfo Copy(string count) => new(box.At(name + ".exe"), ["-n", count, "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true };
+        List<System.Diagnostics.Process> Alive() => [.. System.Diagnostics.Process.GetProcessesByName(name).Where(p => !p.HasExited)];
         var wait = TimeSpan.FromMilliseconds(300);
         // A pausa longa do caso que falha não atrasa: ela acaba assim que a cópia fecha.
         try
         {
-            await InstanceLauncher.StartAsync([Copy("60"), Copy("60")], wait, wait, wait);
+            var closed = await InstanceLauncher.StartAsync([Copy("60"), Copy("60")], wait, wait, wait);
+            Assert.False(closed.IsCompleted);
             Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
             await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("1"), Copy("60")], wait, TimeSpan.FromSeconds(20), wait));
             await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("60"), Copy("1")], wait, wait, TimeSpan.FromSeconds(20)));
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-            Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
+            // Com o PC carregado, o Windows ainda lista por um tempo quem já terminou. Só conta quem está vivo.
+            var limit = System.Diagnostics.Stopwatch.StartNew();
+            while (Alive().Count > 2 && limit.Elapsed < TimeSpan.FromSeconds(10)) await Task.Delay(100, TestContext.Current.CancellationToken);
+            var open = Alive();
+            Assert.Equal(2, open.Count);
+            foreach (var process in open) process.Kill();
+            await closed.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         }
         finally
         {
-            foreach (var process in System.Diagnostics.Process.GetProcessesByName(name))
+            foreach (var process in Alive())
             {
                 process.Kill();
                 await process.WaitForExitAsync(TestContext.Current.CancellationToken);

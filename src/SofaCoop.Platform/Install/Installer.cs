@@ -376,14 +376,19 @@ public sealed class Installer
         foreach (var operation in plan.Backups)
         {
             IReadOnlyList<GameFolder> roots = operation.Root == BackupRoot.Game ? [_game] : [.. _environment.BackupRootFolders(operation.Root).Select(f => new GameFolder(f))];
-            try
+            foreach (var root in roots)
             {
-                foreach (var root in roots) BackUp(root, operation);
-            }
-            catch (Exception ex) when (operation.Root == BackupRoot.SteamCloud && ex is (IOException or UnauthorizedAccessException or UnsafeLinkException))
-            {
-                // Seguir sem o backup arriscaria o save. A causa comum é a Steam estar gravando nele.
-                throw new InstallException(InstallFailure.CloudSaveBusy, ex.Message, ex);
+                try
+                {
+                    if (operation.Root == BackupRoot.SteamCloud) CheckReadable(root.Resolve(operation.Path));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnsafeLinkException)
+                {
+                    // Seguir sem o backup arriscaria o save. A causa comum é a Steam estar gravando nele.
+                    throw new InstallException(InstallFailure.CloudSaveBusy, ex.Message, ex);
+                }
+
+                BackUp(root, operation);
             }
         }
 
@@ -398,13 +403,22 @@ public sealed class Installer
             if (File.Exists(source)) CopyInto(source, destination);
             else if (Directory.Exists(source))
             {
-                var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
-                foreach (var file in Directory.EnumerateFiles(source, "*", options)) CopyInto(file, Path.Combine(destination, Path.GetRelativePath(source, file)));
+                foreach (var file in FilesIn(source)) CopyInto(file, Path.Combine(destination, Path.GetRelativePath(source, file)));
             }
             else return; // A pessoa ainda não jogou: não há save para guardar.
 
             result.Add(destination);
         }
+    }
+
+    private static IEnumerable<string> FilesIn(string folder) =>
+        Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false });
+
+    /// <summary>Separado da cópia, para disco cheio não aparecer como save em uso.</summary>
+    private static void CheckReadable(string source)
+    {
+        foreach (var file in File.Exists(source) ? [source] : Directory.Exists(source) ? FilesIn(source) : [])
+            using (File.OpenHandle(file, FileMode.Open, FileAccess.Read, FileShare.Read)) { }
     }
 
     private void CopyInto(string source, string destination)

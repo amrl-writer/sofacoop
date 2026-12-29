@@ -24,6 +24,8 @@ namespace SofaCoop.App.Tests;
 internal sealed class Couch : IDisposable
 {
     private readonly FakePads _pads = new();
+
+    public TaskCompletionSource CopiesClosed { get; } = new();
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
@@ -79,7 +81,7 @@ internal sealed class Couch : IDisposable
             StartCopies = copies =>
             {
                 Started.AddRange(copies);
-                return Task.CompletedTask;
+                return Task.FromResult(CopiesClosed.Task);
             },
         });
         Shell = new Shell(Service);

@@ -10,7 +10,7 @@ O backup não alcançava saves que a Steam guarda em `userdata`, caso comum no V
 ## Decisão
 - Ler DualSense e DualShock 4 direto do Windows (HID), por cabo ou Bluetooth, **só escutando**. Mandar qualquer comando mudaria o modo do controle por baixo do jogo.
 - Controle de Xbox mantém o número do Windows. O de PlayStation fica com o primeiro número livre e só troca se o Windows der esse número a um de Xbox.
-- Havendo um controle de Xbox criado por programa (DS4Windows, DSX, Sunshine), os de PlayStation são ignorados: cada um já aparece de novo como Xbox, e contar os dois criaria um jogador a mais.
+- Havendo um controle de Xbox criado por programa (DS4Windows, DSX, Sunshine), os de PlayStation são ignorados: cada um já aparece de novo como Xbox, e contar os dois criaria um jogador a mais. Um DualShock 4 criado por programa só vale quando nenhum de verdade está à vista.
 - `backupPath` ganha a raiz `steamCloud`: a pasta de cada conta em `userdata`. O caminho continua sendo `SafeRelativePath`, e a cópia só vai para a pasta de estado do SofaCoop. Nenhuma operação nova foi criada.
 
 ## Alternativas

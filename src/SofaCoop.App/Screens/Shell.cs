@@ -43,6 +43,9 @@ public sealed class Shell : INotifyPropertyChanged
     /// <summary>Preenchido pela janela.</summary>
     public Action Minimize { get; set; } = () => { };
 
+    /// <summary>Traz de volta depois de <see cref="Minimize"/>. Preenchido pela janela.</summary>
+    public Action Restore { get; set; } = () => { };
+
     /// <summary>Chamar depois de a janela existir, para uma falha aparecer na tela em vez de impedir a abertura.</summary>
     public void Start()
     {

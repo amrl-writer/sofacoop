@@ -9,8 +9,11 @@ namespace SofaCoop.Core.Launch;
 public sealed record InstanceContext(int Player, int Players, string Device, ScreenArea Area, string Room, string? PhotonAppId);
 
 /// <param name="Device">Como o mod chama o aparelho.</param>
-/// <param name="Slot">Qual controle é na tela do launcher, de 0 a 3. Nulo para teclado e mouse.</param>
-public sealed record PlayerDevice(string Device, int? Slot);
+/// <param name="Slot">Qual controle é na tela do launcher, de 0 a 3. Nulo para teclado e mouse e para controle que o launcher não vê.</param>
+public sealed record PlayerDevice(string Device, int? Slot)
+{
+    public const string Keyboard = "kbm";
+}
 
 /// <summary>
 /// Preenche os argumentos de uma receita. Só aceita nomes de argumento e campos de listas fechadas:
@@ -44,10 +47,10 @@ public static partial class InstanceArguments
         var devices = (xbox.Count > 0
             ? xbox.Select(p => new PlayerDevice(Pad(p.Slot), p.Slot))
             : pads.Select((p, i) => new PlayerDevice(Pad(i), p.Slot))).Take(players).ToList();
-        if (devices.Count < players) devices.Add(new PlayerDevice("kbm", null));
-        // Controle que o launcher não vê pode ser visto pelo jogo.
-        for (var number = 0; devices.Count < players; number++)
-            if (devices.All(d => d.Device != Pad(number))) devices.Add(new PlayerDevice(Pad(number), number));
+        if (devices.Count < players) devices.Add(new PlayerDevice(PlayerDevice.Keyboard, null));
+        // Controle que o launcher não vê pode ser visto pelo jogo. Um número abaixo do total cairia num que já é de alguém.
+        for (var number = pads.Count; devices.Count < players; number++)
+            if (devices.All(d => d.Device != Pad(number))) devices.Add(new PlayerDevice(Pad(number), null));
         return devices;
     }
 

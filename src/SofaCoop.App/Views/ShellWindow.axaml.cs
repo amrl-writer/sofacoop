@@ -39,6 +39,12 @@ public sealed partial class ShellWindow : Window
         shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.Bounds is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
         shell.OpenPage = page => Launcher.LaunchUriAsync(page);
         shell.Minimize = () => WindowState = WindowState.Minimized;
+        shell.Restore = () =>
+        {
+            if (WindowState != WindowState.Minimized) return;
+            ApplyFullScreen();
+            Activate();
+        };
         shell.QuitRequested += Close;
         shell.FullScreenChanged += ApplyFullScreen;
         shell.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Loaded);

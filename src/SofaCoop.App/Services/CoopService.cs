@@ -33,7 +33,7 @@ public sealed record CoopServiceOptions(string DataFolder)
     public PackageDownloader Downloader { get; init; } = new();
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
-    public Func<IReadOnlyList<ProcessStartInfo>, Task> StartCopies { get; init; } = InstanceLauncher.StartAsync;
+    public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
 }
 
 public sealed class CoopService
@@ -185,7 +185,8 @@ public sealed class CoopService
         _options.Start(info);
     }
 
-    public Task PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
+    /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
+    public Task<Task> PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
     {
         var folder = new GameFolder(status.Game!.Folder);
         if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);

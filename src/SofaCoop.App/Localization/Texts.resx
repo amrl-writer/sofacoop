@@ -55,6 +55,8 @@
   <data name="PadsTitle" xml:space="preserve"><value>Controles conectados</value></data>
   <data name="PadsHint" xml:space="preserve"><value>Aperte qualquer botão para ver qual é o seu.</value></data>
   <data name="PadsNeed" xml:space="preserve"><value>Faltam controles: este modo precisa de pelo menos {0}.</value></data>
+  <data name="PadsNeedCopies" xml:space="preserve"><value>Faltam controles: para {0} jogadores, ligue pelo menos {1}. Quem ficar sem usa teclado e mouse.</value></data>
+  <data name="OtherPad" xml:space="preserve"><value>outro controle</value></data>
   <data name="PadsMixed" xml:space="preserve"><value>Neste jogo, controle de PlayStation não funciona junto com o de Xbox. Para os dois jogarem com controle, use dois do mesmo tipo.</value></data>
   <data name="PlayersCount" xml:space="preserve"><value>Jogadores: {0}</value></data>
   <data name="PadSlot" xml:space="preserve"><value>Controle {0}</value></data>

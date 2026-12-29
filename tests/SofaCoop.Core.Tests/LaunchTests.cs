@@ -69,8 +69,10 @@ public class LaunchTests
 
         Assert.Equal([("gamepad0", 0), ("gamepad2", 2)], Assign(2, Xbox(0), Xbox(2)));
         Assert.Equal([("gamepad1", 1), ("kbm", null)], Assign(2, Xbox(1)));
-        Assert.Equal([("kbm", null), ("gamepad0", 0)], Assign(2));
-        Assert.Equal([("gamepad1", 1), ("kbm", null), ("gamepad0", 0)], Assign(3, Xbox(1)));
+        Assert.Equal([("kbm", null), ("gamepad0", null)], Assign(2));
+        // O mod usa a posição na lista quando o número está vazio: gamepad0 seria o mesmo controle do jogador 1.
+        Assert.Equal([("gamepad1", 1), ("kbm", null), ("gamepad2", null)], Assign(3, Xbox(1)));
+        Assert.Equal([("gamepad0", 0), ("gamepad2", 2), ("kbm", null), ("gamepad3", null)], Assign(4, Xbox(0), Xbox(2)));
         Assert.Equal([("gamepad0", 0), ("gamepad1", 1)], Assign(2, Xbox(0), Xbox(1), Xbox(2)));
 
         // O jogo conta os de PlayStation a partir de zero, mesmo que o primeiro tenha desligado.

@@ -200,6 +200,13 @@ public class SearchTests
         Assert.Equal(["--split-p=3", "--split-d=gamepad2", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList);
         Assert.DoesNotContain("1b4e28ba", couch.Service.BuildDiagnostics(3), StringComparison.Ordinal);
 
+        // Quando as cópias fecham, o launcher volta sem ninguém pegar o mouse.
+        var restored = false;
+        couch.Shell.Restore = () => restored = true;
+        Assert.False(restored);
+        couch.CopiesClosed.SetResult();
+        couch.WaitUntil(() => restored);
+
         // Da segunda vez vai direto.
         couch.Choose(Texts.PlayCoop);
         couch.Expect<PadsScreen>();

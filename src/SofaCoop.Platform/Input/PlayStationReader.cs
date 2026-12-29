@@ -21,6 +21,7 @@ public sealed partial class PlayStationReader : IDisposable
     private Task _scan = Task.CompletedTask;
     private long _scanAt;
     private volatile bool _mirrored;
+    private volatile HashSet<string> _virtual = [];
 
     public IReadOnlyList<(string Device, PadState State)> Read()
     {
@@ -32,7 +33,11 @@ public sealed partial class PlayStationReader : IDisposable
         }
 
         // DS4Windows e parecidos mostram cada controle de novo como se fosse de Xbox. Contar os dois criaria um jogador a mais.
-        return _mirrored ? [] : [.. _pads.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => (p.Key, p.Value))];
+        if (_mirrored) return [];
+        var pads = _pads.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => (Device: p.Key, State: p.Value)).ToList();
+        // Também há quem imite um DualShock 4. O de verdade, estando à vista, vale mais que a imitação.
+        var real = pads.Where(p => !_virtual.Contains(p.Device)).ToList();
+        return real.Count > 0 ? real : pads;
     }
 
     public void Dispose()
@@ -68,10 +73,10 @@ public sealed partial class PlayStationReader : IDisposable
         return path.StartsWith(@"\\?\", StringComparison.Ordinal) && end > 4 ? path[4..end].Replace('#', '\\') : null;
     }
 
-    /// <summary>Controle de Xbox criado por programa: pende direto da raiz do Windows, não de uma porta USB ou do Bluetooth.</summary>
-    private static bool IsVirtualXbox(string path)
+    /// <summary>Controle criado por programa: pende direto da raiz do Windows, não de uma porta USB ou do Bluetooth.</summary>
+    private static bool IsVirtual(string path)
     {
-        if (!path.Contains("&IG_", StringComparison.OrdinalIgnoreCase) || ToInstanceId(path) is not { } id || CM_Locate_DevNode(out var node, id, 0) != 0) return false;
+        if (ToInstanceId(path) is not { } id || CM_Locate_DevNode(out var node, id, 0) != 0) return false;
         var name = new char[256];
         for (var i = 0; i < ParentsToCheck; i++)
         {
@@ -100,7 +105,8 @@ public sealed partial class PlayStationReader : IDisposable
     private void Scan()
     {
         var devices = ListDevices();
-        _mirrored = devices.Any(IsVirtualXbox);
+        _mirrored = devices.Any(p => p.Contains("&IG_", StringComparison.OrdinalIgnoreCase) && IsVirtual(p));
+        _virtual = devices.Where(p => TryParsePath(p, out _, out _) && IsVirtual(p)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var path in devices)
             if (TryParsePath(path, out var productId, out var bluetooth) && (!_listening.TryGetValue(path, out var task) || task.IsCompleted))
                 _listening[path] = ListenAsync(path, productId, bluetooth, _stop.Token);

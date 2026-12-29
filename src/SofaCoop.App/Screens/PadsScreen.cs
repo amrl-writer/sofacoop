@@ -14,6 +14,7 @@ public sealed class PadsScreen : Screen
     private readonly GameStatus? _status;
     private readonly bool _copies;
     private int _players;
+    private int _playStation;
 
     public PadsScreen(Shell shell, GameStatus? status) : base(shell)
     {
@@ -57,7 +58,10 @@ public sealed class PadsScreen : Screen
             var pad = pads.FirstOrDefault(p => p.Slot == i);
             return new PadSlot(Texts.Format(Texts.PadSlot, i + 1), pad is null ? Texts.PadMissing : Texts.PadConnected, pad is not null, pad?.Buttons is not (null or PadButtons.None), i);
         }).ToList();
-        if (slots.SequenceEqual(Slots)) return;
+        // O tipo muda quem joga com o quê, mesmo com os números iguais.
+        var playStation = pads.Count(p => p.PlayStation);
+        if (slots.SequenceEqual(Slots) && playStation == _playStation) return;
+        _playStation = playStation;
         Slots = slots;
         Changed(nameof(Slots));
         Describe(pads);
@@ -71,10 +75,11 @@ public sealed class PadsScreen : Screen
         var need = _copies ? _players : _status.Recipe.Players.Min;
         // Só avisa: há controle que o launcher não vê e o jogo vê. Com uma cópia por pessoa, uma delas pode usar teclado e mouse.
         Missing = usable < pads.Count && usable < need ? Texts.PadsMixed
-            : usable + (_copies ? 1 : 0) < need ? Texts.Format(Texts.PadsNeed, need)
+            : _copies && usable + 1 < need ? Texts.Format(Texts.PadsNeedCopies, need, need - 1)
+            : !_copies && usable < need ? Texts.Format(Texts.PadsNeed, need)
             : null;
         Assignment = _copies
-            ? string.Join("   ", InstanceArguments.AssignDevices(pads, _players).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d.Slot is { } slot ? Texts.Format(Texts.PadSlot, slot + 1) : Texts.KeyboardMouse)))
+            ? string.Join("   ", InstanceArguments.AssignDevices(pads, _players).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d.Slot is { } slot ? Texts.Format(Texts.PadSlot, slot + 1) : d.Device == PlayerDevice.Keyboard ? Texts.KeyboardMouse : Texts.OtherPad)))
             : null;
         Changed(nameof(Assignment));
         Changed(nameof(Missing));
@@ -86,11 +91,19 @@ public sealed class PadsScreen : Screen
         {
             var (pads, screen) = (Shell.Pads, Shell.FindScreen());
             Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, Texts.ProgressOpeningHint));
-            await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
+            var closed = await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
             // Em tela cheia, o launcher poderia ficar por cima de uma das cópias.
             Shell.Minimize();
+            _ = ReturnAsync(closed);
         }
         else Shell.Service.Play(_status!);
         Shell.Go(new GameScreen(Shell, _status!.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name)));
+    }
+
+    /// <summary>Quem está no sofá não deve precisar do mouse para voltar ao launcher.</summary>
+    private async Task ReturnAsync(Task closed)
+    {
+        await closed;
+        Shell.Restore();
     }
 }

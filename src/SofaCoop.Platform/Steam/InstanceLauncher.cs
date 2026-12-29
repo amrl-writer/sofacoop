@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using SofaCoop.Core.Install;
 using SofaCoop.Core.Launch;
@@ -29,13 +30,14 @@ public static class InstanceLauncher
         }).ToList();
     }
 
-    public static Task StartAsync(IReadOnlyList<ProcessStartInfo> copies) => StartAsync(copies, WindowTimeout, BetweenCopies, AfterLast);
+    /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
+    public static Task<Task> StartAsync(IReadOnlyList<ProcessStartInfo> copies) => StartAsync(copies, WindowTimeout, BetweenCopies, AfterLast);
 
     /// <summary>
     /// Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.
     /// Ou ficam todas abertas, ou nenhuma: se uma fecha, as que esta chamada abriu são encerradas.
     /// </summary>
-    internal static async Task StartAsync(IReadOnlyList<ProcessStartInfo> copies, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
+    internal static async Task<Task> StartAsync(IReadOnlyList<ProcessStartInfo> copies, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
     {
         var opened = new List<Process>();
         try
@@ -57,17 +59,34 @@ public static class InstanceLauncher
                 while (pause.Elapsed < wait && !opened.Any(p => p.HasExited)) await Task.Delay(50).ConfigureAwait(false);
                 if (opened.Any(p => p.HasExited)) throw new LaunchException(LaunchFailure.CopyClosed);
             }
+
+            return WaitAllAsync(opened);
         }
         catch
         {
-            foreach (var process in opened.Where(p => !p.HasExited)) process.Kill();
+            foreach (var process in opened) TryKill(process);
             // Encerrar não é na hora. Sem esperar, tentar de novo diria que o jogo já está aberto.
             await Task.WhenAny(Task.WhenAll(opened.Select(p => p.WaitForExitAsync())), Task.Delay(TimeSpan.FromSeconds(10))).ConfigureAwait(false);
+            foreach (var process in opened) process.Dispose();
             throw;
         }
-        finally
+    }
+
+    private static async Task WaitAllAsync(List<Process> copies)
+    {
+        await Task.WhenAll(copies.Select(p => p.WaitForExitAsync())).ConfigureAwait(false);
+        foreach (var process in copies) process.Dispose();
+    }
+
+    private static void TryKill(Process process)
+    {
+        try
         {
-            foreach (var process in opened) process.Dispose();
+            process.Kill();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            // Já estava fechando. As outras ainda precisam ser encerradas.
         }
     }
 }
