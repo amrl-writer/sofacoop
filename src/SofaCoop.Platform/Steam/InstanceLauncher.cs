@@ -10,7 +10,7 @@ namespace SofaCoop.Platform.Steam;
 /// <summary>Abre uma cópia do jogo por jogador, cada uma no seu pedaço da tela.</summary>
 public static class InstanceLauncher
 {
-    private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan BetweenCopies = TimeSpan.FromSeconds(1.5);
 
     /// <summary>Vigia extra depois da última: a Steam pode fechar uma cópia segundos depois de a janela aparecer.</summary>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Steam;
@@ -23,6 +24,9 @@ public partial class InstallEnvironment
             foreach (var process in processes) process.Dispose();
         }
     }
+
+    /// <summary>Com a Steam aberta na tela de escolher conta, o jogo abre e fecha. Sem conseguir conferir, não atrapalha.</summary>
+    public virtual bool IsSteamSignedIn => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "ActiveUser", null) is not 0;
 
     /// <summary>Quanto esperar um programa terminar de fechar antes de dizer que está aberto.</summary>
     public virtual TimeSpan CloseGrace => TimeSpan.FromSeconds(3);

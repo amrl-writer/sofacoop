@@ -193,7 +193,14 @@ public class SearchTests
         Assert.Equal(Texts.Error("SteamStarting").What, couch.Expect<ErrorScreen>().What);
         Assert.Equal("steam.exe", Path.GetFileName(Assert.Single(couch.Started).FileName));
         couch.Started.Clear();
+        // Steam parada na escolha de conta: também não abre cópia nenhuma.
         couch.Box.Environment.OnlyRunning = "steam.exe";
+        couch.Box.Environment.SteamSignedIn = false;
+        couch.Choose(Texts.TryAgain);
+        couch.WaitUntil(() => couch.Shell.Current is ErrorScreen e && e.What == Texts.Error("SteamSignedOut").What);
+        Assert.Equal("steam.exe", Path.GetFileName(Assert.Single(couch.Started).FileName));
+        couch.Started.Clear();
+        couch.Box.Environment.SteamSignedIn = true;
         couch.Choose(Texts.TryAgain);
         couch.Expect<GameScreen>();
         Assert.Equal(3, couch.Started.Count);

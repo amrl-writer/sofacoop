@@ -201,6 +201,8 @@
   <data name="Error_AlreadyOpen_Next" xml:space="preserve"><value>Feche todas as janelas do jogo e tente de novo.</value></data>
   <data name="ProgramRemoved" xml:space="preserve"><value>Removido. Se você criou saves nele, eles continuam na pasta do SofaCoop.</value></data>
   <data name="PlayersExact" xml:space="preserve"><value>{0} jogadores</value></data>
+  <data name="Error_SteamSignedOut_What" xml:space="preserve"><value>A Steam está aberta, mas ninguém entrou na conta ainda.</value></data>
+  <data name="Error_SteamSignedOut_Next" xml:space="preserve"><value>Escolha sua conta na Steam, espere ela terminar de entrar e tente de novo.</value></data>
   <data name="Error_SteamStarting_What" xml:space="preserve"><value>A Steam estava fechada. Ela está abrindo agora.</value></data>
   <data name="Error_SteamStarting_Next" xml:space="preserve"><value>Espere a Steam terminar de entrar e tente de novo.</value></data>
   <data name="Error_CopyClosed_What" xml:space="preserve"><value>Uma das telas do jogo fechou sozinha. As outras foram fechadas também.</value></data>

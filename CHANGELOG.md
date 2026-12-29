@@ -24,6 +24,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - DualSense e DualShock 4 navegam no launcher e são distribuídos entre os jogadores.
 - O backup inclui os saves que a Steam guarda para a nuvem (Valheim).
 - Uma cópia do jogo que fecha sozinha é percebida na hora.
+- Com a Steam aberta sem ninguém na conta, o launcher avisa em vez de abrir cópias que fechariam.
 - Em jogo de várias cópias, a pessoa escolhe quantos jogam. Um controle ligado à toa não abre mais uma tela.
 - Controle repetido pelo DS4Windows não conta como dois jogadores.
 - O jogo aberto é percebido mesmo com a biblioteca da Steam atrás de uma junction.

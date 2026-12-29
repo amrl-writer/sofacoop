@@ -30,7 +30,8 @@
 - Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
 - Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita e agora espera até 3 s o programa terminar de fechar, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
 - Controle de PlayStation na mão. A leitura tem teste com relatórios montados, não com o aparelho. No R.E.P.O., o da janela sem foco pode parar.
-- O launcher voltar para a frente, já aceitando o controle, quando as cópias fecham. Testado o aviso de que fecharam, não a troca de janela no Windows.
+- O launcher voltar para a frente depois de um jogo em tela cheia. Testado em 2026-12-29 com duas janelas leves do Windows: minimizou e voltou ativo.
+- Duas cópias de um jogo da Steam até o menu. Em 2026-12-29 duas cópias de um programa em Unity abriram, mas a Steam estava sem conta escolhida e a memória livre acabou antes do fim. Daí vieram o aviso de Steam sem conta (visto funcionando com a Steam real) e o prazo de 60 s para a janela.
 - Aperto dobrado quando a Steam aberta transforma o controle em teclado. É suspeita: conferir com o controle na mão.
 - Reconhecer controle virtual do DS4Windows. O código compara o aparelho pai, mas não havia um para testar.
 - Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.

@@ -20,6 +20,9 @@ public enum LaunchFailure
     /// <summary>A Steam estava fechada e acabou de ser aberta.</summary>
     SteamStarting,
 
+    /// <summary>A Steam está aberta, mas ninguém entrou numa conta.</summary>
+    SteamSignedOut,
+
     /// <summary>Uma das cópias fechou logo depois de abrir.</summary>
     CopyClosed,
 }

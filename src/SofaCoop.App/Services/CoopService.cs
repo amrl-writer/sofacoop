@@ -202,9 +202,11 @@ public sealed class CoopService
     {
         var steam = SteamFolder is null ? null : Path.Combine(SteamFolder, "steam.exe");
         if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
-        if (_options.Environment.IsRunning(steam)) return;
+        var open = _options.Environment.IsRunning(steam);
+        if (open && _options.Environment.IsSteamSignedIn) return;
+        // Já aberta, isto só traz a janela dela para a frente.
         _options.Start(new ProcessStartInfo(steam) { UseShellExecute = false });
-        throw new LaunchException(LaunchFailure.SteamStarting);
+        throw new LaunchException(open ? LaunchFailure.SteamSignedOut : LaunchFailure.SteamStarting);
     }
 
     /// <summary>Texto para colar numa mensagem. Só é montado quando a pessoa pede.</summary>

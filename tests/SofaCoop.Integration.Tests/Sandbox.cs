@@ -141,6 +141,8 @@ internal sealed class FakeEnvironment : InstallEnvironment
 
     /// <summary>Nome do único programa aberto, quando o teste precisa separar um do outro.</summary>
     public string? OnlyRunning { get; set; }
+    public bool SteamSignedIn { get; set; } = true;
+    public override bool IsSteamSignedIn => SteamSignedIn;
 
     public long Free { get; set; } = long.MaxValue;
 
