@@ -44,9 +44,11 @@ public sealed class PadsScreen : Screen
         if (slots.SequenceEqual(Slots)) return;
         Slots = slots;
         // Só avisa: há controle que o XInput não vê e o jogo vê.
-        Missing = _status is not null && pads.Count < _status.Recipe.Players.Min ? Texts.Format(Texts.PadsNeed, _status.Recipe.Players.Min) : null;
-        Assignment = _status is { Recipe.Launch.Kind: LaunchKind.MultiInstance }
-            ? string.Join("   ", CoopService.DevicesFor(_status.Recipe, pads).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d == "kbm" ? Texts.KeyboardMouse : Texts.Format(Texts.PadSlot, d[^1] - '0' + 1))))
+        var copies = _status is { Recipe.Launch.Kind: LaunchKind.MultiInstance };
+        // Uma cópia por pessoa: quem não tem controle usa teclado e mouse.
+        Missing = _status is not null && pads.Count + (copies ? 1 : 0) < _status.Recipe.Players.Min ? Texts.Format(Texts.PadsNeed, _status.Recipe.Players.Min) : null;
+        Assignment = copies
+            ? string.Join("   ", CoopService.DevicesFor(_status!.Recipe, pads).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d == "kbm" ? Texts.KeyboardMouse : Texts.Format(Texts.PadSlot, d[^1] - '0' + 1))))
             : null;
         Changed(nameof(Assignment));
         Changed(nameof(Slots));

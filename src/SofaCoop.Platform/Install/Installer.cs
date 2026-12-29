@@ -315,7 +315,24 @@ public sealed class Installer
         var destination = Path.Combine(asideRoot, relative);
         for (var i = 1; File.Exists(destination); i++) destination = Path.Combine(asideRoot, $"{relative}.{i}");
         _disk.CreateDirectory(Path.GetDirectoryName(destination)!);
-        _disk.Copy(source, destination);
+        if (string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(destination), StringComparison.OrdinalIgnoreCase))
+        {
+            // No mesmo disco, mover é instantâneo e não gasta espaço: a pasta pode ter muitos gigabytes da pessoa.
+            _disk.MoveReplace(source, destination);
+            return;
+        }
+
+        try
+        {
+            _disk.Copy(source, destination);
+        }
+        catch (IOException) when (File.Exists(destination))
+        {
+            // Sem isto, cada nova tentativa com o disco cheio deixaria mais um pedaço.
+            File.SetAttributes(destination, FileAttributes.Normal);
+            File.Delete(destination);
+            throw;
+        }
     }
 
     private void DeleteEmptyTree(string folder, RestoreMode mode)

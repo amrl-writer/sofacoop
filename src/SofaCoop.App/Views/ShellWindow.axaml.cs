@@ -22,6 +22,7 @@ public sealed partial class ShellWindow : Window
 
     /// <summary>Verdadeiro enquanto a pessoa digita: aí Enter abre o primeiro resultado.</summary>
     private bool _typing;
+    private bool _eraseHeld;
 
     /// <summary>Exigido pelo compilador de XAML.</summary>
     public ShellWindow() => throw new NotSupportedException();
@@ -41,6 +42,7 @@ public sealed partial class ShellWindow : Window
         shell.FullScreenChanged += ApplyFullScreen;
         shell.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => _eraseHeld &= e.Key != Key.Back, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnText, RoutingStrategies.Tunnel);
         Opened += (_, _) => FocusDefault();
         ApplyFullScreen();
@@ -73,8 +75,16 @@ public sealed partial class ShellWindow : Window
     {
         if (_shell.Current is not SearchScreen search) return false;
         if (key == Key.Space) search.Type(" ");
-        else if (key == Key.Back) return _typing = search.Erase();
-        else if (key != Key.Enter || !_typing || search.Results.Count == 0) return false;
+        else if (key == Key.Back)
+        {
+            // Segurar a tecla apaga tudo e para. Voltar exige um aperto novo.
+            var held = _eraseHeld;
+            _eraseHeld = true;
+            _typing = search.Erase();
+            return _typing || held;
+        }
+        else if (key != Key.Enter || !_typing) return false;
+        else if (search.Results.Count == 0) return true;
         else search.Results[0].Open.Execute(null);
         _typing = key != Key.Enter;
         return true;
@@ -137,7 +147,7 @@ public sealed partial class ShellWindow : Window
     private Button? Nearest(Button from, NavAction direction)
     {
         var origin = Area(from);
-        return Buttons()
+        var options = Buttons()
             .Where(b => b != from)
             .Select(b =>
             {
@@ -152,14 +162,14 @@ public sealed partial class ShellWindow : Window
                     NavAction.Left => (-delta.X, gapX, gapY, delta.Y),
                     _ => (delta.X, gapX, gapY, delta.Y),
                 };
-                // Direita e esquerda não pulam para outra linha: no fim da linha, o foco fica onde está.
-                var sideways = direction is NavAction.Left or NavAction.Right;
-                if (sideways && across > along) ahead = 0;
-                return (Button: b, Ahead: ahead, Score: along + (2 * across) + (0.1 * Math.Abs(drift)));
+                return (Button: b, Ahead: ahead, Along: along, Across: across, Score: along + (2 * across) + (0.1 * Math.Abs(drift)));
             })
             .Where(c => c.Ahead > 1)
             .OrderBy(c => c.Score)
-            .FirstOrDefault().Button;
+            .ToList();
+        if (direction is NavAction.Up or NavAction.Down) return options.FirstOrDefault().Button;
+        // Direita e esquerda preferem a mesma linha; sem ninguém nela, só vale o que está inteiro para aquele lado.
+        return (options.FirstOrDefault(c => c.Across == 0).Button) ?? options.FirstOrDefault(c => c.Along > 0).Button;
     }
 
     private Rect Area(Button button) => new(button.TranslatePoint(default, Stage) ?? default, button.Bounds.Size);

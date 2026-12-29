@@ -125,11 +125,15 @@ internal sealed class FakeEnvironment : InstallEnvironment
 {
     public string UserFolder { get; set; } = "";
     public bool Running { get; set; }
+
+    /// <summary>Nome do único programa aberto, quando o teste precisa separar um do outro.</summary>
+    public string? OnlyRunning { get; set; }
+
     public long Free { get; set; } = long.MaxValue;
 
     public override long FreeBytes(string folder) => Free;
 
-    public override bool IsRunning(string executablePath) => Running;
+    public override bool IsRunning(string executablePath) => Running || (OnlyRunning is not null && Path.GetFileName(executablePath) == OnlyRunning);
 
     public override string BackupRootFolder(BackupRoot root) => UserFolder;
 }

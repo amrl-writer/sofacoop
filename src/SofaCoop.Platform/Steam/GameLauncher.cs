@@ -16,6 +16,12 @@ public enum LaunchFailure
 
     /// <summary>Já há cópia aberta; abrir mais misturaria as salas.</summary>
     AlreadyOpen,
+
+    /// <summary>A Steam estava fechada e acabou de ser aberta.</summary>
+    SteamStarting,
+
+    /// <summary>Uma das cópias fechou logo depois de abrir.</summary>
+    CopyClosed,
 }
 
 public sealed class LaunchException(LaunchFailure failure) : Exception(failure.ToString())

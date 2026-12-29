@@ -34,7 +34,7 @@ Precisa de: R.E.P.O. instalado pela Steam, Steam aberta, 2 controles e outra pes
 | 4 | **Abrir a página da Photon**, crie a conta, um aplicativo **Photon PUN**, e copie o App ID | |
 | 5 | **Já copiei o código** | Vai para os controles e mostra quem usa qual |
 | 6 | **Abrir o jogo** e não mexa | Duas janelas, lado a lado, uma depois da outra |
-| 7 | Espere | As duas entram sozinhas na mesma sala |
+| 7 | O jogador 1 cria um **jogo novo** em partida privada. Não use sua campanha: perder pode apagar o save | O jogador 2 entra sozinho na mesma sala |
 | 8 | Joguem 10 minutos | Cada controle mexe só no seu personagem |
 | 9 | Feche as duas e escolha **Voltar ao original** | O jogo volta a abrir sem mod |
 

@@ -4,6 +4,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SofaCoop.Integration.Tests" />
     <ProjectReference Include="../SofaCoop.Core/SofaCoop.Core.csproj" />
   </ItemGroup>
 </Project>

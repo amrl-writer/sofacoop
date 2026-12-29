@@ -32,13 +32,13 @@
   <data name="BuildChangedHint" xml:space="preserve"><value>O jogo foi atualizado depois do último teste. O mod pode não funcionar.</value></data>
   <data name="GameOpening" xml:space="preserve"><value>{0} está abrindo.</value></data>
   <data name="RestoredClean" xml:space="preserve"><value>O jogo voltou ao original.</value></data>
-  <data name="RestoredKept" xml:space="preserve"><value>O jogo voltou ao original, menos {0} arquivo(s) que você preferiu manter.</value></data>
-  <data name="RestoredAside" xml:space="preserve"><value>O jogo voltou ao original. {0} arquivo(s) alterado(s) ficaram guardados. Para ver, abra a pasta do SofaCoop em Configurações.</value></data>
+  <data name="RestoredKept" xml:space="preserve"><value>Feito. {0} arquivo(s) que você preferiu manter ficaram onde estavam.</value></data>
+  <data name="RestoredAside" xml:space="preserve"><value>Feito. {0} arquivo(s) alterado(s) ficaram guardados. Para ver, abra a pasta do SofaCoop em Configurações.</value></data>
   <data name="InstalledNow" xml:space="preserve"><value>Pronto. Está instalado.</value></data>
   <data name="PlanTitle" xml:space="preserve"><value>O que vai ser feito</value></data>
   <data name="PlanDownload" xml:space="preserve"><value>Baixar da origem</value></data>
   <data name="PlanBy" xml:space="preserve"><value>por {0}, em {1}</value></data>
-  <data name="PlanBackup" xml:space="preserve"><value>Guardar uma cópia dos seus saves e dos arquivos que forem trocados</value></data>
+  <data name="PlanBackup" xml:space="preserve"><value>Guardar uma cópia dos arquivos trocados e dos saves que estão neste computador. Saves só na nuvem da Steam não entram.</value></data>
   <data name="PlanInstall" xml:space="preserve"><value>Instalar em {0}</value></data>
   <data name="PlanUndo" xml:space="preserve"><value>Dá para voltar ao original quando quiser.</value></data>
   <data name="PlanStart" xml:space="preserve"><value>Baixar e instalar</value></data>
@@ -77,12 +77,12 @@
   <data name="Error_GameRunning_Next" xml:space="preserve"><value>Feche o jogo e tente de novo.</value></data>
   <data name="Error_NotEnoughSpace_What" xml:space="preserve"><value>Falta espaço no disco.</value></data>
   <data name="Error_NotEnoughSpace_Next" xml:space="preserve"><value>Libere espaço no disco do jogo e no disco do Windows e tente de novo.</value></data>
-  <data name="Error_NoPermission_What" xml:space="preserve"><value>O Windows não deixou gravar na pasta do jogo.</value></data>
-  <data name="Error_NoPermission_Next" xml:space="preserve"><value>Mova o jogo para outra biblioteca nas propriedades dele na Steam. O SofaCoop não pede acesso de administrador.</value></data>
-  <data name="Error_AlreadyInstalled_What" xml:space="preserve"><value>O coop já está instalado neste jogo.</value></data>
-  <data name="Error_AlreadyInstalled_Next" xml:space="preserve"><value>Volte e escolha Jogar em coop.</value></data>
-  <data name="Error_NotInstalled_What" xml:space="preserve"><value>O coop não está instalado neste jogo.</value></data>
-  <data name="Error_NotInstalled_Next" xml:space="preserve"><value>Volte e escolha Instalar coop.</value></data>
+  <data name="Error_NoPermission_What" xml:space="preserve"><value>O Windows não deixou gravar na pasta.</value></data>
+  <data name="Error_NoPermission_Next" xml:space="preserve"><value>Se for um jogo da Steam, mova-o para outra biblioteca nas propriedades dele. O SofaCoop não pede acesso de administrador.</value></data>
+  <data name="Error_AlreadyInstalled_What" xml:space="preserve"><value>Já está instalado.</value></data>
+  <data name="Error_AlreadyInstalled_Next" xml:space="preserve"><value>Volte e abra por esta mesma tela.</value></data>
+  <data name="Error_NotInstalled_What" xml:space="preserve"><value>Não está instalado.</value></data>
+  <data name="Error_NotInstalled_Next" xml:space="preserve"><value>Volte e instale primeiro.</value></data>
   <data name="Error_RecoveryNeeded_What" xml:space="preserve"><value>A última instalação parou no meio.</value></data>
   <data name="Error_RecoveryNeeded_Next" xml:space="preserve"><value>Feche e abra o SofaCoop para ele terminar de arrumar.</value></data>
   <data name="Error_Busy_What" xml:space="preserve"><value>Outra janela do SofaCoop está mexendo neste jogo.</value></data>
@@ -130,9 +130,9 @@
   <data name="Error_SteamNotFound_What" xml:space="preserve"><value>Não achei a Steam neste computador.</value></data>
   <data name="Error_SteamNotFound_Next" xml:space="preserve"><value>Instale e abra a Steam uma vez e tente de novo.</value></data>
   <data name="Error_LauncherChanged_What" xml:space="preserve"><value>O iniciador do mod mudou depois da instalação e não foi aberto.</value></data>
-  <data name="Error_LauncherChanged_Next" xml:space="preserve"><value>Escolha Voltar ao original e instale de novo.</value></data>
+  <data name="Error_LauncherChanged_Next" xml:space="preserve"><value>Remova ou volte ao original nesta tela e instale de novo.</value></data>
   <data name="Error_LauncherMissing_What" xml:space="preserve"><value>O iniciador do mod sumiu. Costuma ser o antivírus.</value></data>
-  <data name="Error_LauncherMissing_Next" xml:space="preserve"><value>Veja o histórico do antivírus. Depois escolha Voltar ao original e instale de novo.</value></data>
+  <data name="Error_LauncherMissing_Next" xml:space="preserve"><value>Veja o histórico do antivírus. Depois remova ou volte ao original nesta tela e instale de novo.</value></data>
   <data name="Error_GameNotReady_What" xml:space="preserve"><value>O jogo está baixando ou atualizando na Steam.</value></data>
   <data name="Error_GameNotReady_Next" xml:space="preserve"><value>Espere a Steam terminar e tente de novo.</value></data>
   <data name="Error_Unexpected_What" xml:space="preserve"><value>Aconteceu um erro que o SofaCoop não conhece.</value></data>
@@ -155,7 +155,7 @@
   <data name="TagSameScreen" xml:space="preserve"><value>Mesma TV</value></data>
   <data name="TagOnlineOnly" xml:space="preserve"><value>Só online</value></data>
   <data name="InfoSameScreen" xml:space="preserve"><value>Este jogo já vem com modo para jogar na mesma TV. Não precisa de mod.</value></data>
-  <data name="InfoOnlineOnly" xml:space="preserve"><value>O coop deste jogo é só pela internet. O SofaCoop ainda não tem como dividir a tela dele.</value></data>
+  <data name="InfoOnlineOnly" xml:space="preserve"><value>A loja só informa coop pela internet, e o SofaCoop ainda não tem como dividir a tela dele.</value></data>
   <data name="FactLocalCoop" xml:space="preserve"><value>Coop na mesma TV</value></data>
   <data name="FactLocalVersus" xml:space="preserve"><value>Um contra o outro na mesma TV</value></data>
   <data name="FactOnlineCoop" xml:space="preserve"><value>Coop pela internet</value></data>
@@ -195,4 +195,8 @@
   <data name="Error_AlreadyOpen_Next" xml:space="preserve"><value>Feche todas as janelas do jogo e tente de novo.</value></data>
   <data name="ProgramRemoved" xml:space="preserve"><value>Removido. Se você criou saves nele, eles continuam na pasta do SofaCoop.</value></data>
   <data name="PlayersExact" xml:space="preserve"><value>{0} jogadores</value></data>
+  <data name="Error_SteamStarting_What" xml:space="preserve"><value>A Steam estava fechada. Ela está abrindo agora.</value></data>
+  <data name="Error_SteamStarting_Next" xml:space="preserve"><value>Espere a Steam terminar de entrar e tente de novo.</value></data>
+  <data name="Error_CopyClosed_What" xml:space="preserve"><value>Uma das telas do jogo fechou sozinha. As outras foram fechadas também.</value></data>
+  <data name="Error_CopyClosed_Next" xml:space="preserve"><value>Confira se a Steam está aberta e na sua conta e tente de novo. Se repetir, copie o diagnóstico e avise.</value></data>
 </root>

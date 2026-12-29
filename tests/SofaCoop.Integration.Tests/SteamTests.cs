@@ -96,7 +96,21 @@ public sealed class SteamTests : IDisposable
             Assert.Equal(0, process.ExitCode);
         }
 
-        File.AppendAllText(box.At("coop.exe"), "x");
+        // O antivírus pode segurar por um instante um executável que acabou de rodar.
+        var limit = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                File.AppendAllText(box.At("coop.exe"), "x");
+                break;
+            }
+            catch (IOException) when (limit.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(50);
+            }
+        }
+
         Assert.Equal(LaunchFailure.LauncherChanged, Try(record));
     }
 
@@ -106,18 +120,47 @@ public sealed class SteamTests : IDisposable
         using var box = new Sandbox();
         File.Copy(Path.Combine(System.Environment.SystemDirectory, "whoami.exe"), box.At("Jogo.exe"), overwrite: true);
         box.Put("mod.dll", "mod");
-        var recipe = RecipeWith(new LaunchInfo(LaunchKind.MultiInstance) { Arguments = ["{player}", "nome {player}", "{device}", "{x}", "{room}"] });
+        var recipe = RecipeWith(new LaunchInfo(LaunchKind.MultiInstance) { Arguments = ["{player}", "--split-nome={player}", "{device}", "{x}", "{room}"] });
         var game = new GameFolder(box.GamePath);
         var record = Record(new FileRecord("mod.dll", "", null, null));
         var copies = InstanceLauncher.Prepare(recipe, game, record, ["gamepad0", "kbm"], new Core.Launch.ScreenArea(0, 0, 1920, 1080), null);
-        Assert.Equal(["1", "nome 1", "gamepad0", "0"], copies[0].ArgumentList.Take(4));
-        Assert.Equal(["2", "nome 2", "kbm", "960"], copies[1].ArgumentList.Take(4));
+        Assert.Equal(["1", "--split-nome=1", "gamepad0", "0"], copies[0].ArgumentList.Take(4));
+        Assert.Equal(["2", "--split-nome=2", "kbm", "960"], copies[1].ArgumentList.Take(4));
         Assert.Equal(copies[0].ArgumentList[4], copies[1].ArgumentList[4]);
         Assert.All(copies, c => Assert.False(c.UseShellExecute));
-        await InstanceLauncher.StartAsync(copies);
+        // O whoami fecha na hora: é o caso da cópia que não fica aberta.
+        var closed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync(copies));
+        Assert.Equal(LaunchFailure.CopyClosed, closed.Failure);
 
         File.Delete(box.At("mod.dll"));
         Assert.Equal(LaunchFailure.LauncherMissing, Assert.Throws<LaunchException>(() => InstanceLauncher.Prepare(recipe, game, record, ["kbm"], default, null)).Failure);
+    }
+
+    [Fact]
+    public async Task Copias_que_ficam_abertas_dao_certo_e_uma_que_fecha_derruba_as_outras()
+    {
+        using var box = new Sandbox();
+        // Nome próprio, para o teste só enxergar os processos dele.
+        var name = "copia" + Guid.NewGuid().ToString("N")[..8];
+        File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), box.At(name + ".exe"));
+        System.Diagnostics.ProcessStartInfo Copy(string count) => new(box.At(name + ".exe"), ["-n", count, "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true };
+        var wait = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            await InstanceLauncher.StartAsync([Copy("60"), Copy("60")], wait, wait);
+            Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
+            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("60"), Copy("1")], wait, wait));
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
+        }
+        finally
+        {
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName(name))
+            {
+                process.Kill();
+                await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+            }
+        }
     }
 
     [Fact]

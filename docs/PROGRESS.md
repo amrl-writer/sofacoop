@@ -27,6 +27,7 @@
 
 ## Não testado
 - Nenhum recomp ou emulador foi aberto pelo launcher ainda: só instalado e desfeito.
+- O backup não cobre saves que só existem na nuvem da Steam (caso comum no Valheim). A tela avisa.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
 - Nada foi testado num jogo real. O autor do mod do PEAK só testou no Steam Deck.
 - Controle físico e leitura a 3 metros numa TV.

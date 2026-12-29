@@ -20,7 +20,8 @@
   },
   "howToPlay": [
     "Ligue os controles antes de abrir.",
-    "Abra o arquivo de um jogo que você tem. O SofaCoop não fornece jogos."
+    "Abra o arquivo de um jogo que você tem. O SofaCoop não fornece jogos.",
+    "Se um controle não responder, escolha-o no menu de controles do programa."
   ],
   "packages": [
     {

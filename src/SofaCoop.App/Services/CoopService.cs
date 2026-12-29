@@ -96,15 +96,25 @@ public sealed class CoopService
     public bool RecoverAll()
     {
         var changed = false;
+        InstallException? failure = null;
         foreach (var recipe in Recipes)
         {
             if (GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder) || !InstallerFor(game).NeedsRecovery) continue;
-            var result = InstallerFor(game).Recover();
-            Log.Write($"{recipe.Id}: recuperação = {result}");
-            changed = true;
+            try
+            {
+                var result = InstallerFor(game).Recover();
+                Log.Write($"{recipe.Id}: recuperação = {result}");
+                changed = true;
+            }
+            catch (InstallException ex)
+            {
+                // Um jogo que não dá para arrumar agora não impede de arrumar os outros.
+                Log.Write($"{recipe.Id}: recuperação falhou = {ex.Failure}");
+                failure ??= ex;
+            }
         }
 
-        return changed;
+        return failure is null ? changed : throw failure;
     }
 
     /// <summary>Confere o que dá para conferir antes de gastar a internet da pessoa.</summary>
@@ -138,7 +148,15 @@ public sealed class CoopService
             progress.Report(new(InstallStage.Installing, 0));
             await Task.Run(() =>
             {
-                if (recipe.Mode == CoopMode.Standalone) Directory.CreateDirectory(status.Game.Folder);
+                if (recipe.Mode == CoopMode.Standalone && !Directory.Exists(status.Game.Folder))
+                {
+                    Directory.CreateDirectory(status.Game.Folder);
+                    // Alguém apagou a pasta à mão: o registro antigo não vale mais.
+                    var orphan = InstallerFor(status.Game);
+                    if (orphan.NeedsRecovery) orphan.Recover();
+                    if (orphan.Installed is not null) orphan.Uninstall(RestoreMode.KeepChanged);
+                }
+
                 var folder = new GameFolder(status.Game.Folder);
                 var plan = InstallPlanner.Create(recipe, packages, folder);
                 InstallerFor(status.Game).Install(plan, packages, status.Game.Build, new Relay(p => progress.Report(new(InstallStage.Installing, p))));
@@ -175,10 +193,21 @@ public sealed class CoopService
     {
         var folder = new GameFolder(status.Game!.Folder);
         if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        EnsureSteamIsOpen();
         var devices = DevicesFor(status.Recipe, pads);
         var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
         return _options.StartCopies(copies);
+    }
+
+    /// <summary>As cópias abrem direto pelo executável, e sem a Steam aberta elas fecham sozinhas.</summary>
+    private void EnsureSteamIsOpen()
+    {
+        var steam = SteamFolder is null ? null : Path.Combine(SteamFolder, "steam.exe");
+        if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
+        if (_options.Environment.IsRunning(steam)) return;
+        _options.Start(new ProcessStartInfo(steam) { UseShellExecute = false });
+        throw new LaunchException(LaunchFailure.SteamStarting);
     }
 
     /// <summary>Texto para colar numa mensagem. Só é montado quando a pessoa pede.</summary>

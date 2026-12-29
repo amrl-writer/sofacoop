@@ -37,14 +37,14 @@
       "--split-mute=1",
       "--split-room={room}",
       "--split-region=sa",
-      "--split-autostart=1",
+      "--split-autostart=0",
       "--split-appid={photonAppId}"
     ]
   },
   "howToPlay": [
-    "Ligue um controle por pessoa e abra o jogo.",
-    "As cópias abrem sozinhas, uma de cada vez. Não mexa até todas aparecerem.",
-    "Todos entram na mesma sala sozinhos.",
+    "Espere todas as telas aparecerem.",
+    "O jogador 1 cria um jogo NOVO em partida privada. Não use sua campanha: no R.E.P.O., perder pode apagar o save.",
+    "Os outros entram na sala sozinhos.",
     "F9 liga ou desliga o som da tela que está em uso."
   ],
   "prepare": [

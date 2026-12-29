@@ -23,6 +23,11 @@ public class SearchTests
         couch.CheckReadable();
         couch.Capture("16-busca-portal");
 
+        // Também de uma tecla bem mais baixa que o único resultado.
+        couch.MoveTo("9");
+        couch.Press(PadButtons.Right);
+        Assert.IsType<SearchResult>(couch.Focused.DataContext);
+        couch.MoveTo("L");
         // Da última coluna do teclado, direita leva ao resultado ao lado.
         var path = couch.Focused.DataContext + "";
         couch.Press(PadButtons.Right);
@@ -56,12 +61,20 @@ public class SearchTests
         using var couch = new Couch();
         couch.Choose(Texts.SearchTitle);
         var search = couch.Expect<SearchScreen>();
-        void Key(PhysicalKey key) => couch.Window.KeyPressQwerty(key, RawInputModifiers.None);
+        void Key(PhysicalKey key)
+        {
+            couch.Window.KeyPressQwerty(key, RawInputModifiers.None);
+            couch.Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        }
+
         couch.Window.KeyTextInput("stardew");
         Key(PhysicalKey.Space);
         couch.Window.KeyTextInput("valei");
         Assert.Equal("stardew valei", search.Query);
         Assert.Equal(Texts.SearchNothing, search.Count);
+        // Sem resultado, Enter não aciona a tecla que está com o foco.
+        Key(PhysicalKey.Enter);
+        Assert.Equal("stardew valei", search.Query);
         Key(PhysicalKey.Backspace);
         Key(PhysicalKey.Backspace);
         Assert.Equal("Stardew Valley", Assert.Single(search.Results).Name);
@@ -71,8 +84,11 @@ public class SearchTests
         Assert.Equal([Texts.InstallFromSteam, Texts.SeeInStore, Texts.GoBack], ((GameInfoScreen)couch.Shell.Current).Actions.Select(a => a.Text));
         Key(PhysicalKey.Escape);
         couch.Expect<SearchScreen>();
-        for (var i = 0; i < 11; i++) Key(PhysicalKey.Backspace);
+        // Segurar apaga tudo e para: não sai da busca sem querer.
+        for (var i = 0; i < 30; i++) couch.Window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        couch.Window.KeyReleaseQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
         Assert.Equal("", search.Query);
+        couch.Expect<SearchScreen>();
         // Sem nada para apagar, a mesma tecla volta.
         Key(PhysicalKey.Backspace);
         couch.Expect<LibraryScreen>();
@@ -125,13 +141,27 @@ public class SearchTests
         File.WriteAllText(Path.Combine(folder, "save.dat"), "progresso");
         couch.Choose(Texts.RemoveProgram);
         couch.WaitUntil(() => couch.Shell.Current is GameScreen { Notice: not null } g && g.Notice == Texts.ProgramRemoved);
+        couch.Expect<GameScreen>();
         Assert.Equal(["save.dat"], Directory.GetFiles(folder).Select(Path.GetFileName));
+
+        // Pasta apagada à mão depois de instalar: dá para instalar de novo.
+        couch.Choose(Texts.InstallProgram);
+        couch.Choose(Texts.PlanStart);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen { Notice: not null } g && g.Notice == Texts.InstalledNow);
+        Directory.Delete(folder, recursive: true);
+        couch.Press(PadButtons.B);
+        couch.Expect<SearchScreen>().Results[0].Open.Execute(null);
+        couch.Expect<GameScreen>();
+        couch.Choose(Texts.InstallProgram);
+        couch.Choose(Texts.PlanStart);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen { Notice: not null } g && g.Notice == Texts.InstalledNow);
+        Assert.True(File.Exists(Path.Combine(folder, "Lutas.exe")));
     }
 
     [AvaloniaFact]
     public void Jogo_de_varias_copias_pede_o_codigo_uma_vez_e_abre_tudo()
     {
-        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--p={player}", "--d={device}", "--id={photonAppId}"] }""");
+        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--split-p={player}", "--split-d={device}", "--split-id={photonAppId}"] }""");
         couch.Press(PadButtons.A);
         couch.Choose(Texts.InstallCoop);
         couch.Choose(Texts.PlanStart);
@@ -147,15 +177,24 @@ public class SearchTests
         couch.Clipboard = "1b4e28ba-2fa1-11d2-883f-0016d3cca427";
         couch.Choose(Texts.PhotonPaste);
 
+        // Um controle só: o teclado completa, e a tela não diz que falta controle.
+        Assert.Equal("Jogador 1: Controle 1   Jogador 2: teclado e mouse", couch.Expect<PadsScreen>().Assignment);
+        Assert.Null(couch.Expect<PadsScreen>().Missing);
         couch.Connect(3);
         couch.Press(PadButtons.X);
         Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2   Jogador 3: Controle 3", couch.Expect<PadsScreen>().Assignment);
         couch.CheckReadable();
         couch.Capture("20-quem-joga-com-o-que");
+        // Com a Steam fechada, o launcher abre a Steam e pede para esperar; nenhuma cópia abre.
         couch.Choose(Texts.OpenGame);
+        Assert.Equal(Texts.Error("SteamStarting").What, couch.Expect<ErrorScreen>().What);
+        Assert.Equal("steam.exe", Path.GetFileName(Assert.Single(couch.Started).FileName));
+        couch.Started.Clear();
+        couch.Box.Environment.OnlyRunning = "steam.exe";
+        couch.Choose(Texts.TryAgain);
         couch.Expect<GameScreen>();
         Assert.Equal(3, couch.Started.Count);
-        Assert.Equal(["--p=3", "--d=gamepad2", "--id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList);
+        Assert.Equal(["--split-p=3", "--split-d=gamepad2", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList);
         Assert.DoesNotContain("1b4e28ba", couch.Service.BuildDiagnostics(3), StringComparison.Ordinal);
 
         // Da segunda vez vai direto.

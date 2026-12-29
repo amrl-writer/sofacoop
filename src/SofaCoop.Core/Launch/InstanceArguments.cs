@@ -10,8 +10,8 @@ namespace SofaCoop.Core.Launch;
 public sealed record InstanceContext(int Player, int Players, string Device, ScreenArea Area, string Room, string? PhotonAppId);
 
 /// <summary>
-/// Preenche os argumentos de uma receita. Só troca campos de uma lista fechada: não há expressão,
-/// variável de ambiente nem comando (ADR 0002).
+/// Preenche os argumentos de uma receita. Só aceita nomes de argumento e campos de listas fechadas:
+/// não há expressão, variável de ambiente nem comando (ADR 0002 e 0010).
 /// </summary>
 public static partial class InstanceArguments
 {
@@ -24,6 +24,7 @@ public static partial class InstanceArguments
         argument.Length is > 0 and <= 200
         && !argument.Any(char.IsControl)
         && FieldPattern().Matches(argument).All(m => Fields.Contains(m.Groups[1].Value))
+        && ShapePattern().IsMatch(argument)
         && FieldPattern().Replace(argument, "").IndexOfAny(['{', '}', '"']) < 0;
 
     public static IReadOnlyList<string> Expand(IReadOnlyList<string> arguments, InstanceContext context) =>
@@ -57,6 +58,13 @@ public static partial class InstanceArguments
     };
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Opções de janela da Unity, opções do mod e valores simples. Fica de fora tudo que faria outro
+    /// programa executar código ou gravar arquivo, como -c e -logFile. Mod novo exige mudar aqui.
+    /// </summary>
+    [GeneratedRegex("^(-popupwindow|-screen-(fullscreen|width|height)|--split-[a-z]+(=[^\\\\/:]*)?|[0-9]{1,5}|\\{[A-Za-z]+\\})\\z")]
+    private static partial Regex ShapePattern();
 
     [GeneratedRegex("\\{([A-Za-z]+)\\}")] private static partial Regex FieldPattern();
 }

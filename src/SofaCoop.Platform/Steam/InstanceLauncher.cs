@@ -26,21 +26,41 @@ public static class InstanceLauncher
         }).ToList();
     }
 
-    /// <summary>Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.</summary>
-    public static async Task StartAsync(IReadOnlyList<ProcessStartInfo> copies)
-    {
-        foreach (var copy in copies)
-        {
-            using var process = Process.Start(copy) ?? throw new InvalidOperationException("o Windows não abriu o jogo");
-            var limit = Stopwatch.StartNew();
-            while (limit.Elapsed < WindowTimeout && !process.HasExited)
-            {
-                process.Refresh();
-                if (process.MainWindowHandle != 0) break;
-                await Task.Delay(250).ConfigureAwait(false);
-            }
+    public static Task StartAsync(IReadOnlyList<ProcessStartInfo> copies) => StartAsync(copies, WindowTimeout, BetweenCopies);
 
-            await Task.Delay(BetweenCopies).ConfigureAwait(false);
+    /// <summary>
+    /// Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.
+    /// Ou ficam todas abertas, ou nenhuma: se uma fecha, as que esta chamada abriu são encerradas.
+    /// </summary>
+    internal static async Task StartAsync(IReadOnlyList<ProcessStartInfo> copies, TimeSpan windowTimeout, TimeSpan between)
+    {
+        var opened = new List<Process>();
+        try
+        {
+            foreach (var copy in copies)
+            {
+                var process = Process.Start(copy) ?? throw new LaunchException(LaunchFailure.CopyClosed);
+                opened.Add(process);
+                var limit = Stopwatch.StartNew();
+                while (limit.Elapsed < windowTimeout && !process.HasExited)
+                {
+                    process.Refresh();
+                    if (process.MainWindowHandle != 0) break;
+                    await Task.Delay(100).ConfigureAwait(false);
+                }
+
+                await Task.Delay(between).ConfigureAwait(false);
+                if (opened.Any(p => p.HasExited)) throw new LaunchException(LaunchFailure.CopyClosed);
+            }
+        }
+        catch
+        {
+            foreach (var process in opened.Where(p => !p.HasExited)) process.Kill();
+            throw;
+        }
+        finally
+        {
+            foreach (var process in opened) process.Dispose();
         }
     }
 }

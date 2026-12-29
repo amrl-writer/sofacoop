@@ -33,9 +33,9 @@ public class LaunchTests
     [Fact]
     public void Argumentos_trocam_todos_os_campos()
     {
-        string[] input = ["fixo", "--p={player}/{players}", "{device}", "{x},{y},{width},{height}", "{room}", "{photonAppId}"];
+        string[] input = ["-popupwindow", "-screen-width", "0", "--split-p={player} de {players}", "{device}", "--split-x={x},{y},{width},{height}", "{room}", "{photonAppId}"];
         Assert.All(input, a => Assert.True(InstanceArguments.IsValid(a)));
-        Assert.Equal(["fixo", "--p=2/3", "gamepad1", "960,0,960,540", "SALA", "id-photon"], InstanceArguments.Expand(input, Context));
+        Assert.Equal(["-popupwindow", "-screen-width", "0", "--split-p=2 de 3", "gamepad1", "--split-x=960,0,960,540", "SALA", "id-photon"], InstanceArguments.Expand(input, Context));
         Assert.Throws<InvalidOperationException>(() => InstanceArguments.Expand(["{photonAppId}"], Context with { PhotonAppId = null }));
         Assert.Throws<InvalidOperationException>(() => InstanceArguments.Expand(["{outro}"], Context));
     }
@@ -48,6 +48,16 @@ public class LaunchTests
     [InlineData("{{player}}")]
     [InlineData("a\" --outro")]
     [InlineData("a\nb")]
+    [InlineData("-c")]
+    [InlineData("import os")]
+    [InlineData("-logFile")]
+    [InlineData("C:/fora.txt")]
+    [InlineData("--split-x=C:/fora.txt")]
+    [InlineData("--split-x=..\\fora")]
+    [InlineData("--split-{player}")]
+    [InlineData("--split-p={userprofile}")]
+    [InlineData("--split-p={player")]
+    [InlineData("--split-p=\"")]
     public void Argumento_fora_da_lista_fechada_e_recusado(string argument) => Assert.False(InstanceArguments.IsValid(argument));
 
     [Fact]
@@ -84,9 +94,9 @@ public class LaunchTests
     [Theory]
     [InlineData("""{"kind":"multiInstance"}""", "dual-instance", 4)]
     [InlineData("""{"kind":"multiInstance","arguments":["{cmd}"]}""", "dual-instance", 4)]
-    [InlineData("""{"kind":"multiInstance","arguments":["a"]}""", "native-splitscreen", 4)]
-    [InlineData("""{"kind":"multiInstance","arguments":["a"]}""", "dual-instance", 5)]
-    [InlineData("""{"kind":"steam","arguments":["-insecure"]}""", "dual-instance", 4)]
+    [InlineData("""{"kind":"multiInstance","arguments":["-popupwindow"]}""", "native-splitscreen", 4)]
+    [InlineData("""{"kind":"multiInstance","arguments":["-popupwindow"]}""", "dual-instance", 5)]
+    [InlineData("""{"kind":"steam","arguments":["-popupwindow"]}""", "dual-instance", 4)]
     public void Receita_de_varias_copias_malfeita_e_recusada(string launch, string mode, int max)
     {
         var json = MultiInstance();
@@ -123,7 +133,7 @@ public class LaunchTests
     {
         var json = TestRecipes.Valid();
         json["mode"] = "dual-instance";
-        json["launch"] = JsonNode.Parse("""{"kind":"multiInstance","arguments":["--p={player}","--id={photonAppId}"]}""");
+        json["launch"] = JsonNode.Parse("""{"kind":"multiInstance","arguments":["--split-p={player}","--split-id={photonAppId}"]}""");
         return json;
     }
 }

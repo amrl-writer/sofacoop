@@ -6,7 +6,7 @@ R.E.P.O. não divide a tela sozinho. O mod [REPO-SplitScreen-Mod](https://github
 
 ## Formato
 
-`launch.kind` = `multiInstance`, com `arguments`. Só há troca de campos de uma lista fechada: `player`, `players`, `device`, `x`, `y`, `width`, `height`, `room` e `photonAppId`. Chave solta, aspas e caractere de controle são recusados. Os argumentos vão em lista, sem shell. O iniciador `.exe` do mod não é instalado.
+`launch.kind` = `multiInstance`, com `arguments`. Só há troca de campos de uma lista fechada: `player`, `players`, `device`, `x`, `y`, `width`, `height`, `room` e `photonAppId`. Os nomes também são fechados: opções de janela da Unity (`-popupwindow`, `-screen-*`), opções do mod (`--split-*`) e valores simples. Chave solta, aspas, caminho e caractere de controle são recusados. Os argumentos vão em lista, sem shell. O iniciador `.exe` do mod não é instalado.
 
 ## O código da Photon
 
@@ -20,6 +20,14 @@ As cópias se encontram pela Photon, e o mod pede um App ID gratuito. Procuramos
 | Código do projeto embutido no launcher | Possível no futuro. Depende de conta do dono, e o limite grátis de jogadores seria dividido por todo mundo |
 
 Decisão: pedir **uma vez**. O launcher abre a página e lê o código copiado quando a pessoa manda. O App ID identifica um aplicativo e não é senha; mesmo assim, não aparece no registro nem no diagnóstico.
+
+## Saves
+
+O mod sabe abrir sozinho o save mais recente do jogador 1. **Isso fica desligado** (`--split-autostart=0`): no R.E.P.O., perder com todos mortos apaga o save, e a pessoa poderia perder a campanha dela num teste. O jogador 1 escolhe a partida; os outros entram sozinhos.
+
+## Abertura
+
+A Steam precisa estar aberta. Se não estiver, o launcher a abre e pede para tentar de novo. Se uma cópia fecha logo depois de abrir, as que ele abriu são encerradas e a tela explica.
 
 ## Riscos conhecidos
 
