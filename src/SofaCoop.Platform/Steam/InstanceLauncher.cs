@@ -56,6 +56,8 @@ public static class InstanceLauncher
         catch
         {
             foreach (var process in opened.Where(p => !p.HasExited)) process.Kill();
+            // Encerrar não é na hora. Sem esperar, tentar de novo diria que o jogo já está aberto.
+            await Task.WhenAny(Task.WhenAll(opened.Select(p => p.WaitForExitAsync())), Task.Delay(TimeSpan.FromSeconds(10))).ConfigureAwait(false);
             throw;
         }
         finally

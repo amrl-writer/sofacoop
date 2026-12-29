@@ -117,7 +117,20 @@ internal sealed class Sandbox : IDisposable
         foreach (var item in _open) item.Dispose();
         foreach (var file in Directory.EnumerateFiles(_base, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
             File.SetAttributes(file, FileAttributes.Normal);
-        Directory.Delete(_base, recursive: true);
+        // O antivírus pode segurar por um instante um executável que acabou de fechar.
+        var limit = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(_base, recursive: true);
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && limit.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 }
 
