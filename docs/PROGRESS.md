@@ -24,9 +24,11 @@
 - O programa abre de verdade nesta máquina (janela, capa da Steam, fechar).
 - Detecção da Steam com bibliotecas falsas.
 - Zips maliciosos, junctions, hash errado, redirecionamento indevido e antivírus apagando DLL.
+- Os 10 programas avulsos instalados pelo launcher abriram janela e responderam por 6 s neste PC (2026-12-29). Cemu e ares também foram removidos na mesma rodada.
 
 ## Não testado
-- Nenhum recomp ou emulador foi aberto pelo launcher ainda: só instalado e desfeito.
+- Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
+- Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
 - O backup não cobre saves que só existem na nuvem da Steam (caso comum no Valheim). A tela avisa.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
 - Nada foi testado num jogo real. O autor do mod do PEAK só testou no Steam Deck.
@@ -41,7 +43,7 @@
 
 ## Próxima tarefa
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
-- Abrir de verdade cada recomp e emulador instalado pelo launcher.
+- Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
 - Fase 5: protótipo de Dark Souls III no Windows, dentro dos limites do ADR 0007.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.

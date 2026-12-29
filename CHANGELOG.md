@@ -19,3 +19,6 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Busca rápida em 18.786 jogos da Steam, com filtros, pelo teclado ou só com controle.
 - Receitas experimentais de R.E.P.O. (uma cópia por jogador) e Valheim.
 - Instalação de recomps, emuladores e um jogo de luta grátis, da página oficial.
+
+### Corrigido
+- Um programa que acabou de fechar não deve mais contar como aberto, e um que acabou de abrir conta na hora.
