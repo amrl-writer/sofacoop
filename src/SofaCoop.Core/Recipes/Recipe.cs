@@ -132,4 +132,7 @@ public enum BackupRoot
     [JsonStringEnumMemberName("roamingAppData")] RoamingAppData,
     [JsonStringEnumMemberName("localAppData")] LocalAppData,
     [JsonStringEnumMemberName("localLowAppData")] LocalLowAppData,
+
+    /// <summary>Saves que a Steam guarda para a nuvem, de cada conta usada neste computador. O caminho começa no número do jogo.</summary>
+    [JsonStringEnumMemberName("steamCloud")] SteamCloud,
 }

@@ -26,6 +26,13 @@ public sealed class SteamLibrary(string? steamFolder)
         return new SteamLibrary(candidates.Where(c => !string.IsNullOrEmpty(c)).Select(c => Path.GetFullPath(c!)).FirstOrDefault(Directory.Exists));
     }
 
+    /// <summary>A pasta de saves de cada conta que já entrou na Steam deste computador.</summary>
+    public IReadOnlyList<string> CloudFolders()
+    {
+        var root = SteamFolder is null ? null : Path.Combine(SteamFolder, "userdata");
+        return Directory.Exists(root) ? [.. Directory.EnumerateDirectories(root).Where(d => Path.GetFileName(d).All(char.IsAsciiDigit)).Order(StringComparer.Ordinal)] : [];
+    }
+
     public InstalledGame? Find(uint appId) =>
         Libraries().Select(library => ReadManifest(library, appId)).FirstOrDefault(game => game is not null);
 

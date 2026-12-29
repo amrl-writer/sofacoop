@@ -28,8 +28,9 @@
 
 ## Não testado
 - Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
-- Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
-- O backup não cobre saves que só existem na nuvem da Steam (caso comum no Valheim). A tela avisa.
+- Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita e agora espera até 3 s o programa terminar de fechar, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
+- Controle de PlayStation na mão. A leitura tem teste com relatórios montados, não com o aparelho.
+- Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
 - Nada foi testado num jogo real. O autor do mod do PEAK só testou no Steam Deck.
 - Controle físico e leitura a 3 metros numa TV.
@@ -37,13 +38,14 @@
 
 ## Ambiente
 - PEAK, Elden Ring, DS3 e DSR **não** estão instalados na máquina de desenvolvimento.
-- SDK do .NET 10 instalado na pasta do usuário, fora do PATH.
+- SDK do .NET 10 instalado na pasta do usuário, fora do PATH. Para abrir com dois cliques, gere o programa pronto: `dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop`.
 - `main` sem proteção: o plano da conta não permite em repositório privado (ADR 0003).
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
 - Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
+- Zelda: Breath of the Wild em tela dividida (`Jaumjvrs/SavageWind-Coop` 0.7.9 com `Revivedx/SavageWindRecomp` 0.7.3-beta.1). Só vale com a cópia do jogo do próprio dono. Wind Waker (`synvdev/WindWakerCOOP`) fica de fora: é online, e no mesmo PC não separa dois controles iguais.
 - Fase 5: protótipo de Dark Souls III no Windows, dentro dos limites do ADR 0007.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.

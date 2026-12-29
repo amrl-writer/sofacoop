@@ -22,7 +22,7 @@ public sealed class App(CoopService? service) : Application
         if (service is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var shell = new Shell(service);
-            desktop.MainWindow = new ShellWindow(shell, new XInputReader());
+            desktop.MainWindow = new ShellWindow(shell, new PadReader());
             shell.Start();
             // Deixa a busca pronta antes de alguém abrir.
             _ = Task.Run(() => service.Games);

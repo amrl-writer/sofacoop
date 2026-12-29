@@ -94,7 +94,7 @@
           "required": ["op", "root", "path"],
           "properties": {
             "op": { "enum": ["backupPath"] },
-            "root": { "enum": ["game", "documents", "roamingAppData", "localAppData", "localLowAppData"] },
+            "root": { "enum": ["game", "documents", "roamingAppData", "localAppData", "localLowAppData", "steamCloud"] },
             "path": { "$ref": "#/definitions/path" }
           }
         }

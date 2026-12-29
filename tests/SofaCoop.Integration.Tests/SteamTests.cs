@@ -145,11 +145,13 @@ public sealed class SteamTests : IDisposable
         File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), box.At(name + ".exe"));
         System.Diagnostics.ProcessStartInfo Copy(string count) => new(box.At(name + ".exe"), ["-n", count, "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true };
         var wait = TimeSpan.FromMilliseconds(300);
+        // A pausa longa do caso que falha não atrasa: ela acaba assim que a cópia fecha.
         try
         {
             await InstanceLauncher.StartAsync([Copy("60"), Copy("60")], wait, wait);
             Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
-            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("60"), Copy("1")], wait, wait));
+            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("1"), Copy("60")], wait, TimeSpan.FromSeconds(20)));
+            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("60"), Copy("1")], wait, TimeSpan.FromSeconds(4)));
             await Task.Delay(500, TestContext.Current.CancellationToken);
             Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
         }

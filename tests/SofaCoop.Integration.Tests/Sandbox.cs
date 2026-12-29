@@ -146,9 +146,16 @@ internal sealed class FakeEnvironment : InstallEnvironment
 
     public override long FreeBytes(string folder) => Free;
 
-    public override bool IsRunning(string executablePath) => Running || (OnlyRunning is not null && Path.GetFileName(executablePath) == OnlyRunning);
+    public override bool IsRunning(string executablePath) => (ClosesAfter is > 0 && ClosesAfter-- > 0) || Running || (OnlyRunning is not null && Path.GetFileName(executablePath) == OnlyRunning);
 
-    public override string BackupRootFolder(BackupRoot root) => UserFolder;
+    public override TimeSpan CloseGrace => ClosesAfter is null ? TimeSpan.Zero : TimeSpan.FromSeconds(3);
+
+    /// <summary>Quantas perguntas até o programa aparecer fechado.</summary>
+    public int? ClosesAfter { get; set; }
+
+    public IReadOnlyList<string>? CloudFolders { get; set; }
+
+    public override IReadOnlyList<string> BackupRootFolders(BackupRoot root) => root == BackupRoot.SteamCloud ? CloudFolders ?? [] : [UserFolder];
 }
 
 /// <summary>

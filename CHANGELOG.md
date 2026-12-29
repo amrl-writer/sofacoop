@@ -21,4 +21,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Instalação de recomps, emuladores e um jogo de luta grátis, da página oficial.
 
 ### Corrigido
+- DualSense e DualShock 4 navegam no launcher e são distribuídos entre os jogadores.
+- O backup inclui os saves que a Steam guarda para a nuvem (Valheim).
+- Uma cópia do jogo que fecha sozinha é percebida na hora.
+- O programa pronto é um arquivo só e abre sem o .NET instalado.
 - Um programa que acabou de fechar não deve mais contar como aberto, e um que acabou de abrir conta na hora.

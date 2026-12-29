@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using SofaCoop.Core.Recipes;
+using SofaCoop.Platform.Steam;
 
 namespace SofaCoop.Platform.Install;
 
@@ -23,12 +24,17 @@ public partial class InstallEnvironment
         }
     }
 
-    public virtual string BackupRootFolder(BackupRoot root) => root switch
+    /// <summary>Quanto esperar um programa terminar de fechar antes de dizer que está aberto.</summary>
+    public virtual TimeSpan CloseGrace => TimeSpan.FromSeconds(3);
+
+    /// <summary>Quase sempre uma pasta. Na nuvem da Steam, uma por conta.</summary>
+    public virtual IReadOnlyList<string> BackupRootFolders(BackupRoot root) => root switch
     {
-        BackupRoot.Documents => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        BackupRoot.RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        BackupRoot.LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        BackupRoot.LocalLowAppData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow"),
+        BackupRoot.Documents => [Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)],
+        BackupRoot.RoamingAppData => [Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)],
+        BackupRoot.LocalAppData => [Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)],
+        BackupRoot.LocalLowAppData => [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow")],
+        BackupRoot.SteamCloud => SteamLibrary.Detect().CloudFolders(),
         _ => throw new ArgumentOutOfRangeException(nameof(root)),
     };
 

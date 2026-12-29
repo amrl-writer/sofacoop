@@ -49,7 +49,11 @@ public sealed partial class ShellWindow : Window
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Input, (_, _) => Poll(Stopwatch.GetElapsedTime(0)));
         _timer.Start();
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            (_pads as IDisposable)?.Dispose();
+        };
     }
 
     /// <summary>Para o teste ser dono do relógio. Sem isto, os dois contam o tempo ao mesmo tempo.</summary>

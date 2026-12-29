@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using SofaCoop.Core;
 using SofaCoop.Core.Install;
@@ -172,7 +173,7 @@ public sealed class Installer
 
     private void CheckEnvironment(InstallPlan plan)
     {
-        if (_environment.IsRunning(_game.Resolve(plan.Recipe.Game.Executable))) throw new InstallException(InstallFailure.GameRunning);
+        if (StaysOpen(() => _environment.IsRunning(_game.Resolve(plan.Recipe.Game.Executable)))) throw new InstallException(InstallFailure.GameRunning);
 
         var needed = (plan.TotalBytes * 2) + SpaceMarginBytes;
         foreach (var folder in new[] { _game.Root, _state.Folder })
@@ -186,8 +187,21 @@ public sealed class Installer
     private void CheckNotRunning(InstallRecord record)
     {
         // O executável não está no registro; qualquer .exe na raiz do jogo serve de sinal.
-        if (Directory.Exists(record.GameFolder) && Directory.GetFiles(record.GameFolder, "*.exe").Any(_environment.IsRunning))
+        if (StaysOpen(() => Directory.Exists(record.GameFolder) && Directory.GetFiles(record.GameFolder, "*.exe").Any(_environment.IsRunning)))
             throw new InstallException(InstallFailure.GameRunning);
+    }
+
+    /// <summary>Quem acabou de fechar o jogo e voltou para cá não deve receber "feche o jogo".</summary>
+    private bool StaysOpen(Func<bool> isOpen)
+    {
+        var limit = Stopwatch.StartNew();
+        while (isOpen())
+        {
+            if (limit.Elapsed >= _environment.CloseGrace) return true;
+            Thread.Sleep(100);
+        }
+
+        return false;
     }
 
     private InstallRecord Prepare(InstallPlan plan, IReadOnlyDictionary<string, IPackageContents> packages, string? gameBuild, IProgress<double>? progress)
@@ -360,21 +374,28 @@ public sealed class Installer
         var result = new List<string>();
         foreach (var operation in plan.Backups)
         {
-            var root = operation.Root == BackupRoot.Game ? _game : new GameFolder(_environment.BackupRootFolder(operation.Root));
+            IReadOnlyList<GameFolder> roots = operation.Root == BackupRoot.Game ? [_game] : [.. _environment.BackupRootFolders(operation.Root).Select(f => new GameFolder(f))];
+            foreach (var root in roots) BackUp(root, operation);
+        }
+
+        return result;
+
+        void BackUp(GameFolder root, BackupPathOperation operation)
+        {
             var source = root.Resolve(operation.Path);
-            var destination = Path.Combine(_state.SavesFolder, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), operation.Root.ToString(), operation.Path.Value);
+            // Contas diferentes têm os mesmos nomes de arquivo.
+            var account = operation.Root == BackupRoot.SteamCloud ? Path.GetFileName(root.Root) : "";
+            var destination = Path.Combine(_state.SavesFolder, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), operation.Root.ToString(), account, operation.Path.Value);
             if (File.Exists(source)) CopyInto(source, destination);
             else if (Directory.Exists(source))
             {
                 var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
                 foreach (var file in Directory.EnumerateFiles(source, "*", options)) CopyInto(file, Path.Combine(destination, Path.GetRelativePath(source, file)));
             }
-            else continue; // A pessoa ainda não jogou: não há save para guardar.
+            else return; // A pessoa ainda não jogou: não há save para guardar.
 
             result.Add(destination);
         }
-
-        return result;
     }
 
     private void CopyInto(string source, string destination)

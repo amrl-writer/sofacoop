@@ -49,7 +49,8 @@ public static class InstanceLauncher
                     await Task.Delay(100).ConfigureAwait(false);
                 }
 
-                await Task.Delay(between).ConfigureAwait(false);
+                var pause = Stopwatch.StartNew();
+                while (pause.Elapsed < between && !opened.Any(p => p.HasExited)) await Task.Delay(50).ConfigureAwait(false);
                 if (opened.Any(p => p.HasExited)) throw new LaunchException(LaunchFailure.CopyClosed);
             }
         }

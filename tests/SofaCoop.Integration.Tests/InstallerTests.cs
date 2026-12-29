@@ -184,6 +184,36 @@ public class InstallerTests
     }
 
     [Fact]
+    public void Jogo_que_esta_terminando_de_fechar_nao_impede_voltar_ao_original()
+    {
+        using var box = new Sandbox();
+        var before = box.Snapshot();
+        var (plan, packages) = box.StandardMod();
+        box.Environment.ClosesAfter = 3;
+        box.Installer().Install(plan, packages, null);
+        box.Environment.ClosesAfter = 3;
+        box.Installer().Uninstall(RestoreMode.KeepChanged);
+        Assert.Equal(before, box.Snapshot());
+    }
+
+    [Fact]
+    public void Saves_da_nuvem_sao_guardados_por_conta()
+    {
+        using var box = new Sandbox();
+        var accounts = new[] { "111", "222" }.Select(a => Path.Combine(box.UserPath, "userdata", a)).ToList();
+        foreach (var account in accounts) box.Put(Path.Combine(account, "999", "remote", "mundo.db"), "mundo de " + Path.GetFileName(account));
+        var neverPlayed = Directory.CreateDirectory(Path.Combine(box.UserPath, "userdata", "333")).FullName;
+        box.Environment.CloudFolders = [.. accounts, neverPlayed];
+        var (plan, packages) = box.Plan(box.OpenZip(box.Zip(("a.dll", "a"))), """
+            {"op":"extract","from":".","to":"."},
+            {"op":"backupPath","root":"steamCloud","path":"999/remote"}
+            """);
+        box.Installer().Install(plan, packages, null);
+        var saved = Directory.GetFiles(box.StatePath, "mundo.db", SearchOption.AllDirectories).Select(File.ReadAllText).Order();
+        Assert.Equal(["mundo de 111", "mundo de 222"], saved);
+    }
+
+    [Fact]
     public void Arquivo_em_uso_desfaz_a_instalacao()
     {
         using var box = new Sandbox();

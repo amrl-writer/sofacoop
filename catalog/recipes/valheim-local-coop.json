@@ -17,7 +17,7 @@
     "kind": "steam"
   },
   "howToPlay": [
-    "Entre num mundo de teste com o jogador 1. Saves só na nuvem da Steam não são copiados pelo SofaCoop.",
+    "Entre num mundo de teste com o jogador 1.",
     "Aperte F10 no teclado para dividir a tela.",
     "Cada pessoa aperta um botão no próprio controle.",
     "O jogador 2 escolhe o personagem com o direcional e aperta A."
@@ -32,6 +32,11 @@
       "op": "backupPath",
       "root": "localLowAppData",
       "path": "IronGate/Valheim"
+    },
+    {
+      "op": "backupPath",
+      "root": "steamCloud",
+      "path": "892970/remote"
     }
   ],
   "packages": [

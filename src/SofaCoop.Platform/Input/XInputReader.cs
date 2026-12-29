@@ -3,7 +3,7 @@ using SofaCoop.Core;
 
 namespace SofaCoop.Platform.Input;
 
-public sealed partial class XInputReader : IPadReader
+public sealed partial class XInputReader
 {
     private const int Slots = 4;
     private const long RetryMilliseconds = 1000;

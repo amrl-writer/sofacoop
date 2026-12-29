@@ -38,7 +38,7 @@
   <data name="PlanTitle" xml:space="preserve"><value>O que vai ser feito</value></data>
   <data name="PlanDownload" xml:space="preserve"><value>Baixar da origem</value></data>
   <data name="PlanBy" xml:space="preserve"><value>por {0}, em {1}</value></data>
-  <data name="PlanBackup" xml:space="preserve"><value>Guardar uma cópia dos arquivos trocados e dos saves que estão neste computador. Saves só na nuvem da Steam não entram.</value></data>
+  <data name="PlanBackup" xml:space="preserve"><value>Guardar uma cópia dos arquivos trocados e dos saves que estão neste computador.</value></data>
   <data name="PlanInstall" xml:space="preserve"><value>Instalar em {0}</value></data>
   <data name="PlanUndo" xml:space="preserve"><value>Dá para voltar ao original quando quiser.</value></data>
   <data name="PlanStart" xml:space="preserve"><value>Baixar e instalar</value></data>

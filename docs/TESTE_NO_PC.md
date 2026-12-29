@@ -2,6 +2,8 @@
 
 Para quem tem o jogo instalado. Deu errado em algum passo? Em **Configurações**, escolha **Copiar diagnóstico** e cole o texto na conversa, com o número do passo. O texto não leva nome de usuário nem chaves.
 
+Os controles podem ser de Xbox, DualSense ou DualShock 4. Em **Configurações**, a tela de controles mostra quais o SofaCoop vê.
+
 ## PEAK
 
 Precisa de: PEAK instalado pela Steam, 2 controles e outra pessoa.
