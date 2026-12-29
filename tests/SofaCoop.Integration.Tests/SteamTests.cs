@@ -100,6 +100,40 @@ public sealed class SteamTests : IDisposable
         Assert.Equal(LaunchFailure.LauncherChanged, Try(record));
     }
 
+    [Fact]
+    public async Task Varias_copias_abrem_de_verdade_com_os_argumentos_de_cada_jogador()
+    {
+        using var box = new Sandbox();
+        File.Copy(Path.Combine(System.Environment.SystemDirectory, "whoami.exe"), box.At("Jogo.exe"), overwrite: true);
+        box.Put("mod.dll", "mod");
+        var recipe = RecipeWith(new LaunchInfo(LaunchKind.MultiInstance) { Arguments = ["{player}", "nome {player}", "{device}", "{x}", "{room}"] });
+        var game = new GameFolder(box.GamePath);
+        var record = Record(new FileRecord("mod.dll", "", null, null));
+        var copies = InstanceLauncher.Prepare(recipe, game, record, ["gamepad0", "kbm"], new Core.Launch.ScreenArea(0, 0, 1920, 1080), null);
+        Assert.Equal(["1", "nome 1", "gamepad0", "0"], copies[0].ArgumentList.Take(4));
+        Assert.Equal(["2", "nome 2", "kbm", "960"], copies[1].ArgumentList.Take(4));
+        Assert.Equal(copies[0].ArgumentList[4], copies[1].ArgumentList[4]);
+        Assert.All(copies, c => Assert.False(c.UseShellExecute));
+        await InstanceLauncher.StartAsync(copies);
+
+        File.Delete(box.At("mod.dll"));
+        Assert.Equal(LaunchFailure.LauncherMissing, Assert.Throws<LaunchException>(() => InstanceLauncher.Prepare(recipe, game, record, ["kbm"], default, null)).Failure);
+    }
+
+    [Fact]
+    public void Jogos_conhecidos_juntam_instalados_e_imagens_da_biblioteca()
+    {
+        using var box = new Sandbox();
+        var steam = Path.Combine(box.StatePath, "SteamConhecida");
+        Write(Path.Combine(steam, "steamapps", "appmanifest_10.acf"), "");
+        Write(Path.Combine(steam, "appcache", "librarycache", "20", "x.jpg"), "");
+        Write(Path.Combine(steam, "appcache", "librarycache", "30_library_600x900.jpg"), "");
+        Write(Path.Combine(steam, "appcache", "librarycache", "assets.vdf"), "");
+        Assert.Equal([10u, 20u, 30u], new SteamLibrary(steam).KnownApps().Order());
+        Assert.Empty(new SteamLibrary(null).KnownApps());
+        Assert.Empty(new SteamLibrary(Path.Combine(steam, "nada")).KnownApps());
+    }
+
     private static Recipe RecipeWith(LaunchInfo launch)
     {
         using var box = new Sandbox();

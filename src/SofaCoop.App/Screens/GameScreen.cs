@@ -19,8 +19,8 @@ public sealed class GameScreen : Screen
     {
         _status = shell.Service.GetStatus(recipe);
         Notice = notice;
-        Cover = LibraryScreen.LoadCover(shell, recipe);
-        Players = Texts.Format(Texts.Players, recipe.Players.Min, recipe.Players.Max);
+        Cover = LibraryScreen.LoadCover(shell, recipe.Game.SteamAppId);
+        Players = recipe.Players.Min == recipe.Players.Max ? Texts.Format(Texts.PlayersExact, recipe.Players.Max) : Texts.Format(Texts.Players, recipe.Players.Min, recipe.Players.Max);
         Warning = FindWarning();
         Actions = BuildActions().ToList();
         Steps = _status.Installed is null ? [] : recipe.HowToPlay.Select((text, i) => $"{i + 1}. {text}").ToList();
@@ -42,10 +42,13 @@ public sealed class GameScreen : Screen
 
     public bool HasSteps => Steps.Count > 0;
 
+    private bool Standalone => _status.Recipe.Mode == CoopMode.Standalone;
+
     private string? FindWarning() =>
         _status.Recipe.Status == RecipeStatus.Broken ? _status.Recipe.StatusReason
         : _status.Game is null ? Texts.GameMissingHint
         : _status.Build == BuildCompatibility.Changed ? Texts.BuildChangedHint
+        : Standalone ? Texts.StandaloneHint
         : _status.Recipe.Status == RecipeStatus.Experimental ? Texts.ExperimentalHint
         : null;
 
@@ -60,25 +63,31 @@ public sealed class GameScreen : Screen
             // Receita bloqueada depois de instalada: só resta voltar.
             var blocked = recipe.Status == RecipeStatus.Broken;
             var changed = _status.Build == BuildCompatibility.Changed;
-            if (!blocked) yield return Action(changed ? Texts.PlayAnyway : Texts.PlayCoop, () => Shell.Go(new PadsScreen(Shell, _status)), primary: true);
+            if (!blocked) yield return Action(changed ? Texts.PlayAnyway : Standalone ? Texts.OpenProgram : Texts.PlayCoop, Play, primary: true);
             if (changed && !blocked) yield return new ScreenAction(Texts.LookForUpdate, new ActionCommand(Shell, OpenModPage), false);
-            yield return new ScreenAction(Texts.Restore, new ActionCommand(Shell, RestoreAsync), blocked);
+            yield return new ScreenAction(Standalone ? Texts.RemoveProgram : Texts.Restore, new ActionCommand(Shell, RestoreAsync), blocked);
         }
         else if (recipe.Status != RecipeStatus.Broken)
         {
             if (_status.Game is null) yield return Action(Texts.PointToFolder, pickFolder, primary: true);
             else
             {
-                yield return Action(Texts.InstallCoop, () =>
+                yield return Action(Standalone ? Texts.InstallProgram : Texts.InstallCoop, () =>
                 {
                     CoopService.CheckBeforeDownload(_status);
                     Shell.Go(new PlanScreen(Shell, _status));
                 }, primary: true);
-                yield return Action(Texts.ChangeFolder, pickFolder);
+                if (!Standalone) yield return Action(Texts.ChangeFolder, pickFolder);
             }
         }
 
         yield return Action(Texts.GoBack, Back, primary: recipe.Status == RecipeStatus.Broken && _status.Installed is null);
+    }
+
+    private void Play()
+    {
+        var needsCode = _status.Recipe.Launch.NeedsPhotonAppId && Shell.Service.Settings.PhotonAppId is null;
+        Shell.Go(needsCode ? new PhotonScreen(Shell, _status) : new PadsScreen(Shell, _status));
     }
 
     private Task OpenModPage()

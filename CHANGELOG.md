@@ -15,4 +15,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Verificação semanal de versões novas e links quebrados.
 - Interface completa, navegável só com controle.
 - Diagnóstico sem dados pessoais e registro local com rotação.
-- Pesquisa sobre Elden Ring e Dark Souls (ADR 0007, aguardando decisão).
+- Pesquisa e decisão sobre Elden Ring e Dark Souls (ADR 0007).
+- Busca rápida em 18.786 jogos da Steam, com filtros, pelo teclado ou só com controle.
+- Receitas experimentais de R.E.P.O. (uma cópia por jogador) e Valheim.
+- Instalação de recomps, emuladores e um jogo de luta grátis, da página oficial.

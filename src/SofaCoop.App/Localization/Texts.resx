@@ -34,7 +34,7 @@
   <data name="RestoredClean" xml:space="preserve"><value>O jogo voltou ao original.</value></data>
   <data name="RestoredKept" xml:space="preserve"><value>O jogo voltou ao original, menos {0} arquivo(s) que você preferiu manter.</value></data>
   <data name="RestoredAside" xml:space="preserve"><value>O jogo voltou ao original. {0} arquivo(s) alterado(s) ficaram guardados. Para ver, abra a pasta do SofaCoop em Configurações.</value></data>
-  <data name="InstalledNow" xml:space="preserve"><value>Pronto. O coop está instalado.</value></data>
+  <data name="InstalledNow" xml:space="preserve"><value>Pronto. Está instalado.</value></data>
   <data name="PlanTitle" xml:space="preserve"><value>O que vai ser feito</value></data>
   <data name="PlanDownload" xml:space="preserve"><value>Baixar da origem</value></data>
   <data name="PlanBy" xml:space="preserve"><value>por {0}, em {1}</value></data>
@@ -137,4 +137,62 @@
   <data name="Error_GameNotReady_Next" xml:space="preserve"><value>Espere a Steam terminar e tente de novo.</value></data>
   <data name="Error_Unexpected_What" xml:space="preserve"><value>Aconteceu um erro que o SofaCoop não conhece.</value></data>
   <data name="Error_Unexpected_Next" xml:space="preserve"><value>Copie o diagnóstico e avise.</value></data>
+  <data name="SearchTitle" xml:space="preserve"><value>Procurar jogos</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Digite o nome do jogo</value></data>
+  <data name="SearchCount" xml:space="preserve"><value>Jogos: {0:N0}</value></data>
+  <data name="SearchNothing" xml:space="preserve"><value>Nada com esse nome neste filtro.</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Espaço</value></data>
+  <data name="KeyErase" xml:space="preserve"><value>Apagar</value></data>
+  <data name="FilterAll" xml:space="preserve"><value>Tudo</value></data>
+  <data name="FilterReady" xml:space="preserve"><value>Instala sozinho</value></data>
+  <data name="FilterOwned" xml:space="preserve"><value>Na minha Steam</value></data>
+  <data name="FilterSameScreen" xml:space="preserve"><value>Mesma TV</value></data>
+  <data name="FilterFree" xml:space="preserve"><value>Grátis</value></data>
+  <data name="FilterRecomps" xml:space="preserve"><value>Recomps</value></data>
+  <data name="FilterEmulators" xml:space="preserve"><value>Emuladores</value></data>
+  <data name="TagReady" xml:space="preserve"><value>Instala sozinho</value></data>
+  <data name="TagInstalled" xml:space="preserve"><value>Instalado</value></data>
+  <data name="TagSameScreen" xml:space="preserve"><value>Mesma TV</value></data>
+  <data name="TagOnlineOnly" xml:space="preserve"><value>Só online</value></data>
+  <data name="InfoSameScreen" xml:space="preserve"><value>Este jogo já vem com modo para jogar na mesma TV. Não precisa de mod.</value></data>
+  <data name="InfoOnlineOnly" xml:space="preserve"><value>O coop deste jogo é só pela internet. O SofaCoop ainda não tem como dividir a tela dele.</value></data>
+  <data name="FactLocalCoop" xml:space="preserve"><value>Coop na mesma TV</value></data>
+  <data name="FactLocalVersus" xml:space="preserve"><value>Um contra o outro na mesma TV</value></data>
+  <data name="FactOnlineCoop" xml:space="preserve"><value>Coop pela internet</value></data>
+  <data name="FactFullPad" xml:space="preserve"><value>Funciona inteiro com controle</value></data>
+  <data name="FactPartialPad" xml:space="preserve"><value>Funciona em parte com controle</value></data>
+  <data name="FactNoPad" xml:space="preserve"><value>A loja não informa suporte a controle</value></data>
+  <data name="FactFree" xml:space="preserve"><value>Grátis para jogar</value></data>
+  <data name="FactReviews" xml:space="preserve"><value>{0}% de análises positivas, de {1:N0}</value></data>
+  <data name="FactSource" xml:space="preserve"><value>Informações da loja da Steam. Ninguém do SofaCoop testou este jogo.</value></data>
+  <data name="InstallFromSteam" xml:space="preserve"><value>Instalar pela Steam</value></data>
+  <data name="SeeInStore" xml:space="preserve"><value>Ver na loja da Steam</value></data>
+  <data name="InstallProgram" xml:space="preserve"><value>Instalar</value></data>
+  <data name="OpenProgram" xml:space="preserve"><value>Abrir</value></data>
+  <data name="RemoveProgram" xml:space="preserve"><value>Remover</value></data>
+  <data name="InstalledSuffix" xml:space="preserve"><value>, instalado</value></data>
+  <data name="CategoryRecomp" xml:space="preserve"><value>Recomp</value></data>
+  <data name="CategoryEmulator" xml:space="preserve"><value>Emulador</value></data>
+  <data name="CategoryFree" xml:space="preserve"><value>Jogo grátis</value></data>
+  <data name="StandaloneHint" xml:space="preserve"><value>Programa gratuito, baixado da página oficial. Ninguém testou ainda com vários controles. Não inclui jogos de console.</value></data>
+  <data name="PlanRemove" xml:space="preserve"><value>Dá para remover quando quiser.</value></data>
+  <data name="PlayerUses" xml:space="preserve"><value>Jogador {0}: {1}</value></data>
+  <data name="KeyboardMouse" xml:space="preserve"><value>teclado e mouse</value></data>
+  <data name="ProgressOpening" xml:space="preserve"><value>Abrindo uma tela por jogador</value></data>
+  <data name="ProgressOpeningHint" xml:space="preserve"><value>Não mexa até todas aparecerem.</value></data>
+  <data name="PhotonTitle" xml:space="preserve"><value>Só na primeira vez</value></data>
+  <data name="PhotonWhy" xml:space="preserve"><value>Este jogo junta as telas por um serviço gratuito chamado Photon. Ele pede um código seu, uma vez só. Depois disso, o SofaCoop faz tudo.</value></data>
+  <data name="PhotonStep1" xml:space="preserve"><value>1. Abra a página da Photon e crie uma conta grátis, ou entre na sua.</value></data>
+  <data name="PhotonStep2" xml:space="preserve"><value>2. Crie um aplicativo do tipo Photon PUN, com qualquer nome.</value></data>
+  <data name="PhotonStep3" xml:space="preserve"><value>3. Copie o App ID que aparece nele.</value></data>
+  <data name="PhotonStep4" xml:space="preserve"><value>4. Volte aqui e escolha Já copiei o código.</value></data>
+  <data name="PhotonOpen" xml:space="preserve"><value>Abrir a página da Photon</value></data>
+  <data name="PhotonPaste" xml:space="preserve"><value>Já copiei o código</value></data>
+  <data name="PhotonInvalid" xml:space="preserve"><value>O que está copiado não é um App ID. Ele tem 36 letras e números, separados por traços.</value></data>
+  <data name="PhotonSaved" xml:space="preserve"><value>Código da Photon trocado.</value></data>
+  <data name="PhotonChange" xml:space="preserve"><value>Trocar o código da Photon</value></data>
+  <data name="Error_AlreadyOpen_What" xml:space="preserve"><value>O jogo já está aberto.</value></data>
+  <data name="Error_AlreadyOpen_Next" xml:space="preserve"><value>Feche todas as janelas do jogo e tente de novo.</value></data>
+  <data name="ProgramRemoved" xml:space="preserve"><value>Removido. Se você criou saves nele, eles continuam na pasta do SofaCoop.</value></data>
+  <data name="PlayersExact" xml:space="preserve"><value>{0} jogadores</value></data>
 </root>

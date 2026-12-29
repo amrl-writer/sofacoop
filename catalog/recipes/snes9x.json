@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "snes9x",
+  "game": {
+    "name": "Snes9x (Super Nintendo)",
+    "steamAppId": 0,
+    "executable": "snes9x-x64.exe"
+  },
+  "mode": "standalone",
+  "category": "emulator",
+  "players": {
+    "min": 2,
+    "max": 5
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "snes9x-x64.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Abra o arquivo de um jogo que você tem. O SofaCoop não fornece jogos."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "snes9xgit/snes9x/1.63/snes9x-1.63-win32-x64.zip",
+      "author": "snes9xgit",
+      "sha256": "e2bd103819051eae57d163cdbbf6b3b92db73fdd4a6a0ee6a939e507eaa95db8",
+      "sizeBytes": 5328695,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

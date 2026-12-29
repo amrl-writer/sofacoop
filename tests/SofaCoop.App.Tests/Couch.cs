@@ -11,6 +11,7 @@ using SofaCoop.App.Screens;
 using SofaCoop.App.Services;
 using SofaCoop.App.Views;
 using SofaCoop.Core;
+using SofaCoop.Core.Games;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Integration.Tests;
 using SofaCoop.Platform.Files;
@@ -26,7 +27,7 @@ internal sealed class Couch : IDisposable
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
-    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "")
+    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "", string launch = """{ "kind": "steam" }""", string mode = "native-splitscreen")
     {
         _steam = Path.Combine(Box.StatePath, "Steam");
         Box.Environment.UserFolder = Box.UserPath;
@@ -42,8 +43,8 @@ internal sealed class Couch : IDisposable
             {
               "schemaVersion": 1, "id": "jogo-falso",
               "game": { "name": "Jogo de Teste", "steamAppId": 999, "executable": "Jogo.exe" },
-              "mode": "native-splitscreen", "players": { "min": 2, "max": 4 },
-              "testedGameBuilds": [], "status": "experimental", "launch": { "kind": "steam" }, {{extraRecipeField}}
+              "mode": "{{mode}}", "players": { "min": 2, "max": 4 },
+              "testedGameBuilds": [], "status": "experimental", "launch": {{launch}}, {{extraRecipeField}}
               "howToPlay": ["No menu do jogo, escolha tela dividida.", "Cada pessoa aperta A no próprio controle.", "O jogador 1 aperta Start."],
               "packages": [{
                 "id": "mod", "source": "thunderstore", "ref": "AutorDoMod/Tela_Dividida_Local/1.0.0", "author": "AutorDoMod",
@@ -52,33 +53,65 @@ internal sealed class Couch : IDisposable
             }
             """));
 
+        // Um programa avulso com o mesmo pacote falso: o executável dele é o winhttp.dll do teste, com outro nome.
+        var program = File.ReadAllBytes(Box.Zip(("App/Lutas.exe", "programa"), ("App/dados.txt", "x")));
+        var free = RecipeReader.Read(Encoding.UTF8.GetBytes($$"""
+            {
+              "schemaVersion": 1, "id": "lutas", "game": { "name": "Lutas Grátis", "steamAppId": 0, "executable": "Lutas.exe" },
+              "mode": "standalone", "category": "free", "players": { "min": 2, "max": 2 }, "testedGameBuilds": [], "status": "experimental",
+              "launch": { "kind": "modLauncher", "path": "Lutas.exe" }, "howToPlay": ["Escolha o modo para dois."],
+              "packages": [{
+                "id": "programa", "source": "github", "ref": "autora/lutas/v1/lutas.zip", "author": "autora",
+                "sha256": "{{FileHash.Compute(new MemoryStream(program))}}", "sizeBytes": {{program.Length}}, "install": [{ "op": "extract", "from": "App", "to": "." }]
+              }]
+            }
+            """));
+        Directory.CreateDirectory(Path.Combine(_steam, "appcache", "librarycache", "413150"));
+
         Service = new CoopService(new CoopServiceOptions(Path.Combine(Box.StatePath, "dados"))
         {
             Steam = new SteamLibrary(_steam),
-            Recipes = [recipe],
-            Downloader = new PackageDownloader(new FakeInternet(internet ?? (_ => zip))),
+            Recipes = [recipe, free],
+            Games = () => Games,
+            Downloader = new PackageDownloader(new FakeInternet(internet ?? (r => r.RequestUri!.Host == "github.com" ? program : zip))),
             Environment = Box.Environment,
             Start = Started.Add,
+            StartCopies = copies =>
+            {
+                Started.AddRange(copies);
+                return Task.CompletedTask;
+            },
         });
         Shell = new Shell(Service);
         Window = new ShellWindow(Shell, _pads) { WindowState = WindowState.Normal, Width = 1920, Height = 1080 };
+        Window.StopTimer();
         Shell.CopyText = text =>
         {
             Clipboard = text;
             return Task.CompletedTask;
         };
+        Shell.ReadClipboard = () => Task.FromResult(Clipboard);
         Window.Show();
         Shell.Start();
         Settle();
         Window.Poll(_now);
     }
 
+    public static IReadOnlyList<GameEntry> Games { get; } =
+    [
+        new(413150, "Stardew Valley", GameTraits.Local | GameTraits.LocalCoop | GameTraits.OnlineCoop | GameTraits.FullPad, 900_000, 98),
+        new(620, "Portal 2", GameTraits.Local | GameTraits.LocalCoop | GameTraits.PartialPad, 400_000, 98),
+        new(892970, "Valheim", GameTraits.OnlineCoop, 500_000, 94),
+        new(291550, "Brawlhalla", GameTraits.Local | GameTraits.LocalVersus | GameTraits.Free | GameTraits.FullPad, 300_000, 80),
+        .. Enumerable.Range(1, 60).Select(i => new GameEntry((uint)i, $"Jogo de festa com um nome comprido demais para caber numa linha só, volume {i}", GameTraits.Local, i, 50)),
+    ];
+
     public Sandbox Box { get; } = new();
     public CoopService Service { get; }
     public Shell Shell { get; }
     public ShellWindow Window { get; }
     public List<ProcessStartInfo> Started { get; } = [];
-    public string? Clipboard { get; private set; }
+    public string? Clipboard { get; set; }
     public string GamePath => Path.Combine(_steam, "steamapps", "common", "Jogo");
 
     public Button Focused => Window.GetVisualDescendants().OfType<Button>().Single(b => b.IsFocused);
@@ -104,17 +137,29 @@ internal sealed class Couch : IDisposable
     /// <summary>Anda até o botão com este texto usando só o direcional.</summary>
     public void MoveTo(string text)
     {
-        foreach (var direction in new[] { PadButtons.Down, PadButtons.Right, PadButtons.Up, PadButtons.Left, PadButtons.Down })
-            for (var i = 0; i < 12; i++)
+        var seen = new HashSet<Button>();
+        for (var steps = 0; steps < 40; steps++)
+        {
+            if (Focused.Content as string == text) return;
+            var target = Window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsEffectivelyVisible && b.Content as string == text);
+            if (target is null) break;
+            // Como uma pessoa: vai na direção em que falta mais; se não anda ou voltou ao mesmo lugar, tenta a outra.
+            var delta = target.TranslatePoint(Middle(target), Window)!.Value - Focused.TranslatePoint(Middle(Focused), Window)!.Value;
+            var across = delta.X > 0 ? PadButtons.Right : PadButtons.Left;
+            var along = delta.Y > 0 ? PadButtons.Down : PadButtons.Up;
+            var before = Focused;
+            foreach (var direction in Math.Abs(delta.X) > Math.Abs(delta.Y) && seen.Add(before) ? new[] { across, along } : [along, across])
             {
-                if (Focused.Content as string == text) return;
-                var before = Focused;
-                Press(direction);
-                if (Focused == before) break;
+                if (Focused == before) Press(direction);
             }
+
+            if (Focused == before) break;
+        }
 
         Assert.Fail($"Não dá para chegar em \"{text}\" com o controle. Foco em \"{Focused.Content}\"");
     }
+
+    private static Point Middle(Button button) => new(button.Bounds.Width / 2, button.Bounds.Height / 2);
 
     public void Choose(string text)
     {

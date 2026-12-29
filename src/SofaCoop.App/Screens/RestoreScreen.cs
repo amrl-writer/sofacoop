@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
+using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Install;
 
 namespace SofaCoop.App.Screens;
@@ -38,6 +39,7 @@ public sealed class RestoreScreen : Screen
         var report = await shell.Service.RestoreAsync(status, mode);
         var notice = report.Kept.Count > 0 ? Texts.Format(Texts.RestoredKept, report.Kept.Count)
             : report.SetAside.Count > 0 ? Texts.Format(Texts.RestoredAside, report.SetAside.Count)
+            : status.Recipe.Mode == CoopMode.Standalone ? Texts.ProgramRemoved
             : Texts.RestoredClean;
         shell.Go(new GameScreen(shell, status.Recipe, notice));
     }

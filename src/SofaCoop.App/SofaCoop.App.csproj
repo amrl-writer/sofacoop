@@ -19,6 +19,7 @@
     <ProjectReference Include="../SofaCoop.Platform/SofaCoop.Platform.csproj" />
     <ProjectReference Include="../SofaCoop.Sources/SofaCoop.Sources.csproj" />
     <EmbeddedResource Include="../../catalog/recipes/*.json" LogicalName="recipes/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../catalog/games.tsv" LogicalName="games.tsv" />
     <AvaloniaResource Include="Assets/**" />
     <InternalsVisibleTo Include="SofaCoop.App.Tests" />
   </ItemGroup>

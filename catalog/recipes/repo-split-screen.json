@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "repo-split-screen",
+  "game": {
+    "name": "R.E.P.O.",
+    "steamAppId": 3241660,
+    "executable": "REPO.exe"
+  },
+  "mode": "dual-instance",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "multiInstance",
+    "arguments": [
+      "-popupwindow",
+      "-screen-fullscreen",
+      "0",
+      "-screen-width",
+      "{width}",
+      "-screen-height",
+      "{height}",
+      "--split-active",
+      "--split-player={player}",
+      "--split-total={players}",
+      "--split-name=Jogador {player}",
+      "--split-device={device}",
+      "--split-x={x}",
+      "--split-y={y}",
+      "--split-w={width}",
+      "--split-h={height}",
+      "--split-perf=balanced",
+      "--split-fps=60",
+      "--split-mute=1",
+      "--split-room={room}",
+      "--split-region=sa",
+      "--split-autostart=1",
+      "--split-appid={photonAppId}"
+    ]
+  },
+  "howToPlay": [
+    "Ligue um controle por pessoa e abra o jogo.",
+    "As cópias abrem sozinhas, uma de cada vez. Não mexa até todas aparecerem.",
+    "Todos entram na mesma sala sozinhos.",
+    "F9 liga ou desliga o som da tela que está em uso."
+  ],
+  "prepare": [
+    {
+      "op": "conflictFile",
+      "path": "BepInEx/plugins/RepoSplitScreen.dll",
+      "reason": "O mod já foi instalado pelo iniciador do próprio autor. Apague o arquivo BepInEx/plugins/RepoSplitScreen.dll e volte aqui."
+    },
+    {
+      "op": "backupPath",
+      "root": "localLowAppData",
+      "path": "semiwork/Repo"
+    }
+  ],
+  "packages": [
+    {
+      "id": "repo-split-screen",
+      "source": "github",
+      "ref": "cazaBVdev/REPO-SplitScreen-Mod/v1.6.0/RepoSplitScreen_v1.6.0.zip",
+      "author": "cazaBVdev",
+      "sha256": "2658e70164178025bdc81c66c88f874c023282622bde53c996b4e76d8a60f87a",
+      "sizeBytes": 681158,
+      "install": [
+        {
+          "op": "extract",
+          "from": "mod_files",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

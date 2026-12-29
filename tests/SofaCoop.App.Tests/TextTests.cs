@@ -39,6 +39,30 @@ public class TextTests
     [Fact]
     public void Catalogo_embutido_carrega() => Assert.Contains(Catalog.Load(), r => r.Id == "peak-local-split-screen");
 
+    [Fact]
+    public void Busca_no_catalogo_inteiro_e_rapida()
+    {
+        var catalog = new GameCatalog(Catalog.Load(), Catalog.LoadGames(), new HashSet<uint> { 413150 });
+        string[] queries = ["", "p", "portal", "it takes two", "cuphaed", "zzzzzz", "lovers in a dangerous", "r.e.p.o", "mario"];
+        foreach (var query in queries) catalog.Find(query, CatalogFilter.All, 40);
+        var worst = queries.Max(query =>
+        {
+            // O melhor de cinco: mede a busca, não o que mais o computador estava fazendo.
+            return Enumerable.Range(0, 5).Min(_ =>
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                catalog.Find(query, CatalogFilter.All, 40);
+                return clock.Elapsed.TotalMilliseconds;
+            });
+        });
+        TestContext.Current.TestOutputHelper!.WriteLine($"pior busca: {worst:0.0} ms");
+        Assert.True(worst < 100, $"{worst} ms");
+        Assert.Equal("Portal 2", catalog.Find("portal 2", CatalogFilter.All, 5).Best[0].Name);
+        Assert.Contains(catalog.Find("cuphaed", CatalogFilter.All, 5).Best, i => i.Name == "Cuphead");
+        Assert.Equal("repo-split-screen", catalog.Find("repo", CatalogFilter.All, 5).Best[0].Recipe?.Id);
+        Assert.Equal("Stardew Valley", catalog.Find("", CatalogFilter.Owned, 5).Best.Single().Name);
+    }
+
     private static IEnumerable<string> Entries() =>
         new ResourceManager(typeof(Texts)).GetResourceSet(CultureInfo.InvariantCulture, true, true)!.Cast<DictionaryEntry>().Select(e => (string)e.Key);
 }

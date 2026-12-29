@@ -17,6 +17,7 @@ public sealed class SettingsScreen : Screen
                 shell.Go(new SettingsScreen(shell));
             }), true),
             new(Texts.OpenPads, new ActionCommand(shell, () => shell.Go(new PadsScreen(shell, null))), false),
+            .. shell.Service.Settings.PhotonAppId is null ? Array.Empty<ScreenAction>() : [new(Texts.PhotonChange, new ActionCommand(shell, () => shell.Go(new PhotonScreen(shell, null))), false)],
             new(Texts.CopyDiagnostics, new ActionCommand(shell, async () =>
             {
                 await shell.CopyText(shell.Service.BuildDiagnostics(shell.Pads.Count));

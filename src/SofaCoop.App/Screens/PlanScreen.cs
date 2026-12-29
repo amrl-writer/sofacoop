@@ -20,7 +20,8 @@ public sealed class PlanScreen : Screen
             var host = PackageReference.TryParse(p.Source, p.Ref, out var reference) ? reference.PageUri.Host : p.Source.ToString();
             return new PlannedDownload(p.Ref.Split('/')[1].Replace('_', ' '), Texts.Format(Texts.PlanBy, p.Author, host), FormatSize(p.SizeBytes));
         }).ToList();
-        Steps = [Texts.PlanBackup, Texts.Format(Texts.PlanInstall, status.Game!.Folder), Texts.PlanUndo];
+        var install = Texts.Format(Texts.PlanInstall, status.Game!.Folder);
+        Steps = status.Recipe.Mode == CoopMode.Standalone ? [install, Texts.PlanRemove] : [Texts.PlanBackup, install, Texts.PlanUndo];
         Start = new ActionCommand(shell, InstallAsync);
         Cancel = new ActionCommand(shell, Back);
     }

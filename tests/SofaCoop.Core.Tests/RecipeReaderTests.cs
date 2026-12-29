@@ -121,6 +121,7 @@ public class RecipeReaderTests
     [Theory]
     [InlineData(PackageSource.Thunderstore, "A/B/1.0", "https://thunderstore.io/package/download/A/B/1.0/")]
     [InlineData(PackageSource.GitHub, "A/B/v1/x.zip", "https://github.com/A/B/releases/download/v1/x.zip")]
+    [InlineData(PackageSource.GitHub, "A/B/v1/x-1.0+gab.zip", "https://github.com/A/B/releases/download/v1/x-1.0%2Bgab.zip")]
     [InlineData(PackageSource.Nexus, "eldenring/510/99", null)]
     public void PackageReference_monta_o_endereco(PackageSource source, string value, string? expected)
     {
@@ -132,6 +133,7 @@ public class RecipeReaderTests
     [Theory]
     [InlineData(PackageSource.Nexus, "eldenring/abc/99")]
     [InlineData(PackageSource.GitHub, "A/B/v1")]
+    [InlineData(PackageSource.GitHub, "A/B/v1/x%2F..%2Fy.zip")]
     public void PackageReference_formato_errado_recusa(PackageSource source, string value) =>
         Assert.False(PackageReference.TryParse(source, value, out _));
 }

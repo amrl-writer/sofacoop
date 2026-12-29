@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "dr-mario-64-recomp",
+  "game": {
+    "name": "Dr. Mario 64 (Recompiled)",
+    "steamAppId": 0,
+    "executable": "drmario64_recomp.exe"
+  },
+  "mode": "standalone",
+  "category": "recomp",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "drmario64_recomp.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Na primeira vez, escolha o seu arquivo de Dr. Mario 64 (versão dos EUA). O SofaCoop não fornece jogos.",
+    "No menu do jogo, escolha o modo para mais de um jogador."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "theboy181/drmario64_recomp_plus/1.0.0/Dr.Mario.64.Recompiled-v1.0.0-Windows.zip",
+      "author": "theboy181",
+      "sha256": "ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf",
+      "sizeBytes": 24225142,
+      "install": [
+        {
+          "op": "extract",
+          "from": "Dr. Mario 64 Recompiled x64-Release",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

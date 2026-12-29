@@ -89,6 +89,9 @@ public class FlowTests
     public void Jogo_fora_da_Steam_e_apontado_so_com_controle()
     {
         using var couch = new Couch(gameInSteam: false);
+        // Jogo que não está neste computador fica depois do que dá para instalar já.
+        Assert.Equal(["Lutas Grátis", "Jogo de Teste"], couch.Expect<LibraryScreen>().Games.Select(g => g.Name));
+        couch.Press(PadButtons.Right);
         couch.Press(PadButtons.A);
         couch.Expect<GameScreen>();
         couch.Capture("10-nao-encontrado");

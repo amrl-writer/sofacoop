@@ -13,6 +13,9 @@ public enum LaunchFailure
     /// <summary>O iniciador do mod não é o que o launcher instalou.</summary>
     LauncherChanged,
     LauncherMissing,
+
+    /// <summary>Já há cópia aberta; abrir mais misturaria as salas.</summary>
+    AlreadyOpen,
 }
 
 public sealed class LaunchException(LaunchFailure failure) : Exception(failure.ToString())

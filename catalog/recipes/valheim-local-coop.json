@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "valheim-local-coop",
+  "game": {
+    "name": "Valheim",
+    "steamAppId": 892970,
+    "executable": "valheim.exe"
+  },
+  "mode": "native-splitscreen",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "steam"
+  },
+  "howToPlay": [
+    "Entre no seu mundo com o jogador 1.",
+    "Aperte F10 no teclado para dividir a tela.",
+    "Cada pessoa aperta um botão no próprio controle.",
+    "O jogador 2 escolhe o personagem com o direcional e aperta A."
+  ],
+  "prepare": [
+    {
+      "op": "conflictFile",
+      "path": "BepInEx/plugins/ValheimLocalCoop.dll",
+      "reason": "O mod já foi copiado à mão. Apague o arquivo BepInEx/plugins/ValheimLocalCoop.dll e volte aqui."
+    },
+    {
+      "op": "backupPath",
+      "root": "localLowAppData",
+      "path": "IronGate/Valheim"
+    }
+  ],
+  "packages": [
+    {
+      "id": "bepinex",
+      "source": "thunderstore",
+      "ref": "denikson/BepInExPack_Valheim/5.4.2360",
+      "author": "denikson",
+      "sha256": "6bca77b1016acfe0ffaebb6534c84b12ae8d12e5a96abbf59ec6e4526204fc6f",
+      "sizeBytes": 726409,
+      "install": [
+        {
+          "op": "extract",
+          "from": "BepInExPack_Valheim",
+          "to": "."
+        }
+      ]
+    },
+    {
+      "id": "local-coop",
+      "source": "thunderstore",
+      "ref": "lacee/ValheimLocalCoOp/1.0.16",
+      "author": "lacee",
+      "sha256": "eb840579360056ecc138ab211fa84cbbc1147e69630a3e2cbaf9067daedc076c",
+      "sizeBytes": 1484158,
+      "install": [
+        {
+          "op": "copy",
+          "from": "ValheimLocalCoop.dll",
+          "to": "BepInEx/plugins/ValheimLocalCoop/ValheimLocalCoop.dll"
+        }
+      ]
+    }
+  ]
+}

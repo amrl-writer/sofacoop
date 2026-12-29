@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Win32;
 using SofaCoop.Core;
 using SofaCoop.Core.Steam;
@@ -37,6 +38,32 @@ public sealed class SteamLibrary(string? steamFolder)
         var library = steamApps is null ? null : Path.GetDirectoryName(steamApps);
         var known = library is null ? null : ReadManifest(library, appId);
         return known is not null && known.Folder.Equals(full, StringComparison.OrdinalIgnoreCase) ? known : new InstalledGame(appId, full, null, true);
+    }
+
+    /// <summary>
+    /// Jogos que a Steam deste computador conhece: instalados ou com imagens na biblioteca.
+    /// É aproximado. Só serve para ordenar e filtrar, nunca para decidir se a pessoa pode jogar.
+    /// </summary>
+    public IReadOnlySet<uint> KnownApps()
+    {
+        var known = new HashSet<uint>();
+        if (SteamFolder is null) return known;
+        try
+        {
+            var names = Libraries().Select(l => Path.Combine(l, "steamapps")).Where(Directory.Exists)
+                .SelectMany(d => Directory.EnumerateFiles(d, "appmanifest_*.acf"))
+                .Select(f => Path.GetFileNameWithoutExtension(f)["appmanifest_".Length..]);
+            var cache = Path.Combine(SteamFolder, "appcache", "librarycache");
+            if (Directory.Exists(cache)) names = names.Concat(Directory.EnumerateFileSystemEntries(cache).Select(f => Path.GetFileName(f).Split('_')[0]));
+            foreach (var name in names)
+                if (uint.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var id)) known.Add(id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Sem a lista, o catálogo continua inteiro; só o filtro fica incompleto.
+        }
+
+        return known;
     }
 
     private IEnumerable<string> Libraries()

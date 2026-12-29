@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SofaCoop.App.Screens;
 using SofaCoop.Core;
+using SofaCoop.Core.Launch;
 
 namespace SofaCoop.App.Views;
 
@@ -18,6 +19,9 @@ public sealed partial class ShellWindow : Window
     private readonly IPadReader _pads;
     private readonly PadNavigator _navigator = new();
     private readonly DispatcherTimer _timer;
+
+    /// <summary>Verdadeiro enquanto a pessoa digita: aí Enter abre o primeiro resultado.</summary>
+    private bool _typing;
 
     /// <summary>Exigido pelo compilador de XAML.</summary>
     public ShellWindow() => throw new NotSupportedException();
@@ -30,11 +34,14 @@ public sealed partial class ShellWindow : Window
         InitializeComponent();
 
         shell.CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
+        shell.ReadClipboard = async () => Clipboard is null ? null : await Clipboard.TryGetTextAsync();
+        shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.Bounds is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
         shell.OpenPage = page => Launcher.LaunchUriAsync(page);
         shell.QuitRequested += Close;
         shell.FullScreenChanged += ApplyFullScreen;
         shell.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        AddHandler(TextInputEvent, OnText, RoutingStrategies.Tunnel);
         Opened += (_, _) => FocusDefault();
         ApplyFullScreen();
 
@@ -43,6 +50,9 @@ public sealed partial class ShellWindow : Window
         Closed += (_, _) => _timer.Stop();
     }
 
+    /// <summary>Para o teste ser dono do relógio. Sem isto, os dois contam o tempo ao mesmo tempo.</summary>
+    internal void StopTimer() => _timer.Stop();
+
     internal void Poll(TimeSpan now)
     {
         var pads = _pads.Read();
@@ -50,8 +60,34 @@ public sealed partial class ShellWindow : Window
         if (_navigator.Update(pads, now, IsActive) is { } action) Do(action);
     }
 
+    private void OnText(object? sender, TextInputEventArgs e)
+    {
+        if (_shell.Current is not SearchScreen search || string.IsNullOrWhiteSpace(e.Text) || e.Text.Any(char.IsControl)) return;
+        e.Handled = true;
+        _typing = true;
+        search.Type(e.Text);
+    }
+
+    /// <summary>Na busca, espaço e apagar escrevem em vez de confirmar e voltar.</summary>
+    private bool TypeInSearch(Key key)
+    {
+        if (_shell.Current is not SearchScreen search) return false;
+        if (key == Key.Space) search.Type(" ");
+        else if (key == Key.Back) return _typing = search.Erase();
+        else if (key != Key.Enter || !_typing || search.Results.Count == 0) return false;
+        else search.Results[0].Open.Execute(null);
+        _typing = key != Key.Enter;
+        return true;
+    }
+
     private void OnKey(object? sender, KeyEventArgs e)
     {
+        if (TypeInSearch(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+
         NavAction? action = e.Key switch
         {
             Key.Up => NavAction.Up,
@@ -70,6 +106,7 @@ public sealed partial class ShellWindow : Window
 
     private void Do(NavAction action)
     {
+        _typing = false;
         if (action == NavAction.Back) _shell.Current.Back();
         else if (Focused() is not { } focused) FocusDefault();
         else if (action == NavAction.Confirm) focused.Command?.Execute(focused.CommandParameter);
@@ -84,7 +121,7 @@ public sealed partial class ShellWindow : Window
     {
         Stage.UpdateLayout();
         var buttons = Buttons().ToList();
-        if ((buttons.FirstOrDefault(b => b.Classes.Contains("primary") || b.Classes.Contains("card")) ?? buttons.FirstOrDefault()) is { } button) Focus(button);
+        if ((buttons.LastOrDefault(b => b.Classes.Contains("start")) ?? buttons.FirstOrDefault(b => b.Classes.Contains("primary") || b.Classes.Contains("card")) ?? buttons.FirstOrDefault()) is { } button) Focus(button);
     }
 
     private static void Focus(Button button)
@@ -93,30 +130,39 @@ public sealed partial class ShellWindow : Window
         button.BringIntoView();
     }
 
-    /// <summary>O botão mais próximo na direção pedida; desalinhamento pesa mais que distância.</summary>
+    /// <summary>
+    /// O botão mais próximo na direção pedida; desalinhamento pesa mais que distância.
+    /// Mede entre bordas: pelo centro, uma linha larga pareceria longe mesmo estando ao lado.
+    /// </summary>
     private Button? Nearest(Button from, NavAction direction)
     {
-        var origin = Center(from);
+        var origin = Area(from);
         return Buttons()
             .Where(b => b != from)
             .Select(b =>
             {
-                var delta = Center(b) - origin;
-                var (along, across) = direction switch
+                var area = Area(b);
+                var delta = area.Center - origin.Center;
+                var gapX = Math.Max(0, Math.Max(area.Left - origin.Right, origin.Left - area.Right));
+                var gapY = Math.Max(0, Math.Max(area.Top - origin.Bottom, origin.Top - area.Bottom));
+                var (ahead, along, across, drift) = direction switch
                 {
-                    NavAction.Up => (-delta.Y, delta.X),
-                    NavAction.Down => (delta.Y, delta.X),
-                    NavAction.Left => (-delta.X, delta.Y),
-                    _ => (delta.X, delta.Y),
+                    NavAction.Up => (-delta.Y, gapY, gapX, delta.X),
+                    NavAction.Down => (delta.Y, gapY, gapX, delta.X),
+                    NavAction.Left => (-delta.X, gapX, gapY, delta.Y),
+                    _ => (delta.X, gapX, gapY, delta.Y),
                 };
-                return (Button: b, Along: along, Score: along + (2 * Math.Abs(across)));
+                // Direita e esquerda não pulam para outra linha: no fim da linha, o foco fica onde está.
+                var sideways = direction is NavAction.Left or NavAction.Right;
+                if (sideways && across > along) ahead = 0;
+                return (Button: b, Ahead: ahead, Score: along + (2 * across) + (0.1 * Math.Abs(drift)));
             })
-            .Where(c => c.Along > 1)
+            .Where(c => c.Ahead > 1)
             .OrderBy(c => c.Score)
             .FirstOrDefault().Button;
     }
 
-    private Point Center(Button button) => button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), Stage) ?? default;
+    private Rect Area(Button button) => new(button.TranslatePoint(default, Stage) ?? default, button.Bounds.Size);
 
     private void ApplyFullScreen() => WindowState = _shell.Service.Settings.FullScreen ? WindowState.FullScreen : WindowState.Normal;
 }

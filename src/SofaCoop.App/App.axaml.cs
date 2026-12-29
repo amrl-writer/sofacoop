@@ -24,6 +24,8 @@ public sealed class App(CoopService? service) : Application
             var shell = new Shell(service);
             desktop.MainWindow = new ShellWindow(shell, new XInputReader());
             shell.Start();
+            // Deixa a busca pronta antes de alguém abrir.
+            _ = Task.Run(() => service.Games);
         }
 
         base.OnFrameworkInitializationCompleted();

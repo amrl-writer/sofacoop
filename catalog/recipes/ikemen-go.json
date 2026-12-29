@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "ikemen-go",
+  "game": {
+    "name": "Ikemen GO",
+    "steamAppId": 0,
+    "executable": "Ikemen_GO.exe"
+  },
+  "mode": "standalone",
+  "category": "free",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "Ikemen_GO.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "No menu, escolha VS MODE.",
+    "Cada pessoa escolhe o lutador no próprio controle."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "ikemen-engine/Ikemen-GO/v1.0.0/Ikemen_GO-v1.0.0-windows.zip",
+      "author": "ikemen-engine",
+      "sha256": "9338eaeb68599ceb13b0867819a091ea3f92eba58077e800b4540b7a1f9c3731",
+      "sizeBytes": 56548885,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

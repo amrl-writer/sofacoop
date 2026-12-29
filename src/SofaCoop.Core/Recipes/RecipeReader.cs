@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using SofaCoop.Core.Launch;
 
 namespace SofaCoop.Core.Recipes;
 
@@ -47,7 +48,15 @@ public static partial class RecipeReader
         if (r.SchemaVersion != CurrentSchemaVersion) yield return $"schemaVersion {r.SchemaVersion} não é suportado";
         if (!IdPattern().IsMatch(r.Id)) yield return "id deve ter só letras minúsculas, números e hífen";
         if (string.IsNullOrWhiteSpace(r.Game.Name)) yield return "game.name vazio";
-        if (r.Game.SteamAppId == 0) yield return "game.steamAppId inválido";
+        var standalone = r.Mode == CoopMode.Standalone;
+        if (r.Game.SteamAppId == 0 != standalone) yield return "game.steamAppId deve ser zero só em standalone";
+        if (r.Category is null == standalone) yield return "category é obrigatória em standalone e proibida fora dele";
+        if (standalone && r.Status != RecipeStatus.Broken && (r.Launch.Kind != LaunchKind.ModLauncher || r.Launch.Path != r.Game.Executable))
+            yield return "standalone abre o próprio game.executable, por modLauncher";
+        if ((r.Launch.Kind == LaunchKind.MultiInstance) != (r.Launch.Arguments.Count > 0)) yield return "launch.arguments só vale para multiInstance, e é obrigatório nele";
+        if (r.Launch.Kind == LaunchKind.MultiInstance && (r.Mode != CoopMode.DualInstance || r.Players.Max > InstanceLayout.MaxInstances))
+            yield return "multiInstance exige mode dual-instance e no máximo 4 jogadores";
+        foreach (var argument in r.Launch.Arguments.Where(a => !InstanceArguments.IsValid(a))) yield return $"argumento inválido: {argument}";
         if (!IsExe(r.Game.Executable)) yield return "game.executable deve ser um .exe";
         if (r.Players.Min < 2 || r.Players.Max < r.Players.Min || r.Players.Max > 8) yield return "players fora da faixa";
         if (r.TestedGameBuilds.Any(b => !BuildPattern().IsMatch(b))) yield return "testedGameBuilds deve ter só números de build";

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "spaghettikart",
+  "game": {
+    "name": "Mario Kart 64 (SpaghettiKart)",
+    "steamAppId": 0,
+    "executable": "Spaghettify.exe"
+  },
+  "mode": "standalone",
+  "category": "recomp",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "Spaghettify.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Na primeira vez, escolha o seu arquivo de Mario Kart 64 (versão dos EUA, .z64). O SofaCoop não fornece jogos.",
+    "No menu do jogo, escolha quantos jogadores."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "HarbourMasters/SpaghettiKart/1.0.0/spaghetti-windows.zip",
+      "author": "HarbourMasters",
+      "sha256": "bf7bd7cdb5f412c7b370af92949b9431ce7503968631f8cacd607933fb32aff3",
+      "sizeBytes": 7806456,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

@@ -74,6 +74,20 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
   </Style>
+  <Style Selector="Button.key">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="78" />
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.chip">
+    <Setter Property="Padding" Value="24,10" />
+    <Setter Property="FontSize" Value="26" />
+  </Style>
+  <Style Selector="Button.row">
+    <Setter Property="Padding" Value="28,14" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
   <Style Selector="Button:pointerover /template/ Border#Face">
     <Setter Property="Background" Value="{StaticResource PanelUp}" />
   </Style>

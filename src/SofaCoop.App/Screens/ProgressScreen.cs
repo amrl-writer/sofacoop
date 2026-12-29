@@ -3,7 +3,7 @@ using SofaCoop.App.Services;
 
 namespace SofaCoop.App.Screens;
 
-public sealed class ProgressScreen(Shell shell, string title, CancellationTokenSource? cancel) : Screen(shell)
+public sealed class ProgressScreen(Shell shell, string title, CancellationTokenSource? cancel, string? hint = null) : Screen(shell)
 {
     private string _title = title;
     private bool _canCancel = cancel is not null;
@@ -14,7 +14,7 @@ public sealed class ProgressScreen(Shell shell, string title, CancellationTokenS
 
     public bool Indeterminate => cancel is null;
 
-    public string Hint => _canCancel ? Texts.ProgressCanCancel : Texts.ProgressDontClose;
+    public string Hint => _canCancel ? Texts.ProgressCanCancel : hint ?? Texts.ProgressDontClose;
 
     public override bool CanGoBack => _canCancel;
 

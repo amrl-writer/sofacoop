@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "mario-strikers-recharged",
+  "game": {
+    "name": "Mario Strikers Charged (Recharged)",
+    "steamAppId": 0,
+    "executable": "recharged.exe"
+  },
+  "mode": "standalone",
+  "category": "recomp",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "recharged.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Na primeira vez, escolha o seu arquivo de Mario Strikers Charged (EUA ou Europa, .iso, .rvz ou .wbfs). O SofaCoop não fornece jogos.",
+    "No menu do jogo, escolha a partida para mais de um jogador."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "previouslevelgames/recharged/v1.2.11/recharged-1.2.11+gfb62aa34bba1-windows-x86_64.zip",
+      "author": "previouslevelgames",
+      "sha256": "3e4314f5ef40edd0417b1e6f850183425334a02c7ca25f73c39b4daf2a41dae5",
+      "sizeBytes": 52346212,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

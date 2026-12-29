@@ -32,6 +32,16 @@ internal static class TestRecipes
         }
         """)!.AsObject();
 
+    public static JsonObject Standalone()
+    {
+        var json = Valid();
+        json["game"]!["steamAppId"] = 0;
+        json["mode"] = "standalone";
+        json["category"] = "free";
+        json["launch"] = JsonNode.Parse("""{"kind":"modLauncher","path":"Jogo.exe"}""");
+        return json;
+    }
+
     public static Recipe Read(JsonNode json) => RecipeReader.Read(Encoding.UTF8.GetBytes(json.ToJsonString()));
 
     public static Recipe WithInstall(string operations, string prepare = "[]")

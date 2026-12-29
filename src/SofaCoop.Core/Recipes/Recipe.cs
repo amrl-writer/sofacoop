@@ -20,6 +20,9 @@ public sealed record Recipe(
     /// <summary>Data em que uma pessoa jogou com esta receita. Obrigatória quando é verified.</summary>
     public DateOnly? VerifiedOn { get; init; }
 
+    /// <summary>Obrigatória, e só permitida, em <see cref="CoopMode.Standalone"/>.</summary>
+    public RecipeCategory? Category { get; init; }
+
     /// <summary>Verificações e backups feitos antes de qualquer pacote.</summary>
     public IReadOnlyList<RecipeOperation> Prepare { get; init; } = [];
 
@@ -27,6 +30,7 @@ public sealed record Recipe(
     public IReadOnlyList<string> HowToPlay { get; init; } = [];
 }
 
+/// <param name="SteamAppId">Zero em programa avulso, que não vem da Steam.</param>
 public sealed record GameInfo(string Name, uint SteamAppId, SafeRelativePath Executable);
 
 public sealed record PlayerRange(int Min, int Max);
@@ -36,6 +40,11 @@ public sealed record LaunchInfo(LaunchKind Kind)
 {
     /// <summary>Iniciador do próprio mod, dentro da pasta do jogo. Só para <see cref="LaunchKind.ModLauncher"/>.</summary>
     public SafeRelativePath? Path { get; init; }
+
+    /// <summary>Argumentos de cada cópia, com os campos de <see cref="Launch.InstanceArguments"/>. Só para <see cref="LaunchKind.MultiInstance"/>.</summary>
+    public IReadOnlyList<string> Arguments { get; init; } = [];
+
+    public bool NeedsPhotonAppId => Arguments.Any(a => a.Contains("{photonAppId}", StringComparison.Ordinal));
 }
 
 public sealed record RecipePackage(
@@ -51,6 +60,16 @@ public enum CoopMode
 {
     [JsonStringEnumMemberName("native-splitscreen")] NativeSplitscreen,
     [JsonStringEnumMemberName("dual-instance")] DualInstance,
+
+    /// <summary>Programa completo, instalado numa pasta do próprio launcher.</summary>
+    [JsonStringEnumMemberName("standalone")] Standalone,
+}
+
+public enum RecipeCategory
+{
+    [JsonStringEnumMemberName("recomp")] Recomp,
+    [JsonStringEnumMemberName("emulator")] Emulator,
+    [JsonStringEnumMemberName("free")] Free,
 }
 
 public enum RecipeStatus
@@ -64,6 +83,9 @@ public enum LaunchKind
 {
     [JsonStringEnumMemberName("steam")] Steam,
     [JsonStringEnumMemberName("modLauncher")] ModLauncher,
+
+    /// <summary>Abre o executável do jogo uma vez por jogador.</summary>
+    [JsonStringEnumMemberName("multiInstance")] MultiInstance,
 }
 
 public enum PackageSource

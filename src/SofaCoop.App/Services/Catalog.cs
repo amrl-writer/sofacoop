@@ -1,3 +1,4 @@
+using SofaCoop.Core.Games;
 using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.App.Services;
@@ -5,6 +6,13 @@ namespace SofaCoop.App.Services;
 /// <summary>Receitas embutidas no executável (ADR 0006).</summary>
 public static class Catalog
 {
+    /// <summary>Lista de jogos da Steam (ADR 0008).</summary>
+    public static IReadOnlyList<GameEntry> LoadGames()
+    {
+        using var reader = new StreamReader(typeof(Catalog).Assembly.GetManifestResourceStream("games.tsv")!);
+        return GameList.Read(reader);
+    }
+
     public static IReadOnlyList<Recipe> Load()
     {
         var assembly = typeof(Catalog).Assembly;

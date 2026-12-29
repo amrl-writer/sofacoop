@@ -15,9 +15,13 @@
 
     <DataTemplate DataType="s:LibraryScreen">
       <DockPanel>
-        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="{x:Static t:Texts.Settings}" Command="{Binding Settings}" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="16" Margin="-10,0,0,0">
+          <Button Content="{x:Static t:Texts.SearchTitle}" Command="{Binding Search}" />
+          <Button Content="{x:Static t:Texts.Settings}" Command="{Binding Settings}" />
+        </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Classes="good" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <ItemsControl ItemsSource="{Binding Games}" VerticalAlignment="Center">
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center">
+        <ItemsControl ItemsSource="{Binding Games}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="28" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -30,12 +34,13 @@
                     <Image Source="{Binding Cover}" Stretch="UniformToFill" />
                   </Panel>
                 </Button>
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="32" Margin="12,0" />
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="32" Margin="12,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding Status}" Classes="quiet" Classes.good="{Binding Ready}" Margin="12,0" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
       </DockPanel>
     </DataTemplate>
 
@@ -63,6 +68,91 @@
           </ItemsControl>
         </StackPanel>
       </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:SearchScreen">
+      <DockPanel>
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Filters}" Margin="-10,0,0,20">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="s:FilterOption">
+              <Button Classes="chip" Classes.primary="{Binding Selected}" Content="{Binding Text}" Command="{Binding Choose}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="588,52,*">
+          <StackPanel VerticalAlignment="Top">
+            <Border Background="{StaticResource Panel}" CornerRadius="16" Padding="28,16" Margin="10,0,10,12">
+              <TextBlock Text="{Binding Shown}" Classes.quiet="{Binding IsEmpty}" FontSize="34" TextWrapping="NoWrap" TextTrimming="PrefixCharacterEllipsis" />
+            </Border>
+            <ItemsControl ItemsSource="{Binding Keys}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="s:KeyCap">
+                  <Button Classes="key" Classes.start="{Binding Start}" Content="{Binding Text}" Command="{Binding Press}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <UniformGrid Columns="2">
+              <Button Classes="key" Content="{x:Static t:Texts.KeySpace}" Command="{Binding Space}" />
+              <Button Classes="key" Content="{x:Static t:Texts.KeyErase}" Command="{Binding EraseOne}" />
+            </UniformGrid>
+          </StackPanel>
+          <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Classes="quiet" Text="{Binding Count}" Margin="12,14,0,16" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Results}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="s:SearchResult">
+                    <Button Classes="row" Classes.start="{Binding Last}" Command="{Binding Open}" AutomationProperties.Name="{Binding Name}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" FontSize="30" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Tag}" FontSize="24" Classes="quiet" Classes.good="{Binding Ready}" Margin="28,0,0,0" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:GameInfoScreen">
+      <Grid ColumnDefinitions="460,80,620,80,*">
+        <Border CornerRadius="24" ClipToBounds="True" Height="690" VerticalAlignment="Top" Background="{StaticResource Panel}">
+          <Panel>
+            <TextBlock Text="{Binding Title}" Classes="title" FontSize="48" LineHeight="58" Margin="36" VerticalAlignment="Bottom" />
+            <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="2" Spacing="20">
+          <TextBlock Classes="lead good" Text="{Binding Good}" IsVisible="{Binding Good, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="lead warn" Text="{Binding Warning}" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,-10,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+        <ItemsControl Grid.Column="4" ItemsSource="{Binding Facts}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="20" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" LineHeight="40" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:PhotonScreen">
+      <StackPanel Spacing="28" MaxWidth="1500" HorizontalAlignment="Left">
+        <TextBlock Classes="lead quiet" Text="{x:Static t:Texts.PhotonWhy}" />
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="lead" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="lead warn" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
     </DataTemplate>
 
     <DataTemplate DataType="s:PlanScreen">
@@ -145,6 +235,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock Classes="lead" Text="{Binding Assignment}" IsVisible="{Binding Assignment, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock Classes="warn" Text="{Binding Missing}" IsVisible="{Binding Missing, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
+using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.App.Localization;
 
@@ -24,6 +25,7 @@ public static class Texts
     public static string StatusGameMissing => Get();
     public static string StatusBlocked => Get();
     public static string Players => Get();
+    public static string PlayersExact => Get();
     public static string InstallCoop => Get();
     public static string PlayCoop => Get();
     public static string PlayAnyway => Get();
@@ -78,8 +80,70 @@ public static class Texts
     public static string AboutPrivacy => Get();
     public static string ErrorTitle => Get();
     public static string ErrorNext => Get();
+    public static string SearchTitle => Get();
+    public static string SearchHint => Get();
+    public static string SearchCount => Get();
+    public static string SearchNothing => Get();
+    public static string KeySpace => Get();
+    public static string KeyErase => Get();
+    public static string FilterAll => Get();
+    public static string FilterReady => Get();
+    public static string FilterOwned => Get();
+    public static string FilterSameScreen => Get();
+    public static string FilterFree => Get();
+    public static string FilterRecomps => Get();
+    public static string FilterEmulators => Get();
+    public static string TagReady => Get();
+    public static string TagInstalled => Get();
+    public static string TagSameScreen => Get();
+    public static string TagOnlineOnly => Get();
+    public static string InfoSameScreen => Get();
+    public static string InfoOnlineOnly => Get();
+    public static string FactLocalCoop => Get();
+    public static string FactLocalVersus => Get();
+    public static string FactOnlineCoop => Get();
+    public static string FactFullPad => Get();
+    public static string FactPartialPad => Get();
+    public static string FactNoPad => Get();
+    public static string FactFree => Get();
+    public static string FactReviews => Get();
+    public static string FactSource => Get();
+    public static string InstallFromSteam => Get();
+    public static string SeeInStore => Get();
+    public static string InstallProgram => Get();
+    public static string OpenProgram => Get();
+    public static string RemoveProgram => Get();
+    public static string ProgramRemoved => Get();
+    public static string InstalledSuffix => Get();
+    public static string CategoryRecomp => Get();
+    public static string CategoryEmulator => Get();
+    public static string CategoryFree => Get();
+    public static string StandaloneHint => Get();
+    public static string PlanRemove => Get();
+    public static string PlayerUses => Get();
+    public static string KeyboardMouse => Get();
+    public static string ProgressOpening => Get();
+    public static string ProgressOpeningHint => Get();
+    public static string PhotonTitle => Get();
+    public static string PhotonWhy => Get();
+    public static string PhotonStep1 => Get();
+    public static string PhotonStep2 => Get();
+    public static string PhotonStep3 => Get();
+    public static string PhotonStep4 => Get();
+    public static string PhotonOpen => Get();
+    public static string PhotonPaste => Get();
+    public static string PhotonInvalid => Get();
+    public static string PhotonSaved => Get();
+    public static string PhotonChange => Get();
 
     public static string Format(string text, params object[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
+
+    public static string Category(RecipeCategory category) => category switch
+    {
+        RecipeCategory.Recomp => CategoryRecomp,
+        RecipeCategory.Emulator => CategoryEmulator,
+        _ => CategoryFree,
+    };
 
     public static (string What, string Next) Error(string kind) => (Get($"Error_{kind}_What"), Get($"Error_{kind}_Next"));
 

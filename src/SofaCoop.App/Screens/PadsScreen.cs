@@ -1,6 +1,7 @@
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
 using SofaCoop.Core;
+using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.App.Screens;
 
@@ -16,7 +17,7 @@ public sealed class PadsScreen : Screen
         _status = status;
         Actions = status is null
             ? [new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), true)]
-            : [new ScreenAction(Texts.OpenGame, new ActionCommand(shell, Open), true), new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), false)];
+            : [new ScreenAction(Texts.OpenGame, new ActionCommand(shell, OpenAsync), true), new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), false)];
         OnPads(shell.Pads);
     }
 
@@ -25,6 +26,9 @@ public sealed class PadsScreen : Screen
     public IReadOnlyList<PadSlot> Slots { get; private set; } = [];
 
     public string? Missing { get; private set; }
+
+    /// <summary>Quem joga com o quê. Só quando o launcher abre uma cópia por pessoa.</summary>
+    public string? Assignment { get; private set; }
 
     public IReadOnlyList<ScreenAction> Actions { get; }
 
@@ -41,13 +45,23 @@ public sealed class PadsScreen : Screen
         Slots = slots;
         // Só avisa: há controle que o XInput não vê e o jogo vê.
         Missing = _status is not null && pads.Count < _status.Recipe.Players.Min ? Texts.Format(Texts.PadsNeed, _status.Recipe.Players.Min) : null;
+        Assignment = _status is { Recipe.Launch.Kind: LaunchKind.MultiInstance }
+            ? string.Join("   ", CoopService.DevicesFor(_status.Recipe, pads).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d == "kbm" ? Texts.KeyboardMouse : Texts.Format(Texts.PadSlot, d[^1] - '0' + 1))))
+            : null;
+        Changed(nameof(Assignment));
         Changed(nameof(Slots));
         Changed(nameof(Missing));
     }
 
-    private void Open()
+    private async Task OpenAsync()
     {
-        Shell.Service.Play(_status!);
-        Shell.Go(new GameScreen(Shell, _status!.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name)));
+        if (_status!.Recipe.Launch.Kind == LaunchKind.MultiInstance)
+        {
+            var (pads, screen) = (Shell.Pads, Shell.FindScreen());
+            Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, Texts.ProgressOpeningHint));
+            await Shell.Service.PlayCopiesAsync(_status, pads, screen);
+        }
+        else Shell.Service.Play(_status);
+        Shell.Go(new GameScreen(Shell, _status.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name)));
     }
 }

@@ -17,7 +17,7 @@ public static class InstallPlanner
     public static IReadOnlyList<PlanProblem> CheckGame(Recipe recipe, IGameFiles game)
     {
         var problems = new List<PlanProblem>();
-        if (!game.FileExists(recipe.Game.Executable))
+        if (recipe.Mode != CoopMode.Standalone && !game.FileExists(recipe.Game.Executable))
             problems.Add(new(PlanProblemKind.MissingRequiredFile, recipe.Game.Executable));
 
         foreach (var operation in recipe.Prepare.Concat(recipe.Packages.SelectMany(p => p.Install)))
@@ -39,7 +39,7 @@ public static class InstallPlanner
     public static InstallPlan Create(Recipe recipe, IReadOnlyDictionary<string, IPackageContents> packages, IGameFiles game)
     {
         var problems = CheckGame(recipe, game).ToList();
-        var targets = new Targets(game, recipe.Game.Executable, problems);
+        var targets = new Targets(game, recipe.Mode == CoopMode.Standalone ? null : recipe.Game.Executable, problems);
         foreach (var package in recipe.Packages)
         {
             var contents = packages[package.Id];
@@ -80,7 +80,7 @@ public static class InstallPlanner
         }
     }
 
-    private sealed class Targets(IGameFiles game, SafeRelativePath executable, List<PlanProblem> problems)
+    private sealed class Targets(IGameFiles game, SafeRelativePath? protectedExecutable, List<PlanProblem> problems)
     {
         private readonly Dictionary<SafeRelativePath, (FileOrigin Origin, long Length)> _files = [];
         private readonly List<SafeRelativePath> _order = [];
@@ -126,7 +126,7 @@ public static class InstallPlanner
 
         private void Set(SafeRelativePath path, FileOrigin origin, long length)
         {
-            if (path == executable || ProtectedNames.Contains(path.Value.Split('/')[^1]))
+            if (path == protectedExecutable || ProtectedNames.Contains(path.Value.Split('/')[^1]))
             {
                 problems.Add(new(PlanProblemKind.ProtectedTarget, path));
                 return;

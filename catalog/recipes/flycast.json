@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "flycast",
+  "game": {
+    "name": "Flycast (Dreamcast)",
+    "steamAppId": 0,
+    "executable": "flycast.exe"
+  },
+  "mode": "standalone",
+  "category": "emulator",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "flycast.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Abra o arquivo de um jogo que você tem. O SofaCoop não fornece jogos."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "flyinghead/flycast/v2.7/flycast-win64-2.7.zip",
+      "author": "flyinghead",
+      "sha256": "7edf489ba6b3053703a18ce8233767eb71a2d89e4bda0421b312c2167a739161",
+      "sizeBytes": 9885102,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

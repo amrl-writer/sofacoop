@@ -3,7 +3,10 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using SofaCoop.Core;
+using SofaCoop.Core.Games;
 using SofaCoop.Core.Install;
+using SofaCoop.Core.Launch;
 using SofaCoop.Core.Packages;
 using SofaCoop.Core.Planning;
 using SofaCoop.Core.Recipes;
@@ -26,9 +29,11 @@ public sealed record CoopServiceOptions(string DataFolder)
 {
     public SteamLibrary Steam { get; init; } = SteamLibrary.Detect();
     public IReadOnlyList<Recipe> Recipes { get; init; } = Catalog.Load();
+    public Func<IReadOnlyList<GameEntry>> Games { get; init; } = Catalog.LoadGames;
     public PackageDownloader Downloader { get; init; } = new();
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
+    public Func<IReadOnlyList<ProcessStartInfo>, Task> StartCopies { get; init; } = InstanceLauncher.StartAsync;
 }
 
 public sealed class CoopService
@@ -36,6 +41,8 @@ public sealed class CoopService
     private const int LogTailLines = 150;
     private readonly CoopServiceOptions _options;
     private readonly string _settingsPath;
+    private readonly Lazy<GameCatalog> _games;
+    private readonly Lazy<IReadOnlySet<uint>> _known;
 
     public CoopService(CoopServiceOptions options)
     {
@@ -43,6 +50,8 @@ public sealed class CoopService
         _settingsPath = Path.Combine(options.DataFolder, "settings.json");
         Settings = AppSettings.Load(_settingsPath);
         Log = new FileLog(Path.Combine(options.DataFolder, "logs"));
+        _known = new Lazy<IReadOnlySet<uint>>(options.Steam.KnownApps);
+        _games = new Lazy<GameCatalog>(() => new GameCatalog(options.Recipes, options.Games(), _known.Value));
     }
 
     public static string Version => typeof(CoopService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
@@ -55,12 +64,26 @@ public sealed class CoopService
 
     public IReadOnlyList<Recipe> Recipes => _options.Recipes;
 
+    /// <summary>Montado na primeira vez que alguém usa. Seguro entre threads.</summary>
+    public GameCatalog Games => _games.Value;
+
     public string? SteamFolder => _options.Steam.SteamFolder;
 
     public void SaveSettings() => Settings.Save(_settingsPath);
 
+    /// <summary>A Steam daqui conhece o jogo, instalado ou não.</summary>
+    public bool IsKnown(uint appId) => _known.Value.Contains(appId);
+
+    public bool IsInSteam(uint appId) => _options.Steam.Find(appId) is { FullyInstalled: true };
+
     public GameStatus GetStatus(Recipe recipe)
     {
+        if (recipe.Mode == CoopMode.Standalone)
+        {
+            var home = new InstalledGame(0, Path.Combine(_options.DataFolder, "apps", recipe.Id), null, true);
+            return new GameStatus(recipe, home, Directory.Exists(home.Folder) ? InstallerFor(home).Installed : null, BuildCompatibility.Unknown);
+        }
+
         var game = Settings.GameFolders.TryGetValue(recipe.Game.SteamAppId, out var folder) && Directory.Exists(folder)
             ? SteamLibrary.FromFolder(folder, recipe.Game.SteamAppId)
             : _options.Steam.Find(recipe.Game.SteamAppId);
@@ -75,7 +98,7 @@ public sealed class CoopService
         var changed = false;
         foreach (var recipe in Recipes)
         {
-            if (GetStatus(recipe).Game is not { } game || !InstallerFor(game).NeedsRecovery) continue;
+            if (GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder) || !InstallerFor(game).NeedsRecovery) continue;
             var result = InstallerFor(game).Recover();
             Log.Write($"{recipe.Id}: recuperação = {result}");
             changed = true;
@@ -87,6 +110,7 @@ public sealed class CoopService
     /// <summary>Confere o que dá para conferir antes de gastar a internet da pessoa.</summary>
     public static void CheckBeforeDownload(GameStatus status)
     {
+        if (status.Recipe.Mode == CoopMode.Standalone) return;
         if (!status.Game!.FullyInstalled) throw new GameNotReadyException();
         var problems = InstallPlanner.CheckGame(status.Recipe, new GameFolder(status.Game.Folder));
         if (problems.Count > 0) throw new PlanException(problems);
@@ -114,6 +138,7 @@ public sealed class CoopService
             progress.Report(new(InstallStage.Installing, 0));
             await Task.Run(() =>
             {
+                if (recipe.Mode == CoopMode.Standalone) Directory.CreateDirectory(status.Game.Folder);
                 var folder = new GameFolder(status.Game.Folder);
                 var plan = InstallPlanner.Create(recipe, packages, folder);
                 InstallerFor(status.Game).Install(plan, packages, status.Game.Build, new Relay(p => progress.Report(new(InstallStage.Installing, p))));
@@ -140,6 +165,20 @@ public sealed class CoopService
         var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder);
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
         _options.Start(info);
+    }
+
+    /// <summary>Quem fica com qual controle, na ordem das cópias. Só para jogo que abre uma cópia por pessoa.</summary>
+    public static IReadOnlyList<string> DevicesFor(Recipe recipe, IReadOnlyList<PadState> pads) =>
+        InstanceArguments.AssignDevices(pads.Select(p => p.Slot).ToList(), recipe.Players);
+
+    public Task PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, ScreenArea screen)
+    {
+        var folder = new GameFolder(status.Game!.Folder);
+        if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        var devices = DevicesFor(status.Recipe, pads);
+        var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId);
+        Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
+        return _options.StartCopies(copies);
     }
 
     /// <summary>Texto para colar numa mensagem. Só é montado quando a pessoa pede.</summary>
@@ -174,6 +213,8 @@ public sealed class CoopService
         }
 
         AppendTail(text, Log.FilePath);
+        // O registro do mod é lido inteiro, e ele recebe o código da Photon.
+        if (Settings.PhotonAppId is { } appId) text.Replace(appId, "<código da Photon>");
         return Redactor.ForCurrentUser().Clean(text.ToString());
     }
 

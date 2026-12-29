@@ -3,6 +3,7 @@ using SofaCoop.Core.Planning;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Files;
 using SofaCoop.Platform.Install;
+using SofaCoop.Platform.Steam;
 using SofaCoop.Sources;
 
 namespace SofaCoop.Integration.Tests;
@@ -15,14 +16,18 @@ public class RealPackageTests
 {
     public static bool Enabled => Environment.GetEnvironmentVariable("SOFACOOP_TESTES_DE_REDE") == "1";
 
-    [Fact(Skip = "Defina SOFACOOP_TESTES_DE_REDE=1 para baixar os pacotes reais", SkipUnless = nameof(Enabled))]
-    public async Task Peak_instala_e_desfaz_com_os_pacotes_reais()
+    public static TheoryData<string> Recipes => new(Directory.GetFiles(FindCatalog(), "*.json").Select(p => Path.GetFileNameWithoutExtension(p)));
+
+    [Theory(Skip = "Defina SOFACOOP_TESTES_DE_REDE=1 para baixar os pacotes reais", SkipUnless = nameof(Enabled))]
+    [MemberData(nameof(Recipes))]
+    public async Task Receita_instala_e_desfaz_com_os_pacotes_reais(string id)
     {
         using var box = new Sandbox();
-        box.Put("PEAK.exe", "falso");
-        box.Put("PEAK_Data/ScriptingAssemblies.json", "{}");
+        var recipe = RecipeReader.Read(await File.ReadAllBytesAsync(Path.Combine(FindCatalog(), id + ".json"), TestContext.Current.CancellationToken));
+        var standalone = recipe.Mode == CoopMode.Standalone;
+        if (!standalone) box.Put(recipe.Game.Executable.Value, "falso");
+        foreach (var required in recipe.Prepare.OfType<RequireFileOperation>()) box.Put(required.Path.Value, "{}");
         var before = box.Snapshot();
-        var recipe = RecipeReader.Read(await File.ReadAllBytesAsync(FindRecipe("peak-local-split-screen"), TestContext.Current.CancellationToken));
 
         using var downloader = new PackageDownloader();
         var packages = new Dictionary<string, IPackageContents>();
@@ -37,19 +42,24 @@ public class RealPackageTests
 
         var plan = InstallPlanner.Create(recipe, packages, new GameFolder(box.GamePath));
         box.Installer().Install(plan, packages, null);
-        Assert.True(File.Exists(box.At("BepInEx/core/BepInEx.Preloader.dll")));
-        Assert.True(File.Exists(box.At("doorstop_config.ini")));
-        Assert.Equal(318464, new FileInfo(box.At("BepInEx/plugins/LeFinnaBust-PEAK_Local_Split_Screen/PeakSplitScreen.dll")).Length);
-        Assert.False(File.Exists(box.At("manifest.json")));
+        if (standalone) Assert.Equal(box.At(recipe.Game.Executable.Value), GameLauncher.Prepare(recipe, new GameFolder(box.GamePath), box.Installer().Installed!, null).FileName);
+        else
+        {
+            // Todo mod do catálogo é plugin do BepInEx: sem estes dois arquivos o jogo abre sem mod.
+            Assert.True(File.Exists(box.At("winhttp.dll")));
+            Assert.True(File.Exists(box.At("BepInEx/core/BepInEx.Preloader.dll")));
+            Assert.NotEmpty(Directory.GetFiles(box.At("BepInEx/plugins"), "*.dll", SearchOption.AllDirectories));
+        }
 
+        Assert.Empty(box.Installer().FindChanges());
         box.Installer().Uninstall(RestoreMode.KeepChanged);
         Assert.Equal(before, box.Snapshot());
     }
 
-    private static string FindRecipe(string id)
+    private static string FindCatalog()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (Path.Combine(dir.FullName, "catalog", "recipes", id + ".json") is var path && File.Exists(path)) return path;
-        throw new FileNotFoundException(id);
+            if (Path.Combine(dir.FullName, "catalog", "recipes") is var path && Directory.Exists(path)) return path;
+        throw new DirectoryNotFoundException("catalog/recipes");
     }
 }

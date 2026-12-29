@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "racewave46",
+  "game": {
+    "name": "Wave Race 64 (RaceWave46)",
+    "steamAppId": 0,
+    "executable": "WaveRace64Recompiled.exe"
+  },
+  "mode": "standalone",
+  "category": "recomp",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "WaveRace64Recompiled.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Na primeira vez, escolha o seu arquivo de Wave Race 64 (versão dos EUA, Rev 1). O SofaCoop não fornece jogos.",
+    "No menu do jogo, escolha 2 jogadores."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "DomazinUS/RaceWave46/v1.0.0/RaceWave46-Windows-x64-v1.0.0.zip",
+      "author": "DomazinUS",
+      "sha256": "f77f3cc10f2dc3db56992480b6906b48bfa1fd1ef614818d039ae86293135028",
+      "sizeBytes": 35768574,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

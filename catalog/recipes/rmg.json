@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "rmg",
+  "game": {
+    "name": "RMG (Nintendo 64)",
+    "steamAppId": 0,
+    "executable": "RMG.exe"
+  },
+  "mode": "standalone",
+  "category": "emulator",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "modLauncher",
+    "path": "RMG.exe"
+  },
+  "howToPlay": [
+    "Ligue os controles antes de abrir.",
+    "Abra o arquivo de um jogo que você tem. O SofaCoop não fornece jogos."
+  ],
+  "packages": [
+    {
+      "id": "programa",
+      "source": "github",
+      "ref": "Rosalie241/RMG/v0.9.2/RMG-Portable-Windows64-v0.9.2.zip",
+      "author": "Rosalie241",
+      "sha256": "d941e87e7c2167713796939bde5bd9f3954a88eb2cb5e5f11fab6de9ee5cdfe1",
+      "sizeBytes": 92966377,
+      "install": [
+        {
+          "op": "extract",
+          "from": ".",
+          "to": "."
+        }
+      ]
+    }
+  ]
+}

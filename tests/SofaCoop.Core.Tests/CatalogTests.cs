@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using NJsonSchema;
+using SofaCoop.Core.Games;
 using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.Core.Tests;
@@ -30,6 +31,16 @@ public class CatalogTests
         Assert.Empty(schema.Validate(json.ToJsonString()));
         json["packages"]![0]!["install"] = JsonNode.Parse("""[{"op":"runScript","path":"x"}]""");
         Assert.NotEmpty(schema.Validate(json.ToJsonString()));
+    }
+
+    [Fact]
+    public void Lista_de_jogos_e_grande_e_sem_repetidos()
+    {
+        using var reader = File.OpenText(Path.Combine(Catalog, "games.tsv"));
+        var games = GameList.Read(reader);
+        Assert.True(games.Count > 10_000, $"só {games.Count} jogos");
+        Assert.Equal(games.Count, games.Select(g => g.AppId).Distinct().Count());
+        Assert.All(games, g => Assert.True(g.Has(GameTraits.Local | GameTraits.OnlineCoop) && g.Name.Length > 0, g.Name));
     }
 
     private static Task<JsonSchema> LoadSchema() =>

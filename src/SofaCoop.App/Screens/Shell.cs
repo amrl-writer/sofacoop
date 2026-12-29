@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using SofaCoop.App.Services;
 using SofaCoop.Core;
+using SofaCoop.Core.Launch;
 
 namespace SofaCoop.App.Screens;
 
 /// <summary>Guarda a tela atual e o que todas as telas usam.</summary>
 public sealed class Shell : INotifyPropertyChanged
 {
+    private SearchScreen? _search;
+
     public Shell(CoopService service)
     {
         Service = service;
@@ -27,6 +30,12 @@ public sealed class Shell : INotifyPropertyChanged
 
     /// <summary>Preenchido pela janela.</summary>
     public Func<string, Task> CopyText { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Preenchido pela janela.</summary>
+    public Func<Task<string?>> ReadClipboard { get; set; } = () => Task.FromResult<string?>(null);
+
+    /// <summary>Tela em que o launcher está, em pixels. Preenchido pela janela.</summary>
+    public Func<ScreenArea> FindScreen { get; set; } = () => new ScreenArea(0, 0, 1920, 1080);
 
     /// <summary>Preenchido pela janela.</summary>
     public Func<Uri, Task> OpenPage { get; set; } = _ => Task.CompletedTask;
@@ -50,7 +59,20 @@ public sealed class Shell : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
     }
 
-    public void Home() => Go(new LibraryScreen(this, recovered: false));
+    /// <summary>Volta para onde a pessoa estava escolhendo: a busca, se veio dela, ou a biblioteca.</summary>
+    public void Home()
+    {
+        _search?.Refresh();
+        Go(_search is null ? new LibraryScreen(this, recovered: false) : _search);
+    }
+
+    public void OpenSearch() => Go(_search = new SearchScreen(this));
+
+    public void LeaveSearch()
+    {
+        _search = null;
+        Home();
+    }
 
     public void ShowError(Exception error, Screen from, Action retry)
     {

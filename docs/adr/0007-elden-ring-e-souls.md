@@ -1,6 +1,16 @@
 # ADR 0007: Elden Ring e Dark Souls
 
-**Status:** proposto em 2026-12-28. Aguarda decisão do dono (seção 13 da especificação).
+**Status:** decidido pelo dono em 2026-12-28, contra a recomendação original.
+
+## Decisão
+
+O dono aceita emulador de Steam, **desde que ninguém precise configurar nada à mão**. Os limites que continuam:
+
+- Só para jogo que a pessoa tem.
+- O launcher não remove DRM e não usa crack. Isso exclui o Steamless e a `winmm.dll` "Online-Fix.Me", e portanto os handlers do Nucleus para DS3 e DSR como estão.
+- Mod de tela dividida dentro de uma cópia só continua tendo preferência.
+
+**Candidato:** Dark Souls III, pelo caminho do [ds3-seamless-splitscreen](https://github.com/DaughterOfMars/ds3-seamless-splitscreen), que não toca no DRM. Ele só roda em Linux: falta provar no Windows, com o jogo instalado. Nada disso foi construído ainda. A regra que protege `steam_api*.dll` no planejador só muda junto com esse protótipo, em ADR próprio.
 
 ## O que a pesquisa achou
 
@@ -41,7 +51,7 @@ Só soubemos do conteúdo depois de baixar. Os arquivos foram lidos sem extrair 
 | Orquestrador próprio | Trava, saves e controle têm solução conhecida. A conexão entre cópias, em todo caminho que achamos, passa por emulador de Steam |
 | **Só mods nativos** | Respeita todas as regras. Elden Ring espera o Two Fingers, e Dark Souls fica de fora |
 
-## Recomendação
+## Recomendação original (não seguida)
 
 Só mods nativos. Elden Ring, DS3 e DSR aparecem como "Ainda não disponível", com o motivo na tela. O Elden Ring volta à pauta quando o Two Fingers tiver download público.
 

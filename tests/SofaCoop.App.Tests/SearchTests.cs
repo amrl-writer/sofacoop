@@ -1,0 +1,165 @@
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using SofaCoop.App.Localization;
+using SofaCoop.App.Screens;
+using SofaCoop.Core;
+
+namespace SofaCoop.App.Tests;
+
+public class SearchTests
+{
+    [AvaloniaFact]
+    public void Procura_escolhe_e_volta_so_com_controle()
+    {
+        using var couch = new Couch();
+        couch.Choose(Texts.SearchTitle);
+        var search = couch.Expect<SearchScreen>();
+        Assert.Equal(["Jogo de Teste", "Lutas Grátis", "Stardew Valley"], search.Results.Take(3).Select(r => r.Name));
+        couch.CheckReadable();
+        couch.Capture("15-busca");
+        foreach (var letter in "PORTAL") couch.Choose(letter.ToString());
+        Assert.Equal("Portal 2", Assert.Single(search.Results).Name);
+        couch.CheckReadable();
+        couch.Capture("16-busca-portal");
+
+        // Da última coluna do teclado, direita leva ao resultado ao lado.
+        var path = couch.Focused.DataContext + "";
+        couch.Press(PadButtons.Right);
+        path += " > " + couch.Focused.DataContext;
+        Assert.True(couch.Focused.DataContext is SearchResult, path);
+        couch.Press(PadButtons.A);
+        var info = couch.Expect<GameInfoScreen>();
+        Assert.Equal(Texts.InfoSameScreen, info.Good);
+        couch.CheckReadable();
+        couch.Capture("17-jogo-do-catalogo");
+        Uri? page = null;
+        couch.Shell.OpenPage = uri =>
+        {
+            page = uri;
+            return Task.CompletedTask;
+        };
+        couch.Choose(Texts.SeeInStore);
+        Assert.Equal("steam://store/620", page?.AbsoluteUri);
+
+        // Voltar leva à mesma busca, com o foco no jogo que estava aberto; mais uma vez, à biblioteca.
+        couch.Press(PadButtons.B);
+        Assert.Same(search, couch.Expect<SearchScreen>());
+        Assert.Equal("Portal 2", Assert.IsType<SearchResult>(couch.Focused.DataContext).Name);
+        couch.Press(PadButtons.B);
+        couch.Expect<LibraryScreen>();
+    }
+
+    [AvaloniaFact]
+    public void Teclado_do_computador_escreve_apaga_e_abre()
+    {
+        using var couch = new Couch();
+        couch.Choose(Texts.SearchTitle);
+        var search = couch.Expect<SearchScreen>();
+        void Key(PhysicalKey key) => couch.Window.KeyPressQwerty(key, RawInputModifiers.None);
+        couch.Window.KeyTextInput("stardew");
+        Key(PhysicalKey.Space);
+        couch.Window.KeyTextInput("valei");
+        Assert.Equal("stardew valei", search.Query);
+        Assert.Equal(Texts.SearchNothing, search.Count);
+        Key(PhysicalKey.Backspace);
+        Key(PhysicalKey.Backspace);
+        Assert.Equal("Stardew Valley", Assert.Single(search.Results).Name);
+        Key(PhysicalKey.Enter);
+        Assert.Equal("Stardew Valley", couch.Expect<GameInfoScreen>().Title);
+        // Jogo que a Steam daqui conhece e não está instalado.
+        Assert.Equal([Texts.InstallFromSteam, Texts.SeeInStore, Texts.GoBack], ((GameInfoScreen)couch.Shell.Current).Actions.Select(a => a.Text));
+        Key(PhysicalKey.Escape);
+        couch.Expect<SearchScreen>();
+        for (var i = 0; i < 11; i++) Key(PhysicalKey.Backspace);
+        Assert.Equal("", search.Query);
+        // Sem nada para apagar, a mesma tecla volta.
+        Key(PhysicalKey.Backspace);
+        couch.Expect<LibraryScreen>();
+    }
+
+    [AvaloniaFact]
+    public void Filtros_separam_os_jogos()
+    {
+        using var couch = new Couch();
+        couch.Choose(Texts.SearchTitle);
+        var search = couch.Expect<SearchScreen>();
+        string[] Filter(string text)
+        {
+            couch.Choose(text);
+            Assert.Equal(text, Assert.Single(search.Filters, f => f.Selected).Text);
+            return [.. search.Results.Select(r => r.Name)];
+        }
+
+        Assert.Equal(["Jogo de Teste", "Lutas Grátis"], Filter(Texts.FilterReady));
+        Assert.Equal(["Jogo de Teste", "Stardew Valley"], Filter(Texts.FilterOwned));
+        Assert.DoesNotContain("Valheim", Filter(Texts.FilterSameScreen));
+        Assert.Equal(["Lutas Grátis", "Brawlhalla"], Filter(Texts.FilterFree));
+        Assert.Empty(Filter(Texts.FilterRecomps));
+        Assert.Empty(Filter(Texts.FilterEmulators));
+        couch.CheckReadable();
+    }
+
+    [AvaloniaFact]
+    public void Programa_avulso_instala_abre_e_sai()
+    {
+        using var couch = new Couch();
+        couch.Choose(Texts.SearchTitle);
+        couch.Choose(Texts.FilterFree);
+        couch.Expect<SearchScreen>().Results[0].Open.Execute(null);
+        couch.Expect<GameScreen>();
+        couch.Choose(Texts.InstallProgram);
+        couch.Expect<PlanScreen>();
+        couch.CheckReadable();
+        couch.Choose(Texts.PlanStart);
+        Assert.Equal(Texts.InstalledNow, couch.Expect<GameScreen>().Notice);
+        couch.CheckReadable();
+        couch.Capture("18-programa-instalado");
+        var folder = Path.Combine(couch.Service.DataFolder, "apps", "lutas");
+        couch.Choose(Texts.OpenProgram);
+        couch.Choose(Texts.OpenGame);
+        couch.Expect<GameScreen>();
+        Assert.Equal(Path.Combine(folder, "Lutas.exe"), Assert.Single(couch.Started).FileName);
+
+        // O save criado pelo programa não some.
+        File.WriteAllText(Path.Combine(folder, "save.dat"), "progresso");
+        couch.Choose(Texts.RemoveProgram);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen { Notice: not null } g && g.Notice == Texts.ProgramRemoved);
+        Assert.Equal(["save.dat"], Directory.GetFiles(folder).Select(Path.GetFileName));
+    }
+
+    [AvaloniaFact]
+    public void Jogo_de_varias_copias_pede_o_codigo_uma_vez_e_abre_tudo()
+    {
+        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--p={player}", "--d={device}", "--id={photonAppId}"] }""");
+        couch.Press(PadButtons.A);
+        couch.Choose(Texts.InstallCoop);
+        couch.Choose(Texts.PlanStart);
+        couch.Expect<GameScreen>();
+        couch.Choose(Texts.PlayCoop);
+        var photon = couch.Expect<PhotonScreen>();
+        couch.CheckReadable();
+        couch.Capture("19-photon");
+        couch.Clipboard = "outra coisa";
+        couch.Choose(Texts.PhotonPaste);
+        Assert.Equal(Texts.PhotonInvalid, photon.Problem);
+        couch.CheckReadable();
+        couch.Clipboard = "1b4e28ba-2fa1-11d2-883f-0016d3cca427";
+        couch.Choose(Texts.PhotonPaste);
+
+        couch.Connect(3);
+        couch.Press(PadButtons.X);
+        Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2   Jogador 3: Controle 3", couch.Expect<PadsScreen>().Assignment);
+        couch.CheckReadable();
+        couch.Capture("20-quem-joga-com-o-que");
+        couch.Choose(Texts.OpenGame);
+        couch.Expect<GameScreen>();
+        Assert.Equal(3, couch.Started.Count);
+        Assert.Equal(["--p=3", "--d=gamepad2", "--id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList);
+        Assert.DoesNotContain("1b4e28ba", couch.Service.BuildDiagnostics(3), StringComparison.Ordinal);
+
+        // Da segunda vez vai direto.
+        couch.Choose(Texts.PlayCoop);
+        couch.Expect<PadsScreen>();
+    }
+}
