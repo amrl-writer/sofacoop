@@ -202,10 +202,12 @@ public class SearchTests
 
         // Quando as cópias fecham, o launcher volta sem ninguém pegar o mouse.
         var restored = false;
+        var opening = couch.Shell.Current;
         couch.Shell.Restore = () => restored = true;
         Assert.False(restored);
         couch.CopiesClosed.SetResult();
         couch.WaitUntil(() => restored);
+        Assert.NotSame(opening, couch.Expect<GameScreen>());
 
         // Da segunda vez vai direto.
         couch.Choose(Texts.PlayCoop);

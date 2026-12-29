@@ -19,7 +19,7 @@ O backup não alcançava saves que a Steam guarda em `userdata`, caso comum no V
 
 ## Consequências
 - O mesmo controle ligado por cabo e Bluetooth ao mesmo tempo pode contar como dois. Use só um.
-- Um controle virtual que não seja espelho, como o de um convidado pelo Sunshine, esconde os de PlayStation ligados aqui.
+- Um controle virtual que não seja espelho, como o de um convidado pelo Sunshine, esconde os de PlayStation ligados aqui se for de Xbox, e fica escondido por eles se for de PlayStation.
 - Controle de outra marca que não seja XInput continua invisível para o launcher. O jogo pode vê-lo.
 - Com um controle de Xbox e um de PlayStation juntos, a ordem no R.E.P.O. depende da Unity e pode sair trocada. A tela ensina o F10 do mod.
 - A leitura segue os formatos conhecidos dos controles e tem teste, mas ainda não foi conferida com um controle na mão.
