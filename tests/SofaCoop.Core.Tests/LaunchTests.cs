@@ -63,12 +63,20 @@ public class LaunchTests
     [Fact]
     public void Controles_vao_na_ordem_e_teclado_completa()
     {
-        var players = new PlayerRange(2, 4);
-        Assert.Equal(["gamepad0", "gamepad2"], InstanceArguments.AssignDevices([0, 2], players));
-        Assert.Equal(["gamepad1", "kbm"], InstanceArguments.AssignDevices([1], players));
-        Assert.Equal(["kbm", "gamepad0"], InstanceArguments.AssignDevices([], players));
-        Assert.Equal(["gamepad1", "kbm", "gamepad0"], InstanceArguments.AssignDevices([1], new PlayerRange(3, 4)));
-        Assert.Equal(2, InstanceArguments.AssignDevices([0, 1, 2], new PlayerRange(2, 2)).Count);
+        static PadState Xbox(int slot) => new(slot, PadButtons.None, 0, 0);
+        static PadState PlayStation(int slot) => new(slot, PadButtons.None, 0, 0, PlayStation: true);
+        static (string, int?)[] Assign(int players, params PadState[] pads) => [.. InstanceArguments.AssignDevices(pads, players).Select(d => (d.Device, d.Slot))];
+
+        Assert.Equal([("gamepad0", 0), ("gamepad2", 2)], Assign(2, Xbox(0), Xbox(2)));
+        Assert.Equal([("gamepad1", 1), ("kbm", null)], Assign(2, Xbox(1)));
+        Assert.Equal([("kbm", null), ("gamepad0", 0)], Assign(2));
+        Assert.Equal([("gamepad1", 1), ("kbm", null), ("gamepad0", 0)], Assign(3, Xbox(1)));
+        Assert.Equal([("gamepad0", 0), ("gamepad1", 1)], Assign(2, Xbox(0), Xbox(1), Xbox(2)));
+
+        // O jogo conta os de PlayStation a partir de zero, mesmo que o primeiro tenha desligado.
+        Assert.Equal([("gamepad0", 1), ("gamepad1", 3)], Assign(2, PlayStation(1), PlayStation(3)));
+        // Tipos misturados: só os de Xbox têm número garantido.
+        Assert.Equal([("gamepad0", 0), ("kbm", null)], Assign(2, Xbox(0), PlayStation(1)));
     }
 
     [Theory]

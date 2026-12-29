@@ -27,6 +27,28 @@ public class InstallEnvironmentTests
     }
 
     [Fact]
+    public void Programa_aberto_conta_mesmo_com_a_biblioteca_atras_de_uma_junction()
+    {
+        using var box = new Sandbox();
+        var name = "sofacoop-" + Guid.NewGuid().ToString("N")[..8] + ".exe";
+        File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), box.At(name));
+        var link = Path.Combine(box.StatePath, "biblioteca");
+        InstallerTests.Junction(link, box.GamePath);
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(link, name), "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            Assert.True(new InstallEnvironment().IsRunning(Path.Combine(link, name)));
+            Assert.True(new InstallEnvironment().IsRunning(box.At(name)));
+        }
+        finally
+        {
+            process.Kill();
+            process.WaitForExit();
+            Directory.Delete(link);
+        }
+    }
+
+    [Fact]
     public void Programa_do_sistema_sem_acesso_conta_como_aberto() =>
         Assert.True(new InstallEnvironment().IsRunning(Path.Combine(System.Environment.SystemDirectory, "csrss.exe")));
 

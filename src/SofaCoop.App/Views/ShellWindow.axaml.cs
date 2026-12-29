@@ -38,6 +38,7 @@ public sealed partial class ShellWindow : Window
         shell.ReadClipboard = async () => Clipboard is null ? null : await Clipboard.TryGetTextAsync();
         shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.Bounds is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
         shell.OpenPage = page => Launcher.LaunchUriAsync(page);
+        shell.Minimize = () => WindowState = WindowState.Minimized;
         shell.QuitRequested += Close;
         shell.FullScreenChanged += ApplyFullScreen;
         shell.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Loaded);
@@ -54,6 +55,13 @@ public sealed partial class ShellWindow : Window
             _timer.Stop();
             (_pads as IDisposable)?.Dispose();
         };
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Voltar da barra de tarefas pode trazer a janela em tamanho normal.
+        if (change.Property == WindowStateProperty && change.GetOldValue<WindowState>() == WindowState.Minimized && _shell is not null && WindowState == WindowState.Normal) ApplyFullScreen();
     }
 
     /// <summary>Para o teste ser dono do relógio. Sem isto, os dois contam o tempo ao mesmo tempo.</summary>

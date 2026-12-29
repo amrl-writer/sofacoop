@@ -62,6 +62,8 @@ public static class Texts
     public static string PadsTitle => Get();
     public static string PadsHint => Get();
     public static string PadsNeed => Get();
+    public static string PadsMixed => Get();
+    public static string PlayersCount => Get();
     public static string PadSlot => Get();
     public static string PadConnected => Get();
     public static string PadMissing => Get();

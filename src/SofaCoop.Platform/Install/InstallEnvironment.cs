@@ -51,7 +51,31 @@ public partial class InstallEnvironment
 
         var path = new char[MaxPathLength];
         var length = path.Length;
-        return !QueryFullProcessImageName(handle, 0, path, ref length) || executablePath.Equals(new string(path, 0, length), StringComparison.OrdinalIgnoreCase);
+        return !QueryFullProcessImageName(handle, 0, path, ref length) || IsSameFile(new string(path, 0, length), executablePath);
+    }
+
+    /// <summary>A biblioteca da Steam pode estar atrás de uma junction, e o Windows responde com a pasta de verdade.</summary>
+    private static bool IsSameFile(string running, string expected)
+    {
+        if (running.Equals(expected, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!File.Exists(expected)) return false;
+        // Sem conseguir conferir, o mesmo nome basta para não arriscar.
+        return FinalPath(running) is not { } a || FinalPath(expected) is not { } b || a.Equals(b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? FinalPath(string file)
+    {
+        try
+        {
+            using var handle = File.OpenHandle(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var path = new char[MaxPathLength];
+            var length = GetFinalPathNameByHandle(handle, path, path.Length, 0);
+            return length > 0 && length < path.Length ? new string(path, 0, length) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private const int QueryLimitedInformation = 0x1000;
@@ -67,6 +91,10 @@ public partial class InstallEnvironment
     [LibraryImport("kernel32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int GetFinalPathNameByHandle(SafeFileHandle handle, [Out] char[] path, int length, int flags);
 
     [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

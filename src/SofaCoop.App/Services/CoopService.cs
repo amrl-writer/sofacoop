@@ -185,16 +185,12 @@ public sealed class CoopService
         _options.Start(info);
     }
 
-    /// <summary>Quem fica com qual controle, na ordem das cópias. Só para jogo que abre uma cópia por pessoa.</summary>
-    public static IReadOnlyList<string> DevicesFor(Recipe recipe, IReadOnlyList<PadState> pads) =>
-        InstanceArguments.AssignDevices(pads.Select(p => p.Slot).ToList(), recipe.Players);
-
-    public Task PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, ScreenArea screen)
+    public Task PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
     {
         var folder = new GameFolder(status.Game!.Folder);
         if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
         EnsureSteamIsOpen();
-        var devices = DevicesFor(status.Recipe, pads);
+        var devices = InstanceArguments.AssignDevices(pads, players).Select(d => d.Device).ToList();
         var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
         return _options.StartCopies(copies);
@@ -233,7 +229,11 @@ public sealed class CoopService
                 if (status.Installed is not { } record) continue;
                 text.AppendLine(CultureInfo.InvariantCulture, $"instalado em {record.InstalledAt:u}, build {record.GameBuild ?? "?"}, {record.Files.Count} arquivos");
                 foreach (var file in InstallerFor(game).FindChanges()) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
-                AppendTail(text, Path.Combine(game.Folder, "BepInEx", "LogOutput.log"));
+                var logs = Path.Combine(game.Folder, "BepInEx");
+                AppendTail(text, Path.Combine(logs, "LogOutput.log"));
+                // Com várias cópias, cada jogador tem o próprio registro.
+                if (Directory.Exists(logs))
+                    foreach (var log in Directory.EnumerateFiles(logs, "SplitScreen_P?.log").Order(StringComparer.Ordinal)) AppendTail(text, log);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InstallException)
             {

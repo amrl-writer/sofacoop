@@ -12,6 +12,9 @@ public static class InstanceLauncher
     private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan BetweenCopies = TimeSpan.FromSeconds(1.5);
 
+    /// <summary>Vigia extra depois da última: a Steam pode fechar uma cópia segundos depois de a janela aparecer.</summary>
+    private static readonly TimeSpan AfterLast = TimeSpan.FromSeconds(8);
+
     public static IReadOnlyList<ProcessStartInfo> Prepare(Recipe recipe, GameFolder game, InstallRecord record, IReadOnlyList<string> devices, ScreenArea screen, string? photonAppId)
     {
         var executable = game.Resolve(recipe.Game.Executable);
@@ -26,13 +29,13 @@ public static class InstanceLauncher
         }).ToList();
     }
 
-    public static Task StartAsync(IReadOnlyList<ProcessStartInfo> copies) => StartAsync(copies, WindowTimeout, BetweenCopies);
+    public static Task StartAsync(IReadOnlyList<ProcessStartInfo> copies) => StartAsync(copies, WindowTimeout, BetweenCopies, AfterLast);
 
     /// <summary>
     /// Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.
     /// Ou ficam todas abertas, ou nenhuma: se uma fecha, as que esta chamada abriu são encerradas.
     /// </summary>
-    internal static async Task StartAsync(IReadOnlyList<ProcessStartInfo> copies, TimeSpan windowTimeout, TimeSpan between)
+    internal static async Task StartAsync(IReadOnlyList<ProcessStartInfo> copies, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
     {
         var opened = new List<Process>();
         try
@@ -50,7 +53,8 @@ public static class InstanceLauncher
                 }
 
                 var pause = Stopwatch.StartNew();
-                while (pause.Elapsed < between && !opened.Any(p => p.HasExited)) await Task.Delay(50).ConfigureAwait(false);
+                var wait = opened.Count == copies.Count ? afterLast : between;
+                while (pause.Elapsed < wait && !opened.Any(p => p.HasExited)) await Task.Delay(50).ConfigureAwait(false);
                 if (opened.Any(p => p.HasExited)) throw new LaunchException(LaunchFailure.CopyClosed);
             }
         }

@@ -2,7 +2,7 @@
 
 Para quem tem o jogo instalado. Deu errado em algum passo? Em **Configurações**, escolha **Copiar diagnóstico** e cole o texto na conversa, com o número do passo. O texto não leva nome de usuário nem chaves.
 
-Os controles podem ser de Xbox, DualSense ou DualShock 4. Em **Configurações**, a tela de controles mostra quais o SofaCoop vê.
+Os controles podem ser de Xbox, DualSense ou DualShock 4. Em **Configurações**, a tela de controles mostra quais o SofaCoop vê. Ligue cada controle por cabo **ou** Bluetooth, não pelos dois.
 
 ## PEAK
 
@@ -28,17 +28,20 @@ Se o jogo fechar sozinho no passo 6, o pacote BepInEx recomenda pôr `-dx12` nas
 
 Precisa de: R.E.P.O. instalado pela Steam, Steam aberta, 2 controles e outra pessoa.
 
+**Na primeira vez, use dois controles de Xbox, ou um de Xbox e o teclado.** É o caminho que o mod trata melhor. Dois de PlayStation ficam para um segundo teste: só uma janela fica em primeiro plano, e o controle da outra pode parar. Não misture Xbox com PlayStation.
+
 | # | Faça | Tem que acontecer |
 |---|---|---|
 | 1 | Abra o R.E.P.O. pela Steam uma vez, vá até o menu e feche | O jogo abre sem mod |
 | 2 | No SofaCoop, escolha **R.E.P.O.**, **Instalar coop** e **Baixar e instalar** | "Pronto. Está instalado." |
 | 3 | **Jogar em coop** | Só na primeira vez, pede o código da Photon |
 | 4 | **Abrir a página da Photon**, crie a conta, um aplicativo **Photon PUN**, e copie o App ID | |
-| 5 | **Já copiei o código** | Vai para os controles e mostra quem usa qual |
-| 6 | **Abrir o jogo** e não mexa | Duas janelas, lado a lado, uma depois da outra |
-| 7 | O jogador 1 cria um **jogo novo** em partida privada. Não use sua campanha: perder pode apagar o save | O jogador 2 entra sozinho na mesma sala |
-| 8 | Joguem 10 minutos | Cada controle mexe só no seu personagem |
-| 9 | Feche as duas e escolha **Voltar ao original** | O jogo volta a abrir sem mod |
+| 5 | **Já copiei o código** | Vai para os controles e mostra quem usa qual. Em **Jogadores**, escolha quantos vão jogar |
+| 6 | **Abrir o jogo** e não mexa | Duas janelas, lado a lado, uma depois da outra. O SofaCoop vai para a barra de tarefas |
+| 7 | O jogador 1 cria um **jogo novo** em partida privada. Não use sua campanha: perder pode apagar o save | O jogador 2, parado no menu principal, entra sozinho na mesma sala. Se não entrar, escolha entrar num jogo pelo menu dele |
+| 8 | Joguem 10 minutos | Cada controle mexe só no seu personagem. Trocados? Clique em cada tela e aperte **F10** até acertar |
+| 9 | Compre uma melhoria só com o jogador 1 | Só ele fica com ela. As duas cópias usam a mesma conta Steam, então anote se o outro também ganhou |
+| 10 | Feche as duas e escolha **Voltar ao original** | O jogo volta a abrir sem mod |
 
 ## Valheim
 

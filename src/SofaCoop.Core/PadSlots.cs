@@ -2,7 +2,7 @@ namespace SofaCoop.Core;
 
 /// <summary>
 /// Junta controles de Xbox, que já têm número do Windows, com os de PlayStation, que não têm.
-/// Cada controle de PlayStation fica com o primeiro número livre e não troca enquanto estiver ligado.
+/// Cada controle de PlayStation fica com o primeiro número livre. Só troca se o Windows der esse número a um de Xbox.
 /// </summary>
 public sealed class PadSlots
 {

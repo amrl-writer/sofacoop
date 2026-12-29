@@ -14,12 +14,13 @@ namespace SofaCoop.Platform.Input;
 public sealed partial class PlayStationReader : IDisposable
 {
     private const long ScanMilliseconds = 1000;
-    private const int ReportBufferSize = 1024;
+    private const int ParentsToCheck = 3;
     private readonly ConcurrentDictionary<string, PadState> _pads = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, Task> _listening = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _stop = new();
     private Task _scan = Task.CompletedTask;
     private long _scanAt;
+    private volatile bool _mirrored;
 
     public IReadOnlyList<(string Device, PadState State)> Read()
     {
@@ -30,7 +31,8 @@ public sealed partial class PlayStationReader : IDisposable
             _scan = Task.Run(Scan);
         }
 
-        return [.. _pads.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => (p.Key, p.Value))];
+        // DS4Windows e parecidos mostram cada controle de novo como se fosse de Xbox. Contar os dois criaria um jogador a mais.
+        return _mirrored ? [] : [.. _pads.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => (p.Key, p.Value))];
     }
 
     public void Dispose()
@@ -59,9 +61,47 @@ public sealed partial class PlayStationReader : IDisposable
             : []; // A lista cresceu no meio. A próxima volta pega.
     }
 
+    /// <summary>Transforma o endereço do aparelho no nome que o Windows usa na árvore de aparelhos.</summary>
+    internal static string? ToInstanceId(string path)
+    {
+        var end = path.LastIndexOf("#{", StringComparison.Ordinal);
+        return path.StartsWith(@"\\?\", StringComparison.Ordinal) && end > 4 ? path[4..end].Replace('#', '\\') : null;
+    }
+
+    /// <summary>Controle de Xbox criado por programa: pende direto da raiz do Windows, não de uma porta USB ou do Bluetooth.</summary>
+    private static bool IsVirtualXbox(string path)
+    {
+        if (!path.Contains("&IG_", StringComparison.OrdinalIgnoreCase) || ToInstanceId(path) is not { } id || CM_Locate_DevNode(out var node, id, 0) != 0) return false;
+        var name = new char[256];
+        for (var i = 0; i < ParentsToCheck; i++)
+        {
+            if (CM_Get_Parent(out node, node, 0) != 0 || CM_Get_Device_ID(node, name, name.Length, 0) != 0) return false;
+            if (new string(name).StartsWith(@"ROOT\", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Tamanho exato de um relatório. Um espaço maior pode receber vários de uma vez, e só o primeiro seria lido.</summary>
+    private static int ReportLength(SafeFileHandle handle)
+    {
+        if (!HidD_GetPreparsedData(handle, out var data)) return 0;
+        try
+        {
+            var caps = new ushort[32];
+            return HidP_GetCaps(data, caps) == HidSuccess ? caps[2] : 0;
+        }
+        finally
+        {
+            HidD_FreePreparsedData(data);
+        }
+    }
+
     private void Scan()
     {
-        foreach (var path in ListDevices())
+        var devices = ListDevices();
+        _mirrored = devices.Any(IsVirtualXbox);
+        foreach (var path in devices)
             if (TryParsePath(path, out var productId, out var bluetooth) && (!_listening.TryGetValue(path, out var task) || task.IsCompleted))
                 _listening[path] = ListenAsync(path, productId, bluetooth, _stop.Token);
     }
@@ -71,12 +111,12 @@ public sealed partial class PlayStationReader : IDisposable
         try
         {
             using var handle = CreateFile(path, GenericRead, ShareReadWrite, 0, OpenExisting, Overlapped, 0);
-            if (handle.IsInvalid) return;
+            if (handle.IsInvalid || ReportLength(handle) is not (> 0 and var length)) return;
             await using var stream = new FileStream(handle, FileAccess.Read, 0, isAsync: true);
-            var report = new byte[ReportBufferSize];
+            var report = new byte[length];
             while (await stream.ReadAsync(report, stop).ConfigureAwait(false) is > 0 and var read)
                 if (PlayStationReport.TryRead(productId, bluetooth, report.AsSpan(0, read), out var buttons, out var x, out var y))
-                    _pads[path] = new PadState(0, buttons, x, y);
+                    _pads[path] = new PadState(0, buttons, x, y, PlayStation: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or ObjectDisposedException)
         {
@@ -88,6 +128,7 @@ public sealed partial class PlayStationReader : IDisposable
         }
     }
 
+    private const int HidSuccess = 0x00110000;
     private const uint GenericRead = 0x80000000;
     private const uint ShareReadWrite = 3;
     private const uint OpenExisting = 3;
@@ -99,6 +140,32 @@ public sealed partial class PlayStationReader : IDisposable
     [LibraryImport("hid.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial void HidD_GetHidGuid(out Guid guid);
+
+    [LibraryImport("hid.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool HidD_GetPreparsedData(SafeFileHandle device, out nint data);
+
+    [LibraryImport("hid.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static partial bool HidD_FreePreparsedData(nint data);
+
+    [LibraryImport("hid.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int HidP_GetCaps(nint data, [Out] ushort[] caps);
+
+    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Locate_DevNodeW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int CM_Locate_DevNode(out uint node, string id, int flags);
+
+    [LibraryImport("cfgmgr32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int CM_Get_Parent(out uint parent, uint node, int flags);
+
+    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_IDW", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int CM_Get_Device_ID(uint node, [Out] char[] name, int length, int flags);
 
     [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_List_SizeW", StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

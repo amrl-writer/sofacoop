@@ -55,6 +55,8 @@
   <data name="PadsTitle" xml:space="preserve"><value>Controles conectados</value></data>
   <data name="PadsHint" xml:space="preserve"><value>Aperte qualquer botão para ver qual é o seu.</value></data>
   <data name="PadsNeed" xml:space="preserve"><value>Faltam controles: este modo precisa de pelo menos {0}.</value></data>
+  <data name="PadsMixed" xml:space="preserve"><value>Neste jogo, controle de PlayStation não funciona junto com o de Xbox. Para os dois jogarem com controle, use dois do mesmo tipo.</value></data>
+  <data name="PlayersCount" xml:space="preserve"><value>Jogadores: {0}</value></data>
   <data name="PadSlot" xml:space="preserve"><value>Controle {0}</value></data>
   <data name="PadConnected" xml:space="preserve"><value>Conectado</value></data>
   <data name="PadMissing" xml:space="preserve"><value>Vazio</value></data>
@@ -93,6 +95,8 @@
   <data name="Error_UnsafeLink_Next" xml:space="preserve"><value>Verifique os arquivos do jogo pela Steam ou aponte a pasta verdadeira.</value></data>
   <data name="Error_PackageCorrupt_What" xml:space="preserve"><value>O arquivo do mod está com defeito. Nada foi alterado no jogo.</value></data>
   <data name="Error_PackageCorrupt_Next" xml:space="preserve"><value>Copie o diagnóstico e avise: a receita precisa ser revista.</value></data>
+  <data name="Error_CloudSaveBusy_What" xml:space="preserve"><value>Não deu para guardar uma cópia do seu save da nuvem da Steam. O jogo não foi alterado.</value></data>
+  <data name="Error_CloudSaveBusy_Next" xml:space="preserve"><value>Feche a Steam por completo e tente de novo.</value></data>
   <data name="Error_DiskError_What" xml:space="preserve"><value>O disco deu erro ou um arquivo estava em uso. O que foi feito foi desfeito.</value></data>
   <data name="Error_DiskError_Next" xml:space="preserve"><value>Feche o jogo e programas que usem a pasta dele e tente de novo.</value></data>
   <data name="Error_RollbackPending_What" xml:space="preserve"><value>A instalação falhou e não deu para desfazer tudo agora.</value></data>

@@ -1,6 +1,7 @@
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
 using SofaCoop.Core;
+using SofaCoop.Core.Launch;
 using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.App.Screens;
@@ -11,10 +12,20 @@ public sealed record PadSlot(string Name, string State, bool Connected, bool Pre
 public sealed class PadsScreen : Screen
 {
     private readonly GameStatus? _status;
+    private readonly bool _copies;
+    private int _players;
 
     public PadsScreen(Shell shell, GameStatus? status) : base(shell)
     {
         _status = status;
+        _copies = status is { Recipe.Launch.Kind: LaunchKind.MultiInstance };
+        _players = status?.Recipe.Players.Min ?? 0;
+        MorePlayers = new ActionCommand(shell, () =>
+        {
+            _players = _players < _status!.Recipe.Players.Max ? _players + 1 : _status.Recipe.Players.Min;
+            Changed(nameof(PlayersLabel));
+            Describe(Shell.Pads);
+        });
         Actions = status is null
             ? [new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), true)]
             : [new ScreenAction(Texts.OpenGame, new ActionCommand(shell, OpenAsync), true), new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), false)];
@@ -30,6 +41,11 @@ public sealed class PadsScreen : Screen
     /// <summary>Quem joga com o quê. Só quando o launcher abre uma cópia por pessoa.</summary>
     public string? Assignment { get; private set; }
 
+    /// <summary>Quantas cópias abrir. A pessoa escolhe: um controle ligado à toa não deve virar mais uma tela.</summary>
+    public string? PlayersLabel => _copies ? Texts.Format(Texts.PlayersCount, _players) : null;
+
+    public ActionCommand MorePlayers { get; }
+
     public IReadOnlyList<ScreenAction> Actions { get; }
 
     public override void Back() => Shell.Go(_status is null ? new SettingsScreen(Shell) : new GameScreen(Shell, _status.Recipe));
@@ -43,27 +59,38 @@ public sealed class PadsScreen : Screen
         }).ToList();
         if (slots.SequenceEqual(Slots)) return;
         Slots = slots;
-        // Só avisa: há controle que o XInput não vê e o jogo vê.
-        var copies = _status is { Recipe.Launch.Kind: LaunchKind.MultiInstance };
-        // Uma cópia por pessoa: quem não tem controle usa teclado e mouse.
-        Missing = _status is not null && pads.Count + (copies ? 1 : 0) < _status.Recipe.Players.Min ? Texts.Format(Texts.PadsNeed, _status.Recipe.Players.Min) : null;
-        Assignment = copies
-            ? string.Join("   ", CoopService.DevicesFor(_status!.Recipe, pads).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d == "kbm" ? Texts.KeyboardMouse : Texts.Format(Texts.PadSlot, d[^1] - '0' + 1))))
+        Changed(nameof(Slots));
+        Describe(pads);
+    }
+
+    private void Describe(IReadOnlyList<PadState> pads)
+    {
+        if (_status is null) return;
+        var xbox = pads.Count(p => !p.PlayStation);
+        var usable = _copies && xbox > 0 ? xbox : pads.Count;
+        var need = _copies ? _players : _status.Recipe.Players.Min;
+        // Só avisa: há controle que o launcher não vê e o jogo vê. Com uma cópia por pessoa, uma delas pode usar teclado e mouse.
+        Missing = usable < pads.Count && usable < need ? Texts.PadsMixed
+            : usable + (_copies ? 1 : 0) < need ? Texts.Format(Texts.PadsNeed, need)
+            : null;
+        Assignment = _copies
+            ? string.Join("   ", InstanceArguments.AssignDevices(pads, _players).Select((d, i) => Texts.Format(Texts.PlayerUses, i + 1, d.Slot is { } slot ? Texts.Format(Texts.PadSlot, slot + 1) : Texts.KeyboardMouse)))
             : null;
         Changed(nameof(Assignment));
-        Changed(nameof(Slots));
         Changed(nameof(Missing));
     }
 
     private async Task OpenAsync()
     {
-        if (_status!.Recipe.Launch.Kind == LaunchKind.MultiInstance)
+        if (_copies)
         {
             var (pads, screen) = (Shell.Pads, Shell.FindScreen());
             Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, Texts.ProgressOpeningHint));
-            await Shell.Service.PlayCopiesAsync(_status, pads, screen);
+            await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
+            // Em tela cheia, o launcher poderia ficar por cima de uma das cópias.
+            Shell.Minimize();
         }
-        else Shell.Service.Play(_status);
-        Shell.Go(new GameScreen(Shell, _status.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name)));
+        else Shell.Service.Play(_status!);
+        Shell.Go(new GameScreen(Shell, _status!.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name)));
     }
 }

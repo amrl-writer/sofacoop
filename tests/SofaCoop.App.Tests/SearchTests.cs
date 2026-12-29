@@ -182,6 +182,9 @@ public class SearchTests
         Assert.Null(couch.Expect<PadsScreen>().Missing);
         couch.Connect(3);
         couch.Press(PadButtons.X);
+        // Controle ligado à toa não vira mais uma tela: quem escolhe é a pessoa.
+        Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2", couch.Expect<PadsScreen>().Assignment);
+        couch.Choose(Texts.Format(Texts.PlayersCount, 2));
         Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2   Jogador 3: Controle 3", couch.Expect<PadsScreen>().Assignment);
         couch.CheckReadable();
         couch.Capture("20-quem-joga-com-o-que");

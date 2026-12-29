@@ -235,6 +235,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <Button Content="{Binding PlayersLabel}" Command="{Binding MorePlayers}" IsVisible="{Binding PlayersLabel, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="-10,0,0,0" />
         <TextBlock Classes="lead" Text="{Binding Assignment}" IsVisible="{Binding Assignment, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock Classes="warn" Text="{Binding Missing}" IsVisible="{Binding Missing, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">

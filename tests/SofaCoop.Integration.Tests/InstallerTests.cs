@@ -214,6 +214,25 @@ public class InstallerTests
     }
 
     [Fact]
+    public void Save_da_nuvem_em_uso_impede_a_instalacao_com_aviso_proprio()
+    {
+        using var box = new Sandbox();
+        var account = Path.Combine(box.UserPath, "userdata", "111");
+        var save = Path.Combine(account, "999", "remote", "mundo.db");
+        box.Put(save, "mundo");
+        box.Environment.CloudFolders = [account];
+        var before = box.Snapshot();
+        var (plan, packages) = box.Plan(box.OpenZip(box.Zip(("a.dll", "a"))), """
+            {"op":"extract","from":".","to":"."},
+            {"op":"backupPath","root":"steamCloud","path":"999/remote"}
+            """);
+        using (new FileStream(save, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Assert.Equal(InstallFailure.CloudSaveBusy, Assert.Throws<InstallException>(() => box.Installer().Install(plan, packages, null)).Failure);
+        Assert.Equal(before, box.Snapshot());
+        box.Installer().Install(plan, packages, null);
+    }
+
+    [Fact]
     public void Arquivo_em_uso_desfaz_a_instalacao()
     {
         using var box = new Sandbox();
@@ -290,7 +309,7 @@ public class InstallerTests
     public void Raiz_do_disco_nao_e_pasta_de_jogo() =>
         Assert.Throws<UnsafePathException>(() => new GameFolder(Path.GetPathRoot(Path.GetTempPath())!));
 
-    private static void Junction(string link, string target)
+    internal static void Junction(string link, string target)
     {
         using var process = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.GetFullPath(link), target]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
         process.WaitForExit();

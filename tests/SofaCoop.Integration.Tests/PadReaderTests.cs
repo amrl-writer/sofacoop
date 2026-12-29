@@ -18,6 +18,13 @@ public class PadReaderTests
     }
 
     [Fact]
+    public void Endereco_vira_nome_na_arvore_de_aparelhos()
+    {
+        Assert.Equal(@"HID\VID_045E&PID_028E&IG_00\3&1a2b&0&0000", PlayStationReader.ToInstanceId(@"\\?\HID#VID_045E&PID_028E&IG_00#3&1a2b&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}"));
+        Assert.Null(PlayStationReader.ToInstanceId("qualquer coisa"));
+    }
+
+    [Fact]
     public async Task Procurar_controles_neste_computador_nao_falha()
     {
         Assert.All(PlayStationReader.ListDevices(), d => Assert.StartsWith(@"\\?\", d));

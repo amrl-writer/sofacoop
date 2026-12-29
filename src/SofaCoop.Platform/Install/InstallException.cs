@@ -16,6 +16,9 @@ public enum InstallFailure
     PackageCorrupt,
     DiskError,
 
+    /// <summary>Não deu para copiar o save que a Steam guarda para a nuvem.</summary>
+    CloudSaveBusy,
+
     /// <summary>Falhou e não deu para desfazer agora. O diário continua lá para a próxima abertura.</summary>
     RollbackPending,
 }

@@ -40,6 +40,9 @@ public sealed class Shell : INotifyPropertyChanged
     /// <summary>Preenchido pela janela.</summary>
     public Func<Uri, Task> OpenPage { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Preenchido pela janela.</summary>
+    public Action Minimize { get; set; } = () => { };
+
     /// <summary>Chamar depois de a janela existir, para uma falha aparecer na tela em vez de impedir a abertura.</summary>
     public void Start()
     {

@@ -120,7 +120,7 @@ public sealed class Installer
         var record = Installed ?? throw new InstallException(InstallFailure.NotInstalled);
         try
         {
-            CheckNotRunning(record);
+            CheckNotRunning(record, _environment.CloseGrace);
             _state.WritePending(new PendingOperation(PendingKind.Uninstall, mode, record));
             return FinishUninstall(record, mode);
         }
@@ -144,7 +144,8 @@ public sealed class Installer
                 return RecoveryResult.NothingToDo;
             }
 
-            CheckNotRunning(pending.Record);
+            // Roda ao abrir o launcher: esperar aqui congelaria a tela.
+            CheckNotRunning(pending.Record, TimeSpan.Zero);
             if (pending.Kind == PendingKind.Uninstall)
             {
                 FinishUninstall(pending.Record, pending.Mode);
@@ -173,7 +174,7 @@ public sealed class Installer
 
     private void CheckEnvironment(InstallPlan plan)
     {
-        if (StaysOpen(() => _environment.IsRunning(_game.Resolve(plan.Recipe.Game.Executable)))) throw new InstallException(InstallFailure.GameRunning);
+        if (StaysOpen(() => _environment.IsRunning(_game.Resolve(plan.Recipe.Game.Executable)), _environment.CloseGrace)) throw new InstallException(InstallFailure.GameRunning);
 
         var needed = (plan.TotalBytes * 2) + SpaceMarginBytes;
         foreach (var folder in new[] { _game.Root, _state.Folder })
@@ -184,20 +185,20 @@ public sealed class Installer
         _disk.DeleteFile(ProbePath);
     }
 
-    private void CheckNotRunning(InstallRecord record)
+    private void CheckNotRunning(InstallRecord record, TimeSpan grace)
     {
         // O executável não está no registro; qualquer .exe na raiz do jogo serve de sinal.
-        if (StaysOpen(() => Directory.Exists(record.GameFolder) && Directory.GetFiles(record.GameFolder, "*.exe").Any(_environment.IsRunning)))
+        if (StaysOpen(() => Directory.Exists(record.GameFolder) && Directory.GetFiles(record.GameFolder, "*.exe").Any(_environment.IsRunning), grace))
             throw new InstallException(InstallFailure.GameRunning);
     }
 
     /// <summary>Quem acabou de fechar o jogo e voltou para cá não deve receber "feche o jogo".</summary>
-    private bool StaysOpen(Func<bool> isOpen)
+    private static bool StaysOpen(Func<bool> isOpen, TimeSpan grace)
     {
         var limit = Stopwatch.StartNew();
         while (isOpen())
         {
-            if (limit.Elapsed >= _environment.CloseGrace) return true;
+            if (limit.Elapsed >= grace) return true;
             Thread.Sleep(100);
         }
 
@@ -375,7 +376,15 @@ public sealed class Installer
         foreach (var operation in plan.Backups)
         {
             IReadOnlyList<GameFolder> roots = operation.Root == BackupRoot.Game ? [_game] : [.. _environment.BackupRootFolders(operation.Root).Select(f => new GameFolder(f))];
-            foreach (var root in roots) BackUp(root, operation);
+            try
+            {
+                foreach (var root in roots) BackUp(root, operation);
+            }
+            catch (Exception ex) when (operation.Root == BackupRoot.SteamCloud && ex is (IOException or UnauthorizedAccessException or UnsafeLinkException))
+            {
+                // Seguir sem o backup arriscaria o save. A causa comum é a Steam estar gravando nele.
+                throw new InstallException(InstallFailure.CloudSaveBusy, ex.Message, ex);
+            }
         }
 
         return result;

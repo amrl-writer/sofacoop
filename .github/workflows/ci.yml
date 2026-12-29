@@ -39,7 +39,7 @@ jobs:
           SOFACOOP_CAPTURAS: ${{ github.workspace }}/artifacts/capturas
       - name: Programa pronto, num arquivo só
         run: |
-          dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop
+          dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop -p:RestoreLockedMode=true
           if ((Get-ChildItem artifacts/SofaCoop).Name -ne 'SofaCoop.exe') { throw 'o programa pronto deveria ser um arquivo só' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

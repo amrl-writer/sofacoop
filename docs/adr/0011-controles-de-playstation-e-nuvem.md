@@ -9,7 +9,8 @@ O backup não alcançava saves que a Steam guarda em `userdata`, caso comum no V
 
 ## Decisão
 - Ler DualSense e DualShock 4 direto do Windows (HID), por cabo ou Bluetooth, **só escutando**. Mandar qualquer comando mudaria o modo do controle por baixo do jogo.
-- Controle de Xbox mantém o número do Windows. O de PlayStation fica com o primeiro número livre e não troca enquanto estiver ligado.
+- Controle de Xbox mantém o número do Windows. O de PlayStation fica com o primeiro número livre e só troca se o Windows der esse número a um de Xbox.
+- Havendo um controle de Xbox criado por programa (DS4Windows, DSX, Sunshine), os de PlayStation são ignorados: cada um já aparece de novo como Xbox, e contar os dois criaria um jogador a mais.
 - `backupPath` ganha a raiz `steamCloud`: a pasta de cada conta em `userdata`. O caminho continua sendo `SafeRelativePath`, e a cópia só vai para a pasta de estado do SofaCoop. Nenhuma operação nova foi criada.
 
 ## Alternativas
@@ -17,6 +18,8 @@ O backup não alcançava saves que a Steam guarda em `userdata`, caso comum no V
 - **Windows.Gaming.Input:** não trata o DualSense como controle comum em toda versão do Windows.
 
 ## Consequências
+- O mesmo controle ligado por cabo e Bluetooth ao mesmo tempo pode contar como dois. Use só um.
+- Um controle virtual que não seja espelho, como o de um convidado pelo Sunshine, esconde os de PlayStation ligados aqui.
 - Controle de outra marca que não seja XInput continua invisível para o launcher. O jogo pode vê-lo.
 - Com um controle de Xbox e um de PlayStation juntos, a ordem no R.E.P.O. depende da Unity e pode sair trocada. A tela ensina o F10 do mod.
 - A leitura segue os formatos conhecidos dos controles e tem teste, mas ainda não foi conferida com um controle na mão.
