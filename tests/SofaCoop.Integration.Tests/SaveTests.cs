@@ -54,7 +54,7 @@ public class SaveTests
         File.Delete(Save(box, "save.dat"));
         Assert.True(box.Installer().HasOpenSession);
         Assert.Equal(1, box.Installer().BeginSession(Returns));
-        Assert.Equal(2, Copies(box).Length);
+        Assert.Single(Copies(box));
     }
 
     [Fact]
@@ -66,6 +66,7 @@ public class SaveTests
         for (var i = 0; i < 13; i++)
         {
             box.Installer().BeginSession(Returns);
+            File.WriteAllText(Save(box, "save.dat"), $"partida {i}");
             Thread.Sleep(2);
         }
 
@@ -170,6 +171,42 @@ public class SaveTests
         box.Installer().EndSession(OnlyCopies);
         Assert.Equal("progresso", File.ReadAllText(save));
         Assert.Contains("jogado pela Steam", Copies(box).Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public void Testar_as_copias_jogando_entre_uma_e_outra_nao_apaga_as_que_faltam()
+    {
+        using var box = new Sandbox();
+        for (var i = 0; i < 12; i++) Play(box, () => File.WriteAllText(Save(box, "save.dat"), $"partida {i}"));
+        var expected = Enumerable.Range(1, 10).Select(i => $"partida {i}").ToHashSet();
+        for (var i = 10; i >= 1; i--)
+        {
+            Assert.Superset(expected, Copies(box).Select(File.ReadAllText).ToHashSet());
+            var wanted = box.Installer().ListSaves(OnlyCopies).Single(c => File.ReadAllText(Directory.GetFiles(Directory.GetDirectories(box.StatePath, c.Id, SearchOption.AllDirectories).Single(), "save.dat", SearchOption.AllDirectories).Single()) == $"partida {i}");
+            box.Installer().RestoreSave(OnlyCopies, wanted.Id);
+            Assert.Equal($"partida {i}", File.ReadAllText(Save(box, "save.dat")));
+            Play(box, () => File.WriteAllText(Save(box, "save.dat"), $"teste {i}"));
+        }
+    }
+
+    [Fact]
+    public void Troca_que_nao_consegue_terminar_nao_acumula_copias_e_aceita_outra_escolha()
+    {
+        using var box = new Sandbox();
+        var save = Save(box, "save.dat");
+        Play(box, () => File.WriteAllText(save, "meio"));
+        Play(box, () => File.WriteAllText(save, "novo"));
+        var copies = box.Installer().ListSaves(OnlyCopies);
+        using (new FileStream(save, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            for (var i = 0; i < 5; i++) Assert.Throws<InstallException>(() => box.Installer().RestoreSave(OnlyCopies, copies[1].Id));
+            for (var i = 0; i < 5; i++) Assert.Throws<InstallException>(() => box.Installer().BeginSession(OnlyCopies));
+        }
+
+        Assert.Equal(3, Copies(box).Length);
+        box.Installer().RestoreSave(OnlyCopies, copies[0].Id);
+        Assert.Equal("meio", File.ReadAllText(save));
+        Assert.False(box.Installer().HasOpenSession);
     }
 
     [Fact]

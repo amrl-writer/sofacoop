@@ -11,7 +11,7 @@ Nenhum jogo pode depender de um aviso como "não use sua campanha" ou "não leve
 - **Antes de cada partida**, os caminhos de `backupPath` são copiados para a pasta de estado. Se a cópia falhar, o jogo não abre. Ficam as 10 últimas cópias, além da feita na instalação.
 - **Depois da partida**, save que existia antes e sumiu volta ao lugar, se a receita marcar `restoreDeleted`. Sozinho, nunca grava por cima de um save com conteúdo.
 - **Save vazio ou só com zeros**, que antes tinha conteúdo, também volta sozinho, em qualquer jogo. É o que sobra quando algo cai no meio da gravação.
-- **Recuperar save**, na tela do jogo, mostra as cópias diferentes entre si e troca o save de agora pela escolhida. O de agora vira uma cópia antes, então dá para desfazer. A troca é anotada antes de começar: se cair no meio, recomeça na próxima abertura, depois de guardar o que estiver lá. Testar cópias não apaga as outras: as velhas só saem ao abrir uma partida.
+- **Recuperar save**, na tela do jogo, mostra as cópias diferentes entre si e troca o save de agora pela escolhida. O de agora vira uma cópia antes, então dá para desfazer. A troca é anotada antes de começar: se cair no meio, recomeça na próxima abertura, depois de guardar o que estiver lá. Cópia igual a outra não ocupa lugar, e nenhuma sai por 7 dias depois de uma troca, para dar tempo de testar qual é a boa.
 - Se o launcher fechar antes do jogo, isso acontece na próxima abertura ou partida.
 - `restoreDeleted` é um campo da operação `backupPath`, não uma operação nova. O destino é sempre o mesmo caminho de onde a cópia saiu.
 
@@ -33,6 +33,7 @@ Isso ainda **não foi construído nem testado**.
 - No R.E.P.O., apagar um save pelo menu durante uma partida de coop também é desfeito. Para apagar de vez, use o jogo fora do SofaCoop.
 - Save estragado que ainda tem conteúdo não é percebido: cada jogo tem o seu formato. Para isso existe o botão.
 - Trocar o save não apaga arquivo criado depois da cópia.
+- No Valheim, a troca vale para todas as contas da Steam usadas neste computador.
 - A reação da nuvem da Steam a uma troca não foi testada. Ela pode perguntar qual versão usar: a deste computador.
 - Só vale para partida aberta pelo SofaCoop. Mas se o launcher fechar antes do jogo, um save apagado depois, mesmo fora do SofaCoop, também volta uma vez.
 - Save criado e apagado na mesma partida não volta: não havia cópia dele.

@@ -26,6 +26,7 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
     public string SavesFolder => Path.Combine(Folder, "saves");
     public string SetAsideFolder => Path.Combine(Folder, "guardados");
     private string JournalPath => Path.Combine(Folder, "journal.json");
+    private string LastSwapPath => Path.Combine(Folder, "ultima-troca.json");
     private string RestorePath => Path.Combine(Folder, "voltar-save.json");
     private string SessionPath => Path.Combine(Folder, "partida.json");
     private string InstalledPath => Path.Combine(Folder, "installed.json");
@@ -55,6 +56,11 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
             return null;
         }
     }
+
+    /// <summary>Quando a pessoa trocou de save pela última vez.</summary>
+    public PlaySession? ReadLastSwap() => ReadOrNull(LastSwapPath);
+
+    public void WriteLastSwap(PlaySession when) => Write(LastSwapPath, when);
 
     public void WriteRestore(PlaySession copy) => Write(RestorePath, copy);
 

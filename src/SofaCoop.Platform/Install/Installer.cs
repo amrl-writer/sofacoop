@@ -162,12 +162,18 @@ public sealed class Installer
         try
         {
             if (StaysOpen(() => Directory.GetFiles(_game.Root, "*.exe").Any(_environment.IsRunning), _environment.CloseGrace)) throw new InstallException(InstallFailure.GameRunning);
-            _saves.FinishRestore(saves);
-            // O jogo ainda pode estar abrindo: a proteção da partida continua depois da troca.
+            // O jogo ainda pode estar abrindo: a proteção da partida continua depois da troca, mesmo se ela falhar.
+            // Uma troca anterior que parou no meio não precisa terminar: a escolha nova vale no lugar dela.
             var playing = _state.ReadSession() is not null;
             _saves.End(saves);
-            _saves.Restore(saves, id);
-            if (playing) _saves.Begin(saves);
+            try
+            {
+                _saves.Restore(saves, id);
+            }
+            finally
+            {
+                if (playing) _saves.Begin(saves);
+            }
         }
         catch (Exception ex) when (Translate(ex) is { } failure)
         {

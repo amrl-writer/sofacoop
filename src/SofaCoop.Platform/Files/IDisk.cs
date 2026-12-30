@@ -53,7 +53,22 @@ public sealed class WindowsDisk : IDisk
 
     public void MoveNew(string source, string destination) => File.Move(source, destination, overwrite: false);
 
-    public void MoveDirectory(string source, string destination) => Directory.Move(source, destination);
+    public void MoveDirectory(string source, string destination)
+    {
+        // O Windows recusa enquanto o antivírus lê um arquivo recém-gravado lá dentro. Passa em instantes.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (Exception ex) when (attempt < 20 && (ex is IOException or UnauthorizedAccessException) && Directory.Exists(source) && !Directory.Exists(destination))
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
 
     public void DeleteFile(string path)
     {

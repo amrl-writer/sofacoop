@@ -19,6 +19,7 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
     public const int SnapshotsKept = 10;
 
     public const string InstallFormat = "yyyyMMdd-HHmmss";
+    private static readonly TimeSpan KeepAllAfterSwap = TimeSpan.FromDays(7);
     private const string PartialSuffix = ".parcial";
     private const string SessionFormat = "yyyyMMdd-HHmmss-fff";
 
@@ -79,17 +80,49 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
     {
         state.WriteSession(new PlaySession(TakeSnapshot(operations)));
         if (!Directory.Exists(SessionsFolder)) return;
-        // Só aqui saem cópias velhas: quem está testando qual save é o bom não pode perder os que ainda não testou.
+        foreach (var rest in Directory.GetDirectories(state.SavesFolder, "*" + PartialSuffix).Concat(Directory.GetDirectories(SessionsFolder, "*" + PartialSuffix))) TryDelete(rest);
+        // Quem está testando qual save é o bom, jogando entre uma troca e outra, não pode perder os que ainda não testou.
+        if (DateTimeOffset.TryParseExact(state.ReadLastSwap()?.Snapshot, SessionFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var swap) && (time.GetUtcNow() - swap).Duration() < KeepAllAfterSwap) return;
         var current = state.ReadSession()?.Snapshot;
         foreach (var (folder, _) in Copies().Where(c => !c.Copy.FromInstall && c.Copy.Id != current).OrderByDescending(c => c.Copy.When).Skip(SnapshotsKept - 1).ToList()) TryDelete(folder);
-        foreach (var rest in Directory.GetDirectories(SessionsFolder, "*" + PartialSuffix)) TryDelete(rest);
     }
+
+    private string Now => time.GetUtcNow().ToString(SessionFormat, CultureInfo.InvariantCulture);
 
     private string TakeSnapshot(IReadOnlyList<BackupPathOperation> operations)
     {
-        var name = time.GetUtcNow().ToString(SessionFormat, CultureInfo.InvariantCulture);
-        CopyWhole(operations, Path.Combine(SessionsFolder, name));
+        var name = Now;
+        var destination = Path.Combine(SessionsFolder, name);
+        // Repetir uma cópia igual empurraria para fora uma diferente. Ela só passa a ser a mais nova.
+        if (Copies().Where(c => !c.Copy.FromInstall).OrderByDescending(c => c.Copy.When).Select(c => c.Folder).FirstOrDefault(f => IsCurrent(operations, f)) is { } same)
+        {
+            if (!Directory.Exists(destination)) disk.MoveDirectory(same, destination);
+        }
+        else CopyWhole(operations, destination);
         return name;
+    }
+
+    /// <summary>Antes de uma troca: guarda o save de agora, se ele ainda não estiver em nenhuma cópia.</summary>
+    private void KeepCurrent(IReadOnlyList<BackupPathOperation> operations)
+    {
+        if (!Copies().Any(c => IsCurrent(operations, c.Folder))) TakeSnapshot(operations);
+    }
+
+    private bool IsCurrent(IReadOnlyList<BackupPathOperation> operations, string folder)
+    {
+        try
+        {
+            var saved = Files(operations, folder).DistinctBy(f => f.Target, StringComparer.OrdinalIgnoreCase).ToDictionary(f => f.Target, f => f.Saved, StringComparer.OrdinalIgnoreCase);
+            var now = Files(operations, "").Select(f => f.Target).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return saved.Count == now.Count
+                && now.All(f => saved.TryGetValue(f, out var copy) && new FileInfo(copy).Length == new FileInfo(f).Length)
+                && now.All(f => FileHash.Compute(f) == FileHash.Compute(saved[f]));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnsafeLinkException)
+        {
+            // Sem conseguir comparar, copia. Se o problema for de verdade, é a cópia que avisa.
+            return false;
+        }
     }
 
     /// <summary>Põe de volta os saves de antes da partida que sumiram ou ficaram sem conteúdo durante ela.</summary>
@@ -114,6 +147,8 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
             disk.CreateDirectory(Path.GetDirectoryName(target)!);
             // De uma vez: uma queda no meio não pode deixar meio save com o nome do inteiro.
             var temporary = target + Installer.TemporarySuffix;
+            // A sobra de uma tentativa anterior pode ser só leitura.
+            if (File.Exists(temporary)) disk.DeleteFile(temporary);
             disk.Copy(saved, temporary);
             try
             {
@@ -149,7 +184,8 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
     public void Restore(IReadOnlyList<BackupPathOperation> operations, string id)
     {
         if (!Copies().Any(c => c.Copy.Id == id)) throw new InstallException(InstallFailure.SaveCopyMissing);
-        TakeSnapshot(operations);
+        state.WriteLastSwap(new PlaySession(Now));
+        KeepCurrent(operations);
         state.WriteRestore(new PlaySession(id));
         Apply(operations, id);
     }
@@ -159,7 +195,7 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
     {
         if (state.ReadRestore() is not { } pending) return;
         // A pessoa pode ter jogado por fora depois da queda: o que está lá agora também fica guardado.
-        TakeSnapshot(operations);
+        KeepCurrent(operations);
         Apply(operations, pending.Snapshot);
     }
 
