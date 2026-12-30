@@ -100,7 +100,8 @@
           <TextBlock Classes="lead good" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="warn" Text="{Binding Warning}" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,-10,0">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.Styles><Style Selector="Button"><Setter Property="Padding" Value="36,13" /></Style></ItemsControl.Styles>
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           </ItemsControl>
         </StackPanel>
         <Border Grid.Column="4" Classes="sheet" VerticalAlignment="Top" IsVisible="{Binding HasSteps}">
@@ -256,6 +257,15 @@
             <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="26" /></DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
         </Border>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="s:SavesScreen">
+      <Grid ColumnDefinitions="860,80,*">
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <TextBlock Grid.Column="2" Classes="lead" Text="{Binding Explain}" />
       </Grid>
     </DataTemplate>
 

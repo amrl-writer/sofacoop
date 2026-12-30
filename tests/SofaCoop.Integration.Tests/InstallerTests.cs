@@ -323,6 +323,7 @@ public class InstallerTests
         public void CreateDirectory(string path) => _real.CreateDirectory(path);
         public void Write(string path, Stream content) => _real.Write(path, content);
         public void Copy(string source, string destination) => _real.Copy(source, destination);
+        public void MoveDirectory(string source, string destination) => _real.MoveDirectory(source, destination);
         public void DeleteFile(string path) => _real.DeleteFile(path);
         public void DeleteEmptyDirectory(string path) => _real.DeleteEmptyDirectory(path);
 

@@ -52,12 +52,39 @@ public class PlayTests
         Open(couch);
         couch.WaitUntil(() => couch.Started.Count == 1 && couch.Shell.Current is GameScreen);
         File.Delete(save);
-        WriteLog(couch, "tudo certo\n");
+        // O pior caso da tela: aviso comprido, save de volta e todos os botões.
+        WriteLog(couch, Broken);
         couch.GameEnd.SetResult(PlayEnd.Closed);
         couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Notice == Texts.SaveReturned);
         Assert.Equal("progresso", File.ReadAllText(save));
         couch.CheckReadable();
         couch.Capture("31-save-de-volta");
+    }
+
+    [AvaloniaFact]
+    public void Save_estragado_volta_pelo_botao_so_com_o_controle()
+    {
+        using var couch = Installed(prepare: """ "prepare": [{ "op": "backupPath", "root": "localLowAppData", "path": "Estudio" }],""");
+        var save = Path.Combine(couch.Box.UserPath, "Estudio", "save.dat");
+        File.WriteAllText(save, "estragado");
+        couch.Choose(Texts.SavesOpen);
+        couch.WaitUntil(() => couch.Shell.Current is SavesScreen);
+        couch.CheckReadable();
+        couch.Capture("32-recuperar-save");
+        couch.Press(PadButtons.A);
+        Assert.Equal(Texts.SavesUse, couch.Expect<SavesScreen>().Actions[0].Text);
+        couch.CheckReadable();
+        couch.Capture("33-confirmar-save");
+        couch.Press(PadButtons.B);
+        Assert.NotEqual(Texts.SavesUse, couch.Expect<SavesScreen>().Actions[0].Text);
+        Assert.Equal("estragado", File.ReadAllText(save));
+
+        couch.Press(PadButtons.A);
+        couch.Choose(Texts.SavesUse);
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Notice == Texts.SavesDone);
+        Assert.Equal("progresso", File.ReadAllText(save));
+        couch.CheckReadable();
+        couch.Capture("34-save-trocado");
     }
 
     [AvaloniaFact]

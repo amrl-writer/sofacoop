@@ -152,6 +152,16 @@ public sealed class CoopService
 
     public static IReadOnlyList<BackupPathOperation> SavesOf(Recipe recipe) => [.. recipe.Prepare.Concat(recipe.Packages.SelectMany(p => p.Install)).OfType<BackupPathOperation>().Distinct()];
 
+    public bool HasSaveCopies(GameStatus status) => status.Game is { } game && Directory.Exists(game.Folder) && SavesOf(status.Recipe).Count > 0 && InstallerFor(game).HasSaveCopies;
+
+    public Task<IReadOnlyList<SaveCopy>> ListSavesAsync(GameStatus status) => Task.Run(() => InstallerFor(status.Game!).ListSaves(SavesOf(status.Recipe)));
+
+    public async Task RestoreSaveAsync(GameStatus status, SaveCopy copy)
+    {
+        await Task.Run(() => InstallerFor(status.Game!).RestoreSave(SavesOf(status.Recipe), copy.Id)).ConfigureAwait(false);
+        Log.Write($"{status.Recipe.Id}: save trocado pela cópia {copy.Id}");
+    }
+
     /// <summary>Sem a cópia dos saves, o jogo não abre.</summary>
     private async Task GuardSavesAsync(GameStatus status)
     {

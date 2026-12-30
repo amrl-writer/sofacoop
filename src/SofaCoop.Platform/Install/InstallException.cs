@@ -19,6 +19,12 @@ public enum InstallFailure
     /// <summary>Não deu para copiar o save que a Steam guarda para a nuvem.</summary>
     CloudSaveBusy,
 
+    /// <summary>A cópia escolhida não está mais na pasta do launcher.</summary>
+    SaveCopyMissing,
+
+    /// <summary>A troca de save parou no meio e será terminada depois.</summary>
+    SaveSwapPending,
+
     /// <summary>Falhou e não deu para desfazer agora. O diário continua lá para a próxima abertura.</summary>
     RollbackPending,
 }

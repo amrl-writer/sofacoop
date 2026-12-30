@@ -38,7 +38,7 @@
 
 - **Tela inicial nova e capas** (2026-12-30): com a Steam deste PC e as imagens de verdade, em 1080p, com controle simulado. Capa que não existe, resposta que não é imagem e volta de uma tela de erro têm teste.
 
-- **Proteção do save a cada partida** (ADR 0015): com jogo falso, incluindo queda no meio e save em uso. No jogo real, não.
+- **Proteção do save a cada partida** (ADR 0015): com jogo falso, incluindo queda no meio e save em uso, e com uma cópia dos arquivos reais do R.E.P.O. (`SOFACOOP_SAVES_REAIS`). Voltar a um save guardado também. Dentro do jogo real e com a nuvem da Steam, não.
 
 ## Não testado
 - Tela inicial nova numa TV, com controle de verdade.

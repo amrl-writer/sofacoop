@@ -104,8 +104,10 @@ public sealed class Installer
         }
     }
 
-    /// <summary>Uma partida abriu e o fim dela ainda não foi tratado, por exemplo porque o launcher fechou antes.</summary>
-    public bool HasOpenSession => _state.ReadSession() is not null;
+    /// <summary>Uma partida ou uma troca de save não terminou, por exemplo porque o launcher fechou antes.</summary>
+    public bool HasOpenSession => _state.ReadSession() is not null || _state.ReadRestore() is not null;
+
+    public bool HasSaveCopies => _saves.HasCopies;
 
     /// <summary>Chamar antes de abrir o jogo. Se não der para guardar os saves, falha, e o jogo não deve abrir.</summary>
     /// <returns>Quantos saves apagados numa partida anterior voltaram agora.</returns>
@@ -114,6 +116,7 @@ public sealed class Installer
         using var _ = _state.Lock();
         try
         {
+            _saves.FinishRestore(saves);
             var returned = _saves.End(saves);
             _saves.Begin(saves);
             return returned;
@@ -131,7 +134,40 @@ public sealed class Installer
         using var _ = _state.Lock();
         try
         {
+            _saves.FinishRestore(saves);
             return _saves.End(saves);
+        }
+        catch (Exception ex) when (Translate(ex) is { } failure)
+        {
+            throw failure;
+        }
+    }
+
+    public IReadOnlyList<SaveCopy> ListSaves(IReadOnlyList<BackupPathOperation> saves)
+    {
+        try
+        {
+            return _saves.List(saves);
+        }
+        catch (Exception ex) when (Translate(ex) is { } failure)
+        {
+            throw failure;
+        }
+    }
+
+    /// <summary>Troca o save de agora pelo de uma cópia. O de agora fica guardado antes.</summary>
+    public void RestoreSave(IReadOnlyList<BackupPathOperation> saves, string id)
+    {
+        using var _ = _state.Lock();
+        try
+        {
+            if (StaysOpen(() => Directory.GetFiles(_game.Root, "*.exe").Any(_environment.IsRunning), _environment.CloseGrace)) throw new InstallException(InstallFailure.GameRunning);
+            _saves.FinishRestore(saves);
+            // O jogo ainda pode estar abrindo: a proteção da partida continua depois da troca.
+            var playing = _state.ReadSession() is not null;
+            _saves.End(saves);
+            _saves.Restore(saves, id);
+            if (playing) _saves.Begin(saves);
         }
         catch (Exception ex) when (Translate(ex) is { } failure)
         {
@@ -247,7 +283,7 @@ public sealed class Installer
         _disk.CreateDirectory(_state.StagingFolder);
         _disk.CreateDirectory(_state.BackupFolder);
         var now = _time.GetUtcNow();
-        var saves = _saves.Copy(plan.Backups, Path.Combine(_state.SavesFolder, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)));
+        var saves = _saves.CopyWhole(plan.Backups, Path.Combine(_state.SavesFolder, now.ToString(SaveKeeper.InstallFormat, CultureInfo.InvariantCulture)));
 
         var files = new List<FileRecord>();
         var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);

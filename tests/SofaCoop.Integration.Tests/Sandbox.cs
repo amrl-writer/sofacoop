@@ -181,6 +181,8 @@ internal sealed class FaultyDisk(int failAt, bool powerLoss) : IDisk
 
     public void MoveNew(string source, string destination) => Run(() => _real.MoveNew(source, destination));
 
+    public void MoveDirectory(string source, string destination) => Run(() => _real.MoveDirectory(source, destination));
+
     public void DeleteFile(string path) => Run(() => _real.DeleteFile(path));
 
     public void DeleteEmptyDirectory(string path) => Run(() => _real.DeleteEmptyDirectory(path));

@@ -9,4 +9,4 @@ Desfazer compara o conteúdo atual de cada arquivo com esses hashes. Por isso n�
 - Estado e backups ficam fora da pasta do jogo, para ela voltar idêntica.
 - Cada arquivo é gravado ao lado do destino e trocado de uma vez.
 - **Arquivo que mudou depois da instalação** fica onde está, ou vai para uma pasta do launcher se a pessoa preferir. Isso inclui o que o mod gera ao rodar, como logs e configurações. Nunca é apagado.
-- Backup de save é só cópia. O launcher nunca grava por cima de um save, para não apagar progresso. O ADR 0015 abriu uma exceção só para save que **sumiu** durante a partida.
+- Backup de save é só cópia. Sozinho, o launcher nunca grava por cima de um save com conteúdo. As exceções estão no ADR 0015: save que **sumiu** ou ficou **sem conteúdo**, e troca pedida pela pessoa.

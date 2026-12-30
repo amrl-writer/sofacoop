@@ -17,6 +17,9 @@ public sealed class GameScreen : Screen
     private readonly GameStatus _status;
     private readonly PlayResult? _played;
 
+    /// <summary>"Voltar" é sempre a última.</summary>
+    private const int MaxActions = 4;
+
     /// <param name="played">Como terminou a partida que acabou de fechar.</param>
     public GameScreen(Shell shell, Recipe recipe, string? notice = null, PlayResult? played = null) : base(shell)
     {
@@ -29,7 +32,8 @@ public sealed class GameScreen : Screen
         Seats = Enumerable.Range(0, recipe.Players.Max).ToList();
         View = Texts.ScreenLong(recipe.PlayersSee);
         Warning = FindTrouble() ?? FindWarning();
-        Actions = BuildActions().ToList();
+        // Com tudo junto não cabe. Sai o que o B e o Esc já fazem.
+        Actions = BuildActions().Take(MaxActions).ToList();
         Steps = _status.Installed is null ? [] : recipe.HowToPlay.Select((text, i) => $"{i + 1}. {text}").ToList();
     }
 
@@ -105,6 +109,7 @@ public sealed class GameScreen : Screen
             }
         }
 
+        if (Shell.Service.HasSaveCopies(_status)) yield return new ScreenAction(Texts.SavesOpen, new ActionCommand(Shell, () => SavesScreen.OpenAsync(Shell, _status)), false);
         yield return Action(Texts.GoBack, Back, primary: recipe.Status == RecipeStatus.Broken && _status.Installed is null);
     }
 

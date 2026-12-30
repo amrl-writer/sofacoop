@@ -101,6 +101,10 @@
   <data name="Error_UnsafeLink_Next" xml:space="preserve"><value>Verifique os arquivos do jogo pela Steam ou aponte a pasta verdadeira.</value></data>
   <data name="Error_PackageCorrupt_What" xml:space="preserve"><value>O arquivo do mod está com defeito. Nada foi alterado no jogo.</value></data>
   <data name="Error_PackageCorrupt_Next" xml:space="preserve"><value>Copie o diagnóstico e avise: a receita precisa ser revista.</value></data>
+  <data name="Error_SaveSwapPending_What" xml:space="preserve"><value>A troca do save parou no meio. As duas versões estão guardadas.</value></data>
+  <data name="Error_SaveSwapPending_Next" xml:space="preserve"><value>Não jogue ainda. Feche o jogo e abra o SofaCoop de novo: ele termina a troca.</value></data>
+  <data name="Error_SaveCopyMissing_What" xml:space="preserve"><value>Esta cópia do save não está mais na pasta do SofaCoop. O save de agora não mudou.</value></data>
+  <data name="Error_SaveCopyMissing_Next" xml:space="preserve"><value>Volte e escolha outra.</value></data>
   <data name="Error_CloudSaveBusy_What" xml:space="preserve"><value>Não deu para guardar uma cópia do seu save da nuvem da Steam. O jogo não foi alterado.</value></data>
   <data name="Error_CloudSaveBusy_Next" xml:space="preserve"><value>Feche a Steam por completo e tente de novo.</value></data>
   <data name="Error_DiskError_What" xml:space="preserve"><value>O disco deu erro ou um arquivo estava em uso. O que foi feito foi desfeito.</value></data>
@@ -222,7 +226,18 @@
   <data name="InfoTogether" xml:space="preserve"><value>Mesma tela: todos juntos na mesma imagem. Já vem no jogo, sem mod.</value></data>
   <data name="PlayNeverOpened" xml:space="preserve"><value>O jogo não abriu em 3 minutos. Veja se a Steam está atualizando ou fazendo alguma pergunta, como DX11 ou DX12.</value></data>
   <data name="PlayProgramNeverOpened" xml:space="preserve"><value>O programa não abriu, ou fechou na hora. Remova e instale de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
-  <data name="SaveReturned" xml:space="preserve"><value>O jogo apagou um save que você já tinha. O SofaCoop o trouxe de volta.</value></data>
+  <data name="SaveReturned" xml:space="preserve"><value>O jogo apagou ou estragou um save. Ele já foi recuperado.</value></data>
+  <data name="SavesOpen" xml:space="preserve"><value>Recuperar save</value></data>
+  <data name="SavesTitle" xml:space="preserve"><value>Recuperar save</value></data>
+  <data name="SavesExplain" xml:space="preserve"><value>Escolha para quando voltar. São os saves que o SofaCoop guardou.</value></data>
+  <data name="SavesNone" xml:space="preserve"><value>O save de agora é igual aos que estão guardados. Não há o que recuperar.</value></data>
+  <data name="SavesConfirm" xml:space="preserve"><value>Trocar o save de agora por este: {0}. O de agora fica guardado, e você pode voltar a ele aqui mesmo.</value></data>
+  <data name="SavesUse" xml:space="preserve"><value>Usar este save</value></data>
+  <data name="SavesOlder" xml:space="preserve"><value>Ver mais antigos</value></data>
+  <data name="SavesProgress" xml:space="preserve"><value>Trocando o save</value></data>
+  <data name="SavesDone" xml:space="preserve"><value>Save trocado. O anterior ficou guardado em Recuperar save.</value></data>
+  <data name="SaveFromMatch" xml:space="preserve"><value>{0:dd/MM/yyyy, HH:mm}, antes de jogar</value></data>
+  <data name="SaveFromInstall" xml:space="preserve"><value>{0:dd/MM/yyyy, HH:mm}, ao instalar o coop</value></data>
   <data name="PlayClosedEarly" xml:space="preserve"><value>O jogo fechou logo depois de abrir. Tente de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
   <data name="PlayModBroken" xml:space="preserve"><value>O mod não combina com esta versão do jogo. É comum depois de uma atualização. Procure um mod mais novo ou volte ao original.</value></data>
   <data name="PlayModMissing" xml:space="preserve"><value>O jogo abriu sem o mod. Costuma ser o antivírus. Volte ao original e instale de novo.</value></data>

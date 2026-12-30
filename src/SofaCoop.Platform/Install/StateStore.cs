@@ -26,6 +26,7 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
     public string SavesFolder => Path.Combine(Folder, "saves");
     public string SetAsideFolder => Path.Combine(Folder, "guardados");
     private string JournalPath => Path.Combine(Folder, "journal.json");
+    private string RestorePath => Path.Combine(Folder, "voltar-save.json");
     private string SessionPath => Path.Combine(Folder, "partida.json");
     private string InstalledPath => Path.Combine(Folder, "installed.json");
 
@@ -38,17 +39,26 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
     public void WriteInstalled(InstallRecord record) => Write(InstalledPath, record);
 
     /// <summary>Registro ilegível vale como nenhum: travar o jogo por causa dele não protege save algum.</summary>
-    public PlaySession? ReadSession()
+    public PlaySession? ReadSession() => ReadOrNull(SessionPath);
+
+    /// <summary>Uma troca de save que começou e ainda não terminou.</summary>
+    public PlaySession? ReadRestore() => ReadOrNull(RestorePath);
+
+    private static PlaySession? ReadOrNull(string path)
     {
         try
         {
-            return Read<PlaySession>(SessionPath);
+            return Read<PlaySession>(path);
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    public void WriteRestore(PlaySession copy) => Write(RestorePath, copy);
+
+    public void DeleteRestore() => DeleteIfExists(RestorePath);
 
     public void WriteSession(PlaySession session) => Write(SessionPath, session);
 

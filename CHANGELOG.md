@@ -5,6 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ## [Não lançado]
 
 ### Adicionado
+- **Recuperar save**, na tela do jogo: volta a um save guardado, e dá para desfazer. Save vazio ou zerado volta sozinho.
 - Os saves são copiados antes de cada partida. No R.E.P.O., um save que o jogo apagou volta sozinho.
 - Tela inicial nova: arte do jogo na tela toda, abas e uma fileira de capas em pé. LB e RB trocam de lista.
 - Capas buscadas no servidor de imagens da Steam quando não estão no computador, e pôster próprio para o que não tem capa.

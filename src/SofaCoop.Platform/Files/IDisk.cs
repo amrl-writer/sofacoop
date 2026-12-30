@@ -20,6 +20,8 @@ public interface IDisk
     /// <summary>Como <see cref="MoveReplace"/>, mas falha se o destino já existe.</summary>
     void MoveNew(string source, string destination);
 
+    void MoveDirectory(string source, string destination);
+
     void DeleteFile(string path);
 
     void DeleteEmptyDirectory(string path);
@@ -50,6 +52,8 @@ public sealed class WindowsDisk : IDisk
     }
 
     public void MoveNew(string source, string destination) => File.Move(source, destination, overwrite: false);
+
+    public void MoveDirectory(string source, string destination) => Directory.Move(source, destination);
 
     public void DeleteFile(string path)
     {
