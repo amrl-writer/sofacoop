@@ -22,7 +22,7 @@ public sealed class GameScreen : Screen
     {
         _played = played;
         _status = shell.Service.GetStatus(recipe);
-        Notice = notice;
+        Notice = notice ?? (played?.SavesReturned > 0 ? Texts.SaveReturned : null);
         Art = new GameArt(shell.Service.Covers, recipe.Game.Name, recipe.Game.SteamAppId, shell.Service.Games.Entry(recipe.Game.SteamAppId), recipe.Category, Leaving);
         SetBackdrop(Art);
         Players = Texts.PlayerCount(recipe.Players);

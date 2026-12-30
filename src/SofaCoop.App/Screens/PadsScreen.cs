@@ -111,13 +111,10 @@ public sealed class PadsScreen : Screen
     {
         var opening = new GameScreen(Shell, _status!.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name));
         Task<PlayResult> playing;
-        if (_copies)
-        {
-            var (pads, screen) = (Shell.Pads, Shell.FindScreen());
-            Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, Texts.ProgressOpeningHint));
-            playing = await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
-        }
-        else playing = Shell.Service.Play(_status!);
+        var (pads, screen) = (Shell.Pads, Shell.FindScreen());
+        // Copiar os saves pode demorar.
+        if (_copies || CoopService.SavesOf(_status.Recipe).Count > 0) Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, _copies ? Texts.ProgressOpeningHint : null));
+        playing = _copies ? await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen) : await Shell.Service.PlayAsync(_status!);
 
         var turn = Shell.StartPlaying();
         // Em tela cheia, o launcher ficaria por cima de uma das cópias, ou de uma pergunta da Steam.

@@ -38,6 +38,8 @@
 
 - **Tela inicial nova e capas** (2026-12-30): com a Steam deste PC e as imagens de verdade, em 1080p, com controle simulado. Capa que não existe, resposta que não é imagem e volta de uma tela de erro têm teste.
 
+- **Proteção do save a cada partida** (ADR 0015): com jogo falso, incluindo queda no meio e save em uso. No jogo real, não.
+
 ## Não testado
 - Tela inicial nova numa TV, com controle de verdade.
 - PEAK com pessoas e controles reais, em tela cheia, e uma partida inteira. Por isso a receita continua `experimental` e `testedGameBuilds` continua vazio.
@@ -57,7 +59,7 @@
 - Queda de energia de verdade. A simulação interrompe as operações do programa, não o disco físico.
 
 ## Ambiente
-- PEAK está instalado na máquina de desenvolvimento. Elden Ring, DS3 e DSR **não**.
+- PEAK está instalado na máquina de desenvolvimento. DS3 estava baixando em 2026-12-30. Elden Ring e DSR **não**.
 - O PEAK 3.2.0 apaga ao abrir o save rápido (`quicksave.peak`) de versões antigas, com ou sem mod. O backup do launcher guarda uma cópia.
 - SDK do .NET 10 instalado na pasta do usuário, fora do PATH. Para abrir com dois cliques, gere o programa pronto: `dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop`.
 - `main` sem proteção: o plano da conta não permite em repositório privado (ADR 0003).
@@ -69,7 +71,8 @@
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
 - Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
 - Zelda: Breath of the Wild em tela dividida (`Jaumjvrs/SavageWind-Coop` 0.7.9 com `Revivedx/SavageWindRecomp` 0.7.3-beta.1). Só vale com a cópia do jogo do próprio dono. Wind Waker (`synvdev/WindWakerCOOP`) fica de fora: é online, e no mesmo PC não separa dois controles iguais.
-- Fase 5: protótipo de Dark Souls III no Windows, dentro dos limites do ADR 0007.
+- Fase 5: protótipo de Dark Souls III no Windows, dentro dos limites do ADR 0007. O save do coop precisa ficar separado do normal sem a pessoa fazer nada (ADR 0015). Falta: o jogo terminar de baixar (2026-12-30) e o zip do Seamless Co-op, que só a pessoa pode baixar no Nexus.
+- Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.
 - Atualizar o catálogo: `python tools/coletar-catalogo.py catalog/games.tsv` (uns 15 minutos), depois revisar a mudança.

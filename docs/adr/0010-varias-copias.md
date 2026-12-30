@@ -23,7 +23,7 @@ Decisão: pedir **uma vez**. O launcher abre a página e lê o código copiado q
 
 ## Saves
 
-O mod sabe abrir sozinho o save mais recente do jogador 1. **Isso fica desligado** (`--split-autostart=0`): no R.E.P.O., perder com todos mortos apaga o save, e a pessoa poderia perder a campanha dela num teste. O jogador 1 escolhe a partida; os outros entram sozinhos.
+O mod sabe abrir sozinho o save mais recente do jogador 1. **Isso fica desligado** (`--split-autostart=0`): no R.E.P.O., perder com todos mortos apaga o save, e a pessoa poderia perder a campanha dela num teste. O jogador 1 escolhe a partida; os outros entram sozinhos. Desde o ADR 0015, um save apagado durante a partida volta sozinho.
 
 ## Abertura
 

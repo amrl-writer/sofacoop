@@ -26,7 +26,8 @@ public sealed class GameNotReadyException() : Exception("O jogo está baixando o
 
 /// <param name="Mod">O que o registro do mod conta sobre esta partida.</param>
 /// <param name="KeepWaiting">Para continuar esperando um jogo que não abriu no prazo.</param>
-public sealed record PlayResult(PlayEnd End, ModHealth Mod, Func<Task<PlayResult>>? KeepWaiting = null);
+/// <param name="SavesReturned">Quantos saves o jogo apagou e o launcher pôs de volta.</param>
+public sealed record PlayResult(PlayEnd End, ModHealth Mod, Func<Task<PlayResult>>? KeepWaiting = null, int SavesReturned = 0);
 
 /// <summary>O que muda entre o programa de verdade e os testes.</summary>
 public sealed record CoopServiceOptions(string DataFolder)
@@ -136,7 +137,44 @@ public sealed class CoopService
             }
         }
 
+        foreach (var recipe in Recipes) FinishOldSession(recipe);
         return failure is null ? changed : throw failure;
+    }
+
+    /// <summary>O launcher fechou antes do jogo na última partida.</summary>
+    private void FinishOldSession(Recipe recipe)
+    {
+        if (SavesOf(recipe).Count == 0 || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder) || !InstallerFor(game).HasOpenSession) return;
+        // Ainda aberto: a próxima partida ou a próxima abertura do launcher resolve.
+        if (_options.Environment.IsRunning(new GameFolder(game.Folder).Resolve(recipe.Game.Executable))) return;
+        ReturnSaves(recipe, game);
+    }
+
+    public static IReadOnlyList<BackupPathOperation> SavesOf(Recipe recipe) => [.. recipe.Prepare.Concat(recipe.Packages.SelectMany(p => p.Install)).OfType<BackupPathOperation>().Distinct()];
+
+    /// <summary>Sem a cópia dos saves, o jogo não abre.</summary>
+    private async Task GuardSavesAsync(GameStatus status)
+    {
+        var saves = SavesOf(status.Recipe);
+        if (saves.Count == 0) return;
+        var returned = await Task.Run(() => InstallerFor(status.Game!).BeginSession(saves)).ConfigureAwait(true);
+        Log.Write($"{status.Recipe.Id}: saves guardados antes de abrir; de volta da partida anterior {returned}");
+    }
+
+    private int ReturnSaves(Recipe recipe, InstalledGame game)
+    {
+        try
+        {
+            var returned = InstallerFor(game).EndSession(SavesOf(recipe));
+            if (returned > 0) Log.Write($"{recipe.Id}: {returned} saves apagados pelo jogo voltaram");
+            return returned;
+        }
+        catch (Exception ex) when (ex is InstallException or UnsafePathException)
+        {
+            // Continua pendente: tenta de novo na próxima abertura.
+            Log.Write($"{recipe.Id}: saves não voltaram ({ex.GetType().Name} {(ex as InstallException)?.Failure})");
+            return 0;
+        }
     }
 
     /// <summary>Confere o que dá para conferir antes de gastar a internet da pessoa.</summary>
@@ -218,7 +256,7 @@ public sealed class CoopService
     private static bool IsConfigProblem(Exception ex) => ex is IOException or UnauthorizedAccessException or FormatException or UnsafeLinkException;
 
     /// <returns>Uma tarefa que termina quando o jogo fechar, ou quando ele não abrir no prazo.</returns>
-    public Task<PlayResult> Play(GameStatus status)
+    public async Task<Task<PlayResult>> PlayAsync(GameStatus status)
     {
         var executable = new GameFolder(status.Game!.Folder).Resolve(status.Recipe.Game.Executable);
         if (_options.Environment.IsRunning(executable)) throw new LaunchException(LaunchFailure.AlreadyOpen);
@@ -243,6 +281,7 @@ public sealed class CoopService
             }
         }
 
+        await GuardSavesAsync(status).ConfigureAwait(true);
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
         var started = DateTime.UtcNow;
         _options.Start(info);
@@ -259,7 +298,10 @@ public sealed class CoopService
     private async Task<PlayResult> FinishAsync(GameStatus status, Task<PlayEnd> end, DateTime started, Func<Task<PlayResult>>? keepWaiting = null)
     {
         var how = await end.ConfigureAwait(false);
-        var result = new PlayResult(how, how == PlayEnd.NeverOpened ? ModHealth.Unknown : CheckMod(status, started), how == PlayEnd.NeverOpened ? keepWaiting : null);
+        // Sem abrir, nada mudou. Se ele abrir depois do prazo, quem continua esperando trata do fim.
+        var result = how == PlayEnd.NeverOpened
+            ? new PlayResult(how, ModHealth.Unknown, keepWaiting)
+            : new PlayResult(how, CheckMod(status, started), SavesReturned: await Task.Run(() => ReturnSaves(status.Recipe, status.Game!)).ConfigureAwait(false));
         Log.Write($"{status.Recipe.Id}: {result.End}, mod {result.Mod}");
         return result;
     }
@@ -294,9 +336,21 @@ public sealed class CoopService
         EnsureSteamIsOpen();
         var devices = InstanceArguments.AssignDevices(pads, players).Select(d => d.Device).ToList();
         var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, Settings.Layouts.GetValueOrDefault(status.Recipe.Id));
+        await GuardSavesAsync(status).ConfigureAwait(true);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
         var started = DateTime.UtcNow;
-        var closed = await _options.StartCopies(copies).ConfigureAwait(false);
+        Task closed;
+        try
+        {
+            closed = await _options.StartCopies(copies).ConfigureAwait(false);
+        }
+        catch
+        {
+            // As cópias já foram encerradas: a partida termina aqui.
+            ReturnSaves(status.Recipe, status.Game);
+            throw;
+        }
+
         return FinishAsync(status, WaitCopiesAsync(closed), started);
 
         static async Task<PlayEnd> WaitCopiesAsync(Task closed)

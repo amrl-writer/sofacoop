@@ -43,7 +43,7 @@
   },
   "howToPlay": [
     "Espere todas as telas aparecerem. O SofaCoop vai para a barra de tarefas.",
-    "O jogador 1 cria um jogo NOVO em partida privada. Não use sua campanha: no R.E.P.O., perder pode apagar o save.",
+    "O jogador 1 cria uma partida privada. Se vocês perderem e o jogo apagar um save que já existia, ele volta como estava antes da partida.",
     "Os outros ficam parados no menu principal e entram na sala sozinhos. Se não entrarem, escolham entrar num jogo pelo menu.",
     "Quem usa teclado e mouse clica na própria tela. Controles trocados? Clique em cada tela e aperte F10 até cada um mexer no seu.",
     "F9 liga ou desliga o som da tela que está em uso."
@@ -58,6 +58,12 @@
       "op": "backupPath",
       "root": "localLowAppData",
       "path": "semiwork/Repo"
+    },
+    {
+      "op": "backupPath",
+      "root": "localLowAppData",
+      "path": "semiwork/Repo/saves",
+      "restoreDeleted": true
     }
   ],
   "packages": [

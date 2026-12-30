@@ -45,6 +45,32 @@ public class PlayTests
     }
 
     [AvaloniaFact]
+    public void Save_apagado_pelo_jogo_volta_e_o_launcher_conta()
+    {
+        using var couch = Installed(prepare: """ "prepare": [{ "op": "backupPath", "root": "localLowAppData", "path": "Estudio", "restoreDeleted": true }],""");
+        var save = Path.Combine(couch.Box.UserPath, "Estudio", "save.dat");
+        Open(couch);
+        couch.WaitUntil(() => couch.Started.Count == 1 && couch.Shell.Current is GameScreen);
+        File.Delete(save);
+        WriteLog(couch, "tudo certo\n");
+        couch.GameEnd.SetResult(PlayEnd.Closed);
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Notice == Texts.SaveReturned);
+        Assert.Equal("progresso", File.ReadAllText(save));
+        couch.CheckReadable();
+        couch.Capture("31-save-de-volta");
+    }
+
+    [AvaloniaFact]
+    public void Sem_conseguir_guardar_o_save_o_jogo_nao_abre()
+    {
+        using var couch = Installed(prepare: """ "prepare": [{ "op": "backupPath", "root": "localLowAppData", "path": "Estudio" }],""");
+        using var busy = new FileStream(Path.Combine(couch.Box.UserPath, "Estudio", "save.dat"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        Open(couch);
+        couch.WaitUntil(() => couch.Shell.Current is ErrorScreen);
+        Assert.Empty(couch.Started);
+    }
+
+    [AvaloniaFact]
     public void Registro_de_partida_antiga_nao_vale()
     {
         using var couch = Installed();
@@ -242,9 +268,9 @@ public class PlayTests
 
     private const string LayoutLaunch = """{ "kind": "steam", "layout": { "file": "BepInEx/config/mod.cfg", "section": "Layout", "key": "SplitMode", "standard": "SideBySide", "alternate": "TopBottom" } }""";
 
-    private static Couch Installed(string launch = """{ "kind": "steam" }""")
+    private static Couch Installed(string launch = """{ "kind": "steam" }""", string prepare = "")
     {
-        var couch = new Couch(launch: launch);
+        var couch = new Couch(launch: launch, extraRecipeField: prepare);
         couch.Press(PadButtons.A);
         couch.Choose(Texts.InstallCoop);
         couch.Choose(Texts.PlanStart);

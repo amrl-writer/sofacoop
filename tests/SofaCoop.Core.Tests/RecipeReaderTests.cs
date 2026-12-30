@@ -36,6 +36,8 @@ public class RecipeReaderTests
     [InlineData("""{"op":"conflictFile","path":"x","reason":" "}""")]
     [InlineData("""{"op":"backupPath","root":"localAppData","path":"."}""")]
     [InlineData("""{"op":"backupPath","root":"windows","path":"x"}""")]
+    [InlineData("""{"op":"backupPath","root":"localAppData","path":"x","restoreDeleted":"sim"}""")]
+    [InlineData("""{"op":"backupPath","root":"localAppData","path":"x","restoreFrom":"C:/fora"}""")]
     public void Read_operacao_fora_da_lista_ou_perigosa_recusa(string operation) =>
         Assert.Throws<RecipeException>(() => TestRecipes.WithInstall($"[{operation}]"));
 

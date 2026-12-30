@@ -222,6 +222,7 @@
   <data name="InfoTogether" xml:space="preserve"><value>Mesma tela: todos juntos na mesma imagem. Já vem no jogo, sem mod.</value></data>
   <data name="PlayNeverOpened" xml:space="preserve"><value>O jogo não abriu em 3 minutos. Veja se a Steam está atualizando ou fazendo alguma pergunta, como DX11 ou DX12.</value></data>
   <data name="PlayProgramNeverOpened" xml:space="preserve"><value>O programa não abriu, ou fechou na hora. Remova e instale de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
+  <data name="SaveReturned" xml:space="preserve"><value>O jogo apagou um save que você já tinha. O SofaCoop o trouxe de volta.</value></data>
   <data name="PlayClosedEarly" xml:space="preserve"><value>O jogo fechou logo depois de abrir. Tente de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
   <data name="PlayModBroken" xml:space="preserve"><value>O mod não combina com esta versão do jogo. É comum depois de uma atualização. Procure um mod mais novo ou volte ao original.</value></data>
   <data name="PlayModMissing" xml:space="preserve"><value>O jogo abriu sem o mod. Costuma ser o antivírus. Volte ao original e instale de novo.</value></data>

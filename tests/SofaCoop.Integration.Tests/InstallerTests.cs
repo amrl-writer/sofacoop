@@ -331,6 +331,11 @@ public class InstallerTests
             _real.MoveReplace(source, destination);
             if (destination.EndsWith("a.dll", StringComparison.Ordinal)) File.Delete(destination);
         }
+
+        public void MoveNew(string source, string destination)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
 

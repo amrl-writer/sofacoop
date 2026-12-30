@@ -40,7 +40,7 @@ Precisa de: R.E.P.O. instalado pela Steam, Steam aberta **e com a conta escolhid
 | 4 | **Abrir a página da Photon**, crie a conta, um aplicativo **Photon PUN**, e copie o App ID | |
 | 5 | **Já copiei o código** | Vai para os controles e mostra quem usa qual. Em **Jogadores**, escolha quantos vão jogar |
 | 6 | **Abrir o jogo** e não mexa | Duas janelas, lado a lado, uma depois da outra. O SofaCoop vai para a barra de tarefas |
-| 7 | O jogador 1 cria um **jogo novo** em partida privada. Não use sua campanha: perder pode apagar o save | O jogador 2, parado no menu principal, entra sozinho na mesma sala. Se não entrar, escolha entrar num jogo pelo menu dele |
+| 7 | O jogador 1 cria um **jogo novo** em partida privada. Se o jogo apagar um save que já existia, o SofaCoop o traz de volta ao fechar | O jogador 2, parado no menu principal, entra sozinho na mesma sala. Se não entrar, escolha entrar num jogo pelo menu dele |
 | 8 | Joguem 10 minutos | Cada controle mexe só no seu personagem. Trocados? Clique em cada tela e aperte **F10** até acertar |
 | 9 | Compre uma melhoria só com o jogador 1 | Só ele fica com ela. As duas cópias usam a mesma conta Steam, então anote se o outro também ganhou |
 | 10 | Feche as duas. O SofaCoop volta sozinho para a tela. Escolha **Voltar ao original** | O jogo volta a abrir sem mod |

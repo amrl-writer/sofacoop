@@ -26,6 +26,7 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
     public string SavesFolder => Path.Combine(Folder, "saves");
     public string SetAsideFolder => Path.Combine(Folder, "guardados");
     private string JournalPath => Path.Combine(Folder, "journal.json");
+    private string SessionPath => Path.Combine(Folder, "partida.json");
     private string InstalledPath => Path.Combine(Folder, "installed.json");
 
     public InstallRecord? ReadInstalled() => Read<InstallRecord>(InstalledPath);
@@ -35,6 +36,23 @@ public sealed class StateStore(string root, string gameFolder, IDisk disk)
     public void WritePending(PendingOperation pending) => Write(JournalPath, pending);
 
     public void WriteInstalled(InstallRecord record) => Write(InstalledPath, record);
+
+    /// <summary>Registro ilegível vale como nenhum: travar o jogo por causa dele não protege save algum.</summary>
+    public PlaySession? ReadSession()
+    {
+        try
+        {
+            return Read<PlaySession>(SessionPath);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public void WriteSession(PlaySession session) => Write(SessionPath, session);
+
+    public void DeleteSession() => DeleteIfExists(SessionPath);
 
     public void DeletePending() => DeleteIfExists(JournalPath);
 

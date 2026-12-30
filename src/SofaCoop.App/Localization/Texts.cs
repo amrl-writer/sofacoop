@@ -171,6 +171,7 @@ public static class Texts
     public static string PlayNeverOpened => Get();
     public static string PlayProgramNeverOpened => Get();
     public static string PlayClosedEarly => Get();
+    public static string SaveReturned => Get();
     public static string PlayModBroken => Get();
     public static string PlayModMissing => Get();
 

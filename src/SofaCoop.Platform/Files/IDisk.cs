@@ -17,6 +17,9 @@ public interface IDisk
     /// <summary>Troca o destino de uma vez: ou fica o antigo inteiro, ou o novo inteiro.</summary>
     void MoveReplace(string source, string destination);
 
+    /// <summary>Como <see cref="MoveReplace"/>, mas falha se o destino já existe.</summary>
+    void MoveNew(string source, string destination);
+
     void DeleteFile(string path);
 
     void DeleteEmptyDirectory(string path);
@@ -45,6 +48,8 @@ public sealed class WindowsDisk : IDisk
         ClearReadOnly(destination);
         File.Move(source, destination, overwrite: true);
     }
+
+    public void MoveNew(string source, string destination) => File.Move(source, destination, overwrite: false);
 
     public void DeleteFile(string path)
     {

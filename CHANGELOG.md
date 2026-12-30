@@ -5,6 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ## [Não lançado]
 
 ### Adicionado
+- Os saves são copiados antes de cada partida. No R.E.P.O., um save que o jogo apagou volta sozinho.
 - Tela inicial nova: arte do jogo na tela toda, abas e uma fileira de capas em pé. LB e RB trocam de lista.
 - Capas buscadas no servidor de imagens da Steam quando não estão no computador, e pôster próprio para o que não tem capa.
 - A busca mostra capas e acha também os jogos conhecidos sem coop declarado na loja, como Dark Souls.

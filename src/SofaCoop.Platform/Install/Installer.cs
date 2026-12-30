@@ -42,6 +42,7 @@ public sealed class Installer
     private readonly IDisk _disk;
     private readonly InstallEnvironment _environment;
     private readonly TimeProvider _time;
+    private readonly SaveKeeper _saves;
 
     public Installer(string stateRoot, GameFolder game, IDisk? disk = null, InstallEnvironment? environment = null, TimeProvider? time = null)
     {
@@ -50,6 +51,7 @@ public sealed class Installer
         _state = new StateStore(stateRoot, game.Root, _disk);
         _environment = environment ?? new InstallEnvironment();
         _time = time ?? TimeProvider.System;
+        _saves = new SaveKeeper(_state, _game, _disk, _environment, _time);
     }
 
     private string ProbePath => Path.Combine(_game.Root, "sofacoop-teste" + TemporarySuffix);
@@ -98,6 +100,41 @@ public sealed class Installer
             }
 
             if (failure is null) throw;
+            throw failure;
+        }
+    }
+
+    /// <summary>Uma partida abriu e o fim dela ainda não foi tratado, por exemplo porque o launcher fechou antes.</summary>
+    public bool HasOpenSession => _state.ReadSession() is not null;
+
+    /// <summary>Chamar antes de abrir o jogo. Se não der para guardar os saves, falha, e o jogo não deve abrir.</summary>
+    /// <returns>Quantos saves apagados numa partida anterior voltaram agora.</returns>
+    public int BeginSession(IReadOnlyList<BackupPathOperation> saves)
+    {
+        using var _ = _state.Lock();
+        try
+        {
+            var returned = _saves.End(saves);
+            _saves.Begin(saves);
+            return returned;
+        }
+        catch (Exception ex) when (Translate(ex) is { } failure)
+        {
+            throw failure;
+        }
+    }
+
+    /// <summary>Chamar com o jogo já fechado.</summary>
+    /// <returns>Quantos saves apagados durante a partida voltaram.</returns>
+    public int EndSession(IReadOnlyList<BackupPathOperation> saves)
+    {
+        using var _ = _state.Lock();
+        try
+        {
+            return _saves.End(saves);
+        }
+        catch (Exception ex) when (Translate(ex) is { } failure)
+        {
             throw failure;
         }
     }
@@ -210,7 +247,7 @@ public sealed class Installer
         _disk.CreateDirectory(_state.StagingFolder);
         _disk.CreateDirectory(_state.BackupFolder);
         var now = _time.GetUtcNow();
-        var saves = BackUpSaves(plan, now);
+        var saves = _saves.Copy(plan.Backups, Path.Combine(_state.SavesFolder, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)));
 
         var files = new List<FileRecord>();
         var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -368,63 +405,6 @@ public sealed class Installer
             .SelectMany(d => Directory.EnumerateFiles(d, "*", options))
             .Select(f => Path.GetRelativePath(_game.Root, f).Replace('\\', '/'))
             .Distinct(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private List<string> BackUpSaves(InstallPlan plan, DateTimeOffset now)
-    {
-        var result = new List<string>();
-        foreach (var operation in plan.Backups)
-        {
-            IReadOnlyList<GameFolder> roots = operation.Root == BackupRoot.Game ? [_game] : [.. _environment.BackupRootFolders(operation.Root).Select(f => new GameFolder(f))];
-            foreach (var root in roots)
-            {
-                try
-                {
-                    if (operation.Root == BackupRoot.SteamCloud) CheckReadable(root.Resolve(operation.Path));
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnsafeLinkException)
-                {
-                    // Seguir sem o backup arriscaria o save. A causa comum é a Steam estar gravando nele.
-                    throw new InstallException(InstallFailure.CloudSaveBusy, ex.Message, ex);
-                }
-
-                BackUp(root, operation);
-            }
-        }
-
-        return result;
-
-        void BackUp(GameFolder root, BackupPathOperation operation)
-        {
-            var source = root.Resolve(operation.Path);
-            // Contas diferentes têm os mesmos nomes de arquivo.
-            var account = operation.Root == BackupRoot.SteamCloud ? Path.GetFileName(root.Root) : "";
-            var destination = Path.Combine(_state.SavesFolder, now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), operation.Root.ToString(), account, operation.Path.Value);
-            if (File.Exists(source)) CopyInto(source, destination);
-            else if (Directory.Exists(source))
-            {
-                foreach (var file in FilesIn(source)) CopyInto(file, Path.Combine(destination, Path.GetRelativePath(source, file)));
-            }
-            else return; // A pessoa ainda não jogou: não há save para guardar.
-
-            result.Add(destination);
-        }
-    }
-
-    private static IEnumerable<string> FilesIn(string folder) =>
-        Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false });
-
-    /// <summary>Separado da cópia, para disco cheio não aparecer como save em uso.</summary>
-    private static void CheckReadable(string source)
-    {
-        foreach (var file in File.Exists(source) ? [source] : Directory.Exists(source) ? FilesIn(source) : [])
-            using (File.OpenHandle(file, FileMode.Open, FileAccess.Read, FileShare.Read)) { }
-    }
-
-    private void CopyInto(string source, string destination)
-    {
-        _disk.CreateDirectory(Path.GetDirectoryName(destination)!);
-        _disk.Copy(source, destination);
     }
 
     private void AddMissingFolders(SafeRelativePath file, SortedSet<string> folders)

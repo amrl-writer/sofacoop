@@ -159,7 +159,8 @@ public sealed record RequireFileOperation(SafeRelativePath Path) : RecipeOperati
 
 public sealed record ConflictFileOperation(SafeRelativePath Path, string Reason) : RecipeOperation;
 
-public sealed record BackupPathOperation(BackupRoot Root, SafeRelativePath Path) : RecipeOperation;
+/// <param name="RestoreDeleted">Save que existia antes da partida e sumiu durante ela volta sozinho. Para jogo que apaga o save quando a pessoa perde.</param>
+public sealed record BackupPathOperation(BackupRoot Root, SafeRelativePath Path, bool RestoreDeleted = false) : RecipeOperation;
 
 public enum BackupRoot
 {
