@@ -17,12 +17,12 @@ Precisa de: PEAK instalado pela Steam, 2 controles e outra pessoa.
 | 3 | Escolha **PEAK** | Aparece **Instalar coop**, e não "Jogo não encontrado" |
 | 4 | **Instalar coop**, depois **Baixar e instalar** | Em menos de 1 minuto: "Pronto. Está instalado." |
 | 5 | **Jogar em coop**, com os 2 controles ligados | Os 2 aparecem como conectados |
-| 6 | **Abrir o jogo** | A Steam pode perguntar entre DX12 e DX11: escolha DX12. O PEAK abre. No menu há o botão **Split the screen** |
+| 6 | **Abrir o jogo** | O PEAK abre. Se a Steam perguntar entre DX12 e DX11, escolha DX12. No menu há o botão **Split the screen** |
 | 7 | Entre com os 2 controles e jogue 10 minutos | Cada um controla o seu personagem, na sua metade da tela |
 | 8 | Feche o jogo e escolha **Voltar ao original** no SofaCoop | Pergunta sobre arquivos que mudaram. Escolha **Guardar fora do jogo e voltar ao original** |
 | 9 | Abra o PEAK pela Steam | O botão **Split the screen** sumiu, e seu progresso continua lá |
 
-Anote também: quantos quadros por segundo, se algum controle foi confundido e se o som ficou estranho. O autor do mod só testou no Steam Deck, então o passo 6 é o mais importante.
+Anote também: quantos quadros por segundo, se algum controle foi confundido e se o som ficou estranho. O teste automático já passou neste jogo com 2 e 3 jogadores. Com 4, a mochila do jogador 4 falhou. O que falta é o passo 7, com gente e controles de verdade.
 
 Se o jogo fechar sozinho no passo 6, o pacote BepInEx recomenda pôr `-dx12` nas opções de inicialização do PEAK, na Steam. Teste isso e conte o resultado.
 

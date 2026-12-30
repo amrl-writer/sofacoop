@@ -12,7 +12,8 @@
     "No menu do PEAK, escolha \"Split the screen\".",
     "Cada pessoa aperta A no próprio controle.",
     "Com todos dentro, o jogador 1 aperta Start.",
-    "Com 2 ou 3 pessoas, escolha a divisão da tela com esquerda e direita, e aperte A."
+    "Com 2 ou 3 pessoas, escolha a divisão da tela com esquerda e direita, e aperte A.",
+    "Com 4 pessoas, a mochila do jogador 4 falhou nos testes automáticos, e o jogo fica mais lento."
   ],
   "prepare": [
     { "op": "requireFile", "path": "PEAK_Data/ScriptingAssemblies.json" },

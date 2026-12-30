@@ -28,9 +28,17 @@
 - **Falhas ao abrir**: jogo que não abre, fecha cedo, já está aberto, Steam sem conta, mod incompatível e mod que não carregou. Cada uma com a sua mensagem (jogo falso).
 - **Carregadores de verdade** (2026-12-29): os pacotes do PEAK e do Gang Beasts rodaram dentro de outro jogo em Unity, pelo launcher. Os dois carregadores funcionam neste PC, o antivírus não bloqueou, e o launcher percebeu que o mod não era daquele jogo.
 - **Tipo de tela**: nas 14 receitas. Na busca, 1.208 dos 9.405 jogos locais têm o tipo; nos outros aparece "tipo não informado".
+- **PEAK de verdade** (2026-12-30, versão 3.2.0, build 27441198, RTX 4050 Laptop, janela 1280x720), pelo teste automático do mod com controles simulados, instalado pelo código do launcher:
+  - 2 jogadores: 25 de 25 passos, mais escalada (21) e perigos (26, dos quais 2 pulados pelo mod). Média de 42 quadros por segundo na ilha.
+  - 3 jogadores: 29 de 29, média de 21 quadros por segundo.
+  - 4 jogadores: 31 de 33, nas duas rodadas, média de 21 a 22. Falhou guardar item na mochila do jogador 3 e o jogador 4 vestir a mochila. É do mod, não do launcher.
+  - A tela de entrada do mod, com 3 e com 4 controles simulados.
+  - Pela Steam de verdade: abriu em DX12 sem perguntar nada, o mod carregou e o launcher percebeu o fechamento.
+  - Voltar ao original deixou a pasta do jogo idêntica.
 
 ## Não testado
-- PEAK e Gang Beasts **de verdade**: nenhum está instalado. O mod do PEAK é anterior à versão 3.2.0 do jogo (2026-12-18) e pode não combinar.
+- PEAK com pessoas e controles reais, em tela cheia, e uma partida inteira. Por isso a receita continua `experimental` e `testedGameBuilds` continua vazio.
+- Gang Beasts **de verdade**: não está instalado.
 - Gang Beasts com mais de 4 controles. O autor do mod diz ter testado com 8 de Xbox. O MelonLoader foi testado num jogo Mono; o Gang Beasts é IL2CPP e faz downloads na primeira abertura.
 - Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
 - Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita e agora espera até 3 s o programa terminar de fechar, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
@@ -41,18 +49,18 @@
 - Reconhecer controle virtual do DS4Windows. O código compara o aparelho pai, mas não havia um para testar.
 - Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
-- Nada foi testado num jogo real. O autor do mod do PEAK só testou no Steam Deck.
 - Controle físico e leitura a 3 metros numa TV.
 - Queda de energia de verdade. A simulação interrompe as operações do programa, não o disco físico.
 
 ## Ambiente
-- PEAK, Elden Ring, DS3 e DSR **não** estão instalados na máquina de desenvolvimento.
+- PEAK está instalado na máquina de desenvolvimento. Elden Ring, DS3 e DSR **não**.
+- O PEAK 3.2.0 apaga ao abrir o save rápido (`quicksave.peak`) de versões antigas, com ou sem mod. O backup do launcher guarda uma cópia.
 - SDK do .NET 10 instalado na pasta do usuário, fora do PATH. Para abrir com dois cliques, gere o programa pronto: `dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop`.
 - `main` sem proteção: o plano da conta não permite em repositório privado (ADR 0003).
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
-- PEAK instalado: rodar o teste automático do próprio mod, sem controles. Argumentos `-splitscreen-autotest -players 2`; o resultado sai em `LocalLow/LandCrab/PEAK/splitscreen-test.json`.
+- PEAK: jogar em dois com controles de verdade (roteiro abaixo). Para repetir o teste automático do mod: `-splitscreen-autotest -players 2`, também com `-climb-test`, `-hazard-test` ou `-setup-shot`.
 - Pratfall continua só online: não há mod local. Duas cópias só dá para tentar com o jogo instalado.
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
 - Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
