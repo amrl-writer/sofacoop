@@ -34,15 +34,15 @@ No programa, isso é feito pela peça do ADR 0018.
 
 **Medido em 2026-12-30, no protótipo:** movimento do mouse, clique, teclado e controle, com cada janela em primeiro plano, nos menus, no mundo e com a sessão de coop ligada. A diferença média de imagem, durante a sessão:
 
-| Aparelho | Tela do dono | Outra tela |
+| Aparelho | Tela 1 | Tela 2 |
 |---|---|---|
-| Nada (tela parada) | 0,4 a 1,2 | 0,4 a 1,2 |
-| Tecla, clique e mouse | 0,3 a 1,1 | 0,3 a 1,1 |
-| Câmera pelo controle 1 | 46 e 54 | 0,4 e 0,5 |
-| Câmera pelo controle 2 | 23 e 54 | 1,1 e 2,6 |
+| Nada (tela parada) | 0,58 a 1,18 | 0,37 a 0,55 |
+| Tecla, clique e mouse | 0,71 a 1,12 | 0,34 a 0,63 |
+| Câmera pelo controle 1 | 46,38 e 53,86 | 0,48 e 0,42 |
+| Câmera pelo controle 2 | 1,08 e 2,61 | 22,53 e 54,00 |
 
-O 2,6 é um pouco mais que a tela parada. O outro personagem está no mesmo mundo, então a cena pode mudar sem a câmera girar; a causa não foi conferida.
+O 2,61 é mais que o dobro da tela 1 parada, e a causa não foi conferida. Pode ser o cenário ou o outro personagem, que está no mesmo mundo. Pela regra acima, essa leitura precisa ser repetida antes de liberar o jogo.
 
 Contraprova, só nos menus: sem o isolamento, a tecla E mudou a tela em 9,5 e o clique em 9,1.
 
-**Falta:** repetir com a peça do ADR 0018, que é a que vai no programa. O protótipo usou scripts próprios. Por isso o Dark Souls III ainda não tem receita nem `inputIsolatedOn`.
+**Falta:** repetir tudo com a peça do ADR 0018, que é a que vai no programa. O protótipo usou scripts próprios. Por isso o Dark Souls III ainda não tem receita nem `inputIsolatedOn`.
