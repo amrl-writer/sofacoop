@@ -58,6 +58,20 @@ public static class ConfigEditor
         return string.Join(newline, lines);
     }
 
+    /// <returns>Nulo se a seção ou a chave não existir.</returns>
+    public static string? GetIni(string text, string section, string key)
+    {
+        var inside = false;
+        foreach (var line in text.ReplaceLineEndings("\n").Split('\n'))
+        {
+            var equals = line.IndexOf('=', StringComparison.Ordinal);
+            if (IsSection(line)) inside = SectionName(line).Equals(section, StringComparison.OrdinalIgnoreCase);
+            else if (inside && equals > 0 && line[..equals].Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) return line[(equals + 1)..].Trim();
+        }
+
+        return null;
+    }
+
     public static string SetJson(string text, IReadOnlyList<string> path, JsonElement value)
     {
         JsonObject root;

@@ -67,7 +67,7 @@ public sealed class PadsScreen : Screen
 
     public ActionCommand OtherLayout { get; }
 
-    private SplitLayout Layout => Shell.Service.Settings.Layouts.GetValueOrDefault(_status!.Recipe.Id);
+    private SplitLayout Layout => Shell.Service.GetLayout(_status!);
 
     public IReadOnlyList<ScreenAction> Actions { get; }
 

@@ -56,6 +56,15 @@ public static class GameLauncher
         return new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = game.Root };
     }
 
+    /// <summary>A divisão que está na configuração do mod. Sem arquivo ou sem o valor, é a padrão.</summary>
+    public static SplitLayout ReadLayout(LayoutSetting setting, GameFolder game)
+    {
+        var path = game.Resolve(setting.File);
+        if (!File.Exists(path)) return SplitLayout.Standard;
+        var value = ConfigEditor.GetIni(ConfigEditor.Decode(File.ReadAllBytes(path)), setting.Section, setting.Key);
+        return setting.Alternate.Equals(value, StringComparison.OrdinalIgnoreCase) ? SplitLayout.Alternate : SplitLayout.Standard;
+    }
+
     /// <summary>Escreve a divisão da tela na configuração do mod, sem mexer no resto do arquivo.</summary>
     public static void WriteLayout(LayoutSetting setting, GameFolder game, SplitLayout layout)
     {

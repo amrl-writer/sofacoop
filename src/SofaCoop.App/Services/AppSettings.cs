@@ -8,10 +8,10 @@ public sealed class AppSettings
     public bool FullScreen { get; set; } = true;
 
     /// <summary>Pastas apontadas pela pessoa, por App ID.</summary>
-    public Dictionary<uint, string> GameFolders { get; init; } = [];
+    public Dictionary<uint, string> GameFolders { get; init => field = value ?? []; } = [];
 
     /// <summary>Divisão da tela escolhida em cada receita. Sem escolha, vale a do mod.</summary>
-    public Dictionary<string, SplitLayout> Layouts { get; init; } = [];
+    public Dictionary<string, SplitLayout> Layouts { get; init => field = value ?? []; } = [];
 
     /// <summary>Código gratuito da pessoa na Photon. Identifica o aplicativo dela; não é senha.</summary>
     public string? PhotonAppId { get; set; }

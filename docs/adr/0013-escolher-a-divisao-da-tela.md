@@ -14,7 +14,7 @@ A tela **Controles**, antes de abrir o jogo, ganhou o botão **Divisão da tela*
 
 `launch.layout`, só com `kind` = `steam`: `file`, `section`, `key`, `standard` e `alternate`. É o mesmo tipo de edição do `writeIni`, mas feita ao abrir o jogo, fora do diário da instalação. Por isso é mais presa: só escreve em `BepInEx/config/*.cfg`, sem subpasta, e os dois valores são fixos na receita.
 
-Sem escolha, o arquivo não é tocado: vale o que o mod ou a pessoa puser. Se o arquivo não puder ser lido ou gravado, o jogo abre assim mesmo e o registro anota. Ao voltar ao original, ele é tratado como qualquer arquivo criado ou mudado depois da instalação.
+Sem escolha, o arquivo não é tocado: vale o que o mod ou a pessoa puser, e o botão mostra esse valor. Se o arquivo não puder ser lido ou gravado, o jogo abre assim mesmo e o registro anota. Ao voltar ao original, ele é tratado como qualquer arquivo criado ou mudado depois da instalação.
 
 ## Não testado
 

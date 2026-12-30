@@ -110,7 +110,8 @@ public static partial class RecipeReader
         && IsSingleLine(key) && key.Length > 0 && !key.Contains('=', StringComparison.Ordinal)
         && IsSingleLine(value);
 
-    private static bool IsSingleLine(string text) => !text.Any(char.IsControl);
+    /// <summary>U+2028 e U+2029 não são controle, mas quebram linha na edição seguinte do arquivo.</summary>
+    private static bool IsSingleLine(string text) => !text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029');
 
     private static bool IsExe(SafeRelativePath path) => path.Value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 

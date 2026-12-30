@@ -63,6 +63,8 @@ public class RecipeReaderTests
     [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s]","key":"k","standard":"a","alternate":"b"}""")]
     [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a"}""")]
     [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b","extra":1}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b\u2028[outra]"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a\u2029k2 = 1","alternate":"b"}""")]
     public void Divisao_da_tela_nao_escreve_fora_da_configuracao_dos_mods(string layout)
     {
         var json = TestRecipes.Valid();

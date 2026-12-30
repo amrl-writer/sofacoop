@@ -193,7 +193,54 @@ public class PlayTests
         Open(couch);
         Assert.Single(couch.Started);
         Assert.Equal([0xFF, 0xFE, 0x41], File.ReadAllBytes(config));
+        Assert.Contains("divisão da tela não foi gravada (FormatException)", couch.Service.BuildDiagnostics(0), StringComparison.Ordinal);
     }
+
+    [AvaloniaFact]
+    public void Pasta_de_configuracao_que_e_um_atalho_nao_e_seguida_e_o_jogo_abre()
+    {
+        using var couch = Installed(LayoutLaunch);
+        var outside = Directory.CreateDirectory(Path.Combine(couch.Box.StatePath, "fora")).FullName;
+        var link = Path.Combine(couch.GamePath, "BepInEx", "config");
+        Assert.True(System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", link, outside]) { CreateNoWindow = true })!.WaitForExit(5000));
+        Assert.True(Directory.Exists(link));
+        try
+        {
+            couch.Service.Settings.Layouts["jogo-falso"] = Core.Launch.SplitLayout.Alternate;
+            Open(couch);
+            Assert.Single(couch.Started);
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Divisao_ja_posta_a_mao_aparece_no_botao()
+    {
+        using var couch = Installed(LayoutLaunch);
+        var config = Path.Combine(couch.GamePath, "BepInEx", "config", "mod.cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(config)!);
+        File.WriteAllText(config, "[Layout]\nSplitMode = TopBottom\n");
+        couch.Choose(Texts.PlayCoop);
+        couch.Choose(Texts.Format(Texts.LayoutChoice, Texts.LayoutStacked));
+        Assert.Equal(Core.Launch.SplitLayout.Standard, couch.Service.Settings.Layouts["jogo-falso"]);
+    }
+
+    [Fact]
+    public void Preferencias_com_listas_nulas_nao_quebram()
+    {
+        using var box = new Integration.Tests.Sandbox();
+        var path = Path.Combine(Directory.CreateDirectory(box.StatePath).FullName, "settings.json");
+        File.WriteAllText(path, """{ "Layouts": null, "GameFolders": null }""");
+        var settings = Services.AppSettings.Load(path);
+        Assert.Empty(settings.Layouts);
+        Assert.Empty(settings.GameFolders);
+    }
+
+    private const string LayoutLaunch = """{ "kind": "steam", "layout": { "file": "BepInEx/config/mod.cfg", "section": "Layout", "key": "SplitMode", "standard": "SideBySide", "alternate": "TopBottom" } }""";
 
     private static Couch Installed(string launch = """{ "kind": "steam" }""")
     {

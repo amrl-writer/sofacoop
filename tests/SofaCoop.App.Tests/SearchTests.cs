@@ -225,6 +225,13 @@ public class SearchTests
 
         // Da segunda vez vai direto.
         couch.Choose(Texts.PlayCoop);
-        couch.Expect<PadsScreen>();
+        var pads = couch.Expect<PadsScreen>();
+        Assert.NotNull(pads.LayoutLabel);
+        // Com quatro só há a grade: o botão some, e o controle continua no outro.
+        couch.Choose(Texts.Format(Texts.PlayersCount, 2));
+        couch.Choose(Texts.Format(Texts.PlayersCount, 3));
+        Assert.Null(pads.LayoutLabel);
+        couch.Choose(Texts.Format(Texts.PlayersCount, 4));
+        Assert.NotNull(pads.LayoutLabel);
     }
 }

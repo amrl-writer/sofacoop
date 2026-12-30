@@ -196,6 +196,23 @@ public sealed class CoopService
         return report;
     }
 
+    /// <summary>A divisão da tela escolhida ou, sem escolha, a que já está na configuração do mod.</summary>
+    public SplitLayout GetLayout(GameStatus status)
+    {
+        if (Settings.Layouts.TryGetValue(status.Recipe.Id, out var chosen)) return chosen;
+        if (status.Recipe.Launch.Layout is not { } setting || status.Game is null) return SplitLayout.Standard;
+        try
+        {
+            return GameLauncher.ReadLayout(setting, new GameFolder(status.Game.Folder));
+        }
+        catch (Exception ex) when (IsConfigProblem(ex))
+        {
+            return SplitLayout.Standard;
+        }
+    }
+
+    private static bool IsConfigProblem(Exception ex) => ex is IOException or UnauthorizedAccessException or FormatException or UnsafeLinkException;
+
     /// <returns>Uma tarefa que termina quando o jogo fechar, ou quando ele não abrir no prazo.</returns>
     public Task<PlayResult> Play(GameStatus status)
     {
@@ -215,7 +232,7 @@ public sealed class CoopService
             {
                 GameLauncher.WriteLayout(setting, new GameFolder(status.Game.Folder), layout);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
+            catch (Exception ex) when (IsConfigProblem(ex))
             {
                 // A divisão errada não impede de jogar.
                 Log.Write($"{status.Recipe.Id}: divisão da tela não foi gravada ({ex.GetType().Name})");

@@ -7,6 +7,13 @@ namespace SofaCoop.Core.Tests;
 public class ConfigEditorTests
 {
     [Theory]
+    [InlineData("[A]\nk = 1\n[B]\nk = 2", "2")]
+    [InlineData("[b]\r\n K=x=y ", "x=y")]
+    [InlineData("k = 1\n[A]\nk = 2\n[B]\n# k", null)]
+    [InlineData("", null)]
+    public void GetIni_so_le_a_secao_pedida(string text, string? expected) => Assert.Equal(expected, ConfigEditor.GetIni(text, "B", "k"));
+
+    [Theory]
     [InlineData("; nota\r\n[A]\r\nk=1\r\n", "A", "; nota\r\n[A]\r\nk = 9\r\n")]
     [InlineData("[A]\nx = 1\n\n[B]\nk = 2\n", "A", "[A]\nx = 1\nk = 9\n\n[B]\nk = 2\n")]
     [InlineData("[B]\nk = 2\n", "A", "[B]\nk = 2\n\n[A]\nk = 9\n")]
