@@ -25,15 +25,53 @@ public sealed class ZipPackage : IPackageContents, IDisposable
 
     public IReadOnlyList<PackageEntry> Entries { get; }
 
-    public static ZipPackage Open(string path, string expectedSha256, ArchiveLimits limits)
+    /// <summary>Zip ou 7z, pelo começo do arquivo. O hash é conferido antes de interpretar qualquer coisa.</summary>
+    public static IPackageContents OpenAny(string path, string expectedSha256, ArchiveLimits limits)
+    {
+        var stream = Verify(path, expectedSha256);
+        Span<byte> start = stackalloc byte[6];
+        var read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        stream.Position = 0;
+        if (read == start.Length && start.SequenceEqual<byte>([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]))
+        {
+            try
+            {
+                return new SevenZipPackage(stream, limits);
+            }
+            catch
+            {
+                stream.Dispose();
+                throw;
+            }
+        }
+
+        stream.Dispose();
+        return Open(path, expectedSha256, limits);
+    }
+
+    private static FileStream Verify(string path, string expectedSha256)
     {
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        ZipArchive? archive = null;
         try
         {
             var actual = FileHash.Compute(stream);
             if (!actual.Equals(expectedSha256, StringComparison.OrdinalIgnoreCase)) throw new HashMismatchException(expectedSha256, actual);
             stream.Position = 0;
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
+    public static ZipPackage Open(string path, string expectedSha256, ArchiveLimits limits)
+    {
+        var stream = Verify(path, expectedSha256);
+        ZipArchive? archive = null;
+        try
+        {
             archive = new ZipArchive(stream, ZipArchiveMode.Read);
             var raw = archive.Entries.Select(e => new RawArchiveEntry(e.FullName, e.Length, e.CompressedLength, e.ExternalAttributes)).ToList();
             var files = ArchivePolicy.Check(raw, limits);
@@ -52,37 +90,4 @@ public sealed class ZipPackage : IPackageContents, IDisposable
     public Stream Open(SafeRelativePath path) => new ExactLengthStream(_entries[path].Open(), _entries[path].Length);
 
     public void Dispose() => _archive.Dispose();
-
-    private sealed class ExactLengthStream(Stream inner, long declared) : Stream
-    {
-        private long _read;
-
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => _read; set => throw new NotSupportedException(); }
-
-        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
-
-        public override int Read(Span<byte> buffer)
-        {
-            var n = inner.Read(buffer);
-            _read += n;
-            if (_read > declared || (n == 0 && buffer.Length > 0 && _read != declared))
-                throw new UnsafeArchiveException("tamanho real diferente do declarado");
-            return n;
-        }
-
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) inner.Dispose();
-            base.Dispose(disposing);
-        }
-    }
 }

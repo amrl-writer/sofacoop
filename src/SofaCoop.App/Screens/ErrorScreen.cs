@@ -61,6 +61,7 @@ public sealed class ErrorScreen : Screen
             DriverException e => (e.Failure.ToString(), null),
             LaunchException e => (e.Failure.ToString(), null),
             PlanException e => (e.Problems[0].Kind.ToString(), e.Problems[0].Kind == PlanProblemKind.ConflictingFile ? e.Problems[0].Detail : e.Problems[0].Path.ToString()),
+            ManualDownloadException => ("ManualDownload", null),
             GameNotReadyException => ("GameNotReady", null),
             HashMismatchException => (nameof(DownloadFailure.HashMismatch), null),
             UnsafeArchiveException or UnsafePathException or InvalidDataException => (nameof(InstallFailure.PackageCorrupt), null),

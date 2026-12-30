@@ -54,7 +54,14 @@ public static partial class RecipeReader
         if (r.Screen is null == standalone) yield return "screen é obrigatória em standalone e proibida fora dele";
         if (standalone && r.Status != RecipeStatus.Broken && (r.Launch.Kind != LaunchKind.ModLauncher || r.Launch.Path != r.Game.Executable))
             yield return "standalone abre o próprio game.executable, por modLauncher";
-        if ((r.Launch.Kind == LaunchKind.MultiInstance) != (r.Launch.Arguments.Count > 0)) yield return "launch.arguments só vale para multiInstance, e é obrigatório nele";
+        if (r.Launch.Kind == LaunchKind.MultiInstance ? r.Launch.Arguments.Count == 0 && r.Launch.Copies is null : r.Launch.Arguments.Count > 0)
+            yield return "launch.arguments só vale para multiInstance, e é obrigatório nele quando não há copies";
+        if (r.Launch.Copies is { } copies)
+        {
+            if (r.Launch.Kind != LaunchKind.MultiInstance) yield return "launch.copies só vale para multiInstance";
+            foreach (var problem in copies.FindProblems()) yield return problem;
+        }
+
         if (r.Launch.Kind == LaunchKind.MultiInstance && (r.Mode != CoopMode.DualInstance || r.Players.Max > InstanceLayout.MaxInstances))
             yield return "multiInstance exige mode dual-instance e no máximo 4 jogadores";
         if (r.Launch.Kind == LaunchKind.MultiInstance && r.Status != RecipeStatus.Broken && r.Launch.InputIsolatedOn is null)
@@ -108,13 +115,13 @@ public static partial class RecipeReader
         _ => null,
     };
 
-    private static bool IsIniEntry(string section, string key, string value) =>
+    internal static bool IsIniEntry(string section, string key, string value) =>
         IsSingleLine(section) && !section.Contains(']', StringComparison.Ordinal)
         && IsSingleLine(key) && key.Length > 0 && !key.Contains('=', StringComparison.Ordinal)
         && IsSingleLine(value);
 
     /// <summary>U+2028 e U+2029 não são controle, mas quebram linha na edição seguinte do arquivo.</summary>
-    private static bool IsSingleLine(string text) => !text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029');
+    internal static bool IsSingleLine(string text) => !text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029');
 
     private static bool IsExe(SafeRelativePath path) => path.Value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 

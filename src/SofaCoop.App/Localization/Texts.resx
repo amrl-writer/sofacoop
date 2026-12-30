@@ -95,6 +95,10 @@
   <data name="Error_Busy_Next" xml:space="preserve"><value>Feche a outra janela e tente de novo.</value></data>
   <data name="Error_FileBlocked_What" xml:space="preserve"><value>Um arquivo sumiu logo depois de instalado. Costuma ser o antivírus. A instalação foi desfeita.</value></data>
   <data name="Error_FileBlocked_Next" xml:space="preserve"><value>Veja o histórico do antivírus para saber o motivo. Se ele acusou o mod, não insista: copie o diagnóstico e avise.</value></data>
+  <data name="Error_NoHardLinks_What" xml:space="preserve"><value>O disco deste jogo não aceita uma pasta por pessoa sem ocupar o dobro do espaço.</value></data>
+  <data name="Error_NoHardLinks_Next" xml:space="preserve"><value>Na Steam, mova o jogo para um disco NTFS, que é o tipo comum do Windows, e tente de novo.</value></data>
+  <data name="Error_ManualDownload_What" xml:space="preserve"><value>Falta baixar o mod no site do autor.</value></data>
+  <data name="Error_ManualDownload_Next" xml:space="preserve"><value>Volte e escolha instalar. O SofaCoop abre a página certa.</value></data>
   <data name="Error_UnsafeLink_What" xml:space="preserve"><value>A pasta do jogo tem um atalho que leva para outro lugar.</value></data>
   <data name="Error_UnsafeLink_Next" xml:space="preserve"><value>Verifique os arquivos do jogo pela Steam ou aponte a pasta verdadeira.</value></data>
   <data name="Error_PackageCorrupt_What" xml:space="preserve"><value>O arquivo do mod está com defeito. Nada foi alterado no jogo.</value></data>
@@ -191,6 +195,15 @@
   <data name="KeyboardMouse" xml:space="preserve"><value>teclado e mouse</value></data>
   <data name="ProgressOpening" xml:space="preserve"><value>Abrindo uma tela por jogador</value></data>
   <data name="ProgressOpeningHint" xml:space="preserve"><value>Não mexa até todas aparecerem.</value></data>
+  <data name="ManualTitle" xml:space="preserve"><value>Falta um clique seu</value></data>
+  <data name="ManualWhy" xml:space="preserve"><value>O mod é de {0} e fica no Nexus Mods. O site só deixa baixar quem entra na própria conta. É grátis, e só na primeira vez.</value></data>
+  <data name="ManualOpen" xml:space="preserve"><value>Abrir a página do mod</value></data>
+  <data name="ManualStep1" xml:space="preserve"><value>1. Abra a página e entre na sua conta do Nexus.</value></data>
+  <data name="ManualStep2" xml:space="preserve"><value>2. Em Files, escolha Manual download e depois Slow download.</value></data>
+  <data name="ManualStep3" xml:space="preserve"><value>3. Pronto. Quando o arquivo chegar, o SofaCoop reconhece e continua sozinho.</value></data>
+  <data name="PlanCopies" xml:space="preserve"><value>Monta uma pasta do jogo para cada pessoa, com o mod dentro. O jogo da Steam não muda, e quase nada a mais ocupa o disco.</value></data>
+  <data name="PlanCopiesSaves" xml:space="preserve"><value>Cada pessoa tem os próprios saves de coop, separados do seu jogo normal.</value></data>
+  <data name="PlanCopiesUndo" xml:space="preserve"><value>Para tirar, é só Voltar ao original. Os saves de coop ficam guardados.</value></data>
   <data name="PhotonTitle" xml:space="preserve"><value>Só na primeira vez</value></data>
   <data name="PhotonWhy" xml:space="preserve"><value>Este jogo junta as telas por um serviço gratuito chamado Photon. Ele pede um código seu, uma vez só. Depois disso, o SofaCoop faz tudo.</value></data>
   <data name="PhotonStep1" xml:space="preserve"><value>1. Abra a página da Photon e crie uma conta grátis, ou entre na sua.</value></data>

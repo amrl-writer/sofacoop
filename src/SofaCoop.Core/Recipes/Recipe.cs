@@ -66,6 +66,9 @@ public sealed record LaunchInfo(LaunchKind Kind)
     /// </summary>
     public DateOnly? InputIsolatedOn { get; init; }
 
+    /// <summary>Uma pasta de jogo por pessoa. Só para <see cref="LaunchKind.MultiInstance"/>.</summary>
+    public CopySetup? Copies { get; init; }
+
     public bool NeedsPhotonAppId => Arguments.Any(a => a.Contains("{photonAppId}", StringComparison.Ordinal));
 }
 

@@ -12,6 +12,11 @@ for recipe in catalog/recipes/*.json; do
         url="https://thunderstore.io/package/download/$owner/$name/$version/"
         latest=$(curl -fsSL --max-time 30 "https://thunderstore.io/api/experimental/package/$owner/$name/" | jq -r '.latest.version_number // empty' || true) ;;
       github)
+        # Código de um commit: não há versão para comparar, só o link.
+        if [[ "$version" == archive ]]; then
+          curl -fsSL --max-time 60 -o /dev/null "https://github.com/$owner/$name/archive/$asset" || report+="- \`$id\`: download quebrado em $ref"$'\n'
+          continue
+        fi
         url="https://github.com/$owner/$name/releases/download/$version/${asset//+/%2B}"
         latest=$(gh api "repos/$owner/$name/releases/latest" --jq .tag_name || true) ;;
       *) continue ;; # O Nexus proíbe consulta automática sem app registrado.

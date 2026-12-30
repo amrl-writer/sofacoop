@@ -130,7 +130,7 @@ public sealed partial class IsolationTests : IDisposable
         using var isolation = InputIsolation.TryCreate(copies, () => _pads)!;
         copies[1].Start.Environment.Remove("COUCHLINK_HOOK_CONFIG");
         var wait = TimeSpan.FromMilliseconds(200);
-        var failed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync([.. copies.Select(c => c.Start)], p => isolation.FindProblemAsync(p, TimeSpan.FromSeconds(2)), wait, wait, wait));
+        var failed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync(copies, p => isolation.FindProblemAsync(p, TimeSpan.FromSeconds(2)), wait, wait, wait));
         Assert.Equal(LaunchFailure.NotIsolated, failed.Failure);
         Assert.DoesNotContain(Process.GetProcessesByName("test_target"), p => !p.HasExited && p.MainModule?.FileName.StartsWith(_box.GamePath, StringComparison.OrdinalIgnoreCase) == true);
     }
@@ -183,6 +183,57 @@ public sealed partial class IsolationTests : IDisposable
         held.Track(InputEvent.Key(0x11, 0x1D, 3));
         Assert.Equal([InputEvent.Key('W', 0x11, InputEvent.Released), InputEvent.Mouse(0x0002, 0, 0, 0), InputEvent.Mouse(0x0200, 0, 0, 0), InputEvent.Key(0x11, 0x1D, InputEvent.Released)], held.ReleaseAll());
         Assert.True(held.IsEmpty);
+    }
+
+    [Fact]
+    public void Nome_so_sai_com_os_dois_analogicos_segurados_e_uma_vez()
+    {
+        using var mine = new KeyboardFeed();
+        var typer = new NameTyper("Jogador 2", mine);
+        const PadButtons both = PadButtons.LeftThumb | PadButtons.RightThumb;
+        typer.Update(both, 1000);
+        typer.Update(both, 1600);
+        // Soltou antes da hora: começa de novo.
+        typer.Update(PadButtons.LeftThumb, 1650);
+        typer.Update(both, 1700);
+        typer.Update(both, 2300);
+        Assert.Empty(mine.Written());
+        typer.Update(both, 2500);
+        typer.Update(both, 9000);
+        var typed = mine.Written().Where(e => (e.Flags & 1) == 0).Select(e => (int)e.Code).ToList();
+        Assert.Equal(Enumerable.Repeat(8, 16), typed.Take(16));
+        Assert.Equal([0x10, 'J', 'O', 'G', 'A', 'D', 'O', 'R', ' ', '2'], typed.Skip(16));
+        Assert.Equal(2, mine.Written().Count(e => e.Code == 0x10));
+        Assert.Empty(NameTyper.Keys("é!").Skip(32));
+    }
+
+    [Fact]
+    public async Task Cada_pasta_de_jogo_recebe_e_perde_a_propria_dll()
+    {
+        NeedsDll();
+        _pads = [new(0, PadButtons.A, 0, 0) { Id = "um" }, new(1, PadButtons.B, 0, 0) { Id = "dois" }];
+        GameCopy InFolder(int player)
+        {
+            var exe = _box.At($"{player}/{Path.GetFileName(Executable)}");
+            Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+            File.Copy(Target, exe);
+            var copy = Copy(player, player - 1, "--poll-xinput");
+            copy.Start.FileName = exe;
+            copy.Start.WorkingDirectory = Path.GetDirectoryName(exe)!;
+            return copy with { Executable = exe };
+        }
+
+        GameCopy[] copies = [InFolder(1), InFolder(2)];
+        using (var isolation = InputIsolation.TryCreate(copies, () => _pads)!)
+        {
+            Assert.All(new[] { "1", "2" }, p => Assert.Single(Directory.GetFiles(_box.At(p), "*.dll")));
+            foreach (var copy in copies) Assert.Null(await OpenAsync(isolation, copy));
+            await Until(1, r => Pad(r, "buttons") == 0x1000);
+            await Until(2, r => Pad(r, "buttons") == 0x2000);
+            Close();
+        }
+
+        Assert.All(new[] { "1", "2" }, p => Assert.Empty(Directory.GetFiles(_box.At(p), "*.dll")));
     }
 
     /// <summary>Aperta uma tecla que não existe em teclado nenhum e não faz nada no Windows.</summary>

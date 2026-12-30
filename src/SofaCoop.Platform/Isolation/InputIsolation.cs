@@ -23,26 +23,38 @@ internal sealed partial class InputIsolation : IDisposable
     private readonly ConcurrentDictionary<uint, bool> _copies = [];
     private readonly CancellationTokenSource _stop = new();
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"sofacoop-{Guid.NewGuid():N}");
-    private readonly string _standIn;
+    private readonly IReadOnlyList<string> _standIns;
     private readonly HashSet<int> _vibrating = [];
     private RawKeyboard? _keyboard;
     private Thread? _feeding;
 
-    private InputIsolation(Func<IReadOnlyList<PadState>> readPads, string standIn) => (_readPads, _standIn) = (readPads, standIn);
+    private InputIsolation(Func<IReadOnlyList<PadState>> readPads, IReadOnlyList<string> standIns) => (_readPads, _standIns) = (readPads, standIns);
 
     /// <summary>O teclado e o mouse de quem joga com eles, se houver alguém.</summary>
     internal KeyboardFeed? Keyboard => _seats.Find(s => s.Device.Slot is null)?.Keyboard;
 
-    private sealed record Seat(PlayerDevice Device, PadFeed Pad, KeyboardFeed Keyboard);
+    private sealed record Seat(PlayerDevice Device, PadFeed Pad, KeyboardFeed Keyboard, NameTyper? Name);
 
-    /// <summary>Prepara as cópias, na ordem dos jogadores. Todas abrem o mesmo executável.</summary>
+    /// <summary>Prepara as cópias, na ordem dos jogadores. Podem abrir o mesmo executável ou um em cada pasta.</summary>
     /// <returns>Nulo quando não dá para isolar este jogo.</returns>
     public static InputIsolation? TryCreate(IReadOnlyList<GameCopy> copies, Func<IReadOnlyList<PadState>> readPads)
     {
-        if (StandIn.Install(copies[0].Start.FileName) is not { } standIn) return null;
-        var isolation = new InputIsolation(readPads, standIn);
+        var standIns = new List<string>();
+        var isolation = new InputIsolation(readPads, standIns);
         try
         {
+            foreach (var executable in copies.Select(c => c.Executable).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (StandIn.Install(executable) is { } standIn)
+                {
+                    standIns.Add(standIn);
+                    continue;
+                }
+
+                isolation.Dispose();
+                return null;
+            }
+
             isolation.Prepare(copies);
             return isolation;
         }
@@ -75,8 +87,8 @@ internal sealed partial class InputIsolation : IDisposable
         }
 
         _stop.Dispose();
-        TryDelete(() => File.Delete(_standIn));
-        TryDelete(() => Directory.Delete(_folder, recursive: true));
+        foreach (var standIn in _standIns) TryDelete(() => File.Delete(standIn));
+        if (Directory.Exists(_folder)) TryDelete(() => Directory.Delete(_folder, recursive: true));
     }
 
     internal static PadReport ToReport(PadState? pad) => pad is null ? default : new(
@@ -91,7 +103,8 @@ internal sealed partial class InputIsolation : IDisposable
         Directory.CreateDirectory(_folder);
         for (var i = 0; i < copies.Count; i++)
         {
-            var seat = new Seat(copies[i].Device, new PadFeed(), new KeyboardFeed());
+            var letters = new KeyboardFeed();
+            var seat = new Seat(copies[i].Device, new PadFeed(), letters, copies[i].Name is { } name ? new NameTyper(name, letters) : null);
             _seats.Add(seat);
             var keyboard = seat.Device.Slot is null;
             var config = Path.Combine(_folder, $"{i + 1}.json");
@@ -140,6 +153,7 @@ internal sealed partial class InputIsolation : IDisposable
                 if (seat.Device.Slot is null) continue;
                 // Controle que caiu vira parado, e não desligado: o jogo não abre aviso, e volta sozinho quando ele volta.
                 seat.Pad.Write(ToReport(resting ? null : pad));
+                seat.Name?.Update(resting || pad is null ? PadButtons.None : pad.Buttons, Environment.TickCount64);
                 if (pad is { PlayStation: false } && seat.Pad.TryReadRumble(out var left, out var right))
                 {
                     XInputReader.Vibrate(pad.Slot, left, right);

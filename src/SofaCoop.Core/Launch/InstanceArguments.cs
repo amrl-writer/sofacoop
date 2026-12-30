@@ -29,6 +29,17 @@ public static partial class InstanceArguments
         "player", "players", "device", "x", "y", "width", "height", "room", "photonAppId",
     };
 
+    /// <summary>Número de conta de mentira, para as cópias se verem como pessoas diferentes. Longe da faixa das contas de verdade.</summary>
+    private const long FirstSteamId = 76561198100000000;
+
+    private static readonly HashSet<string> TextFields = new(StringComparer.Ordinal) { "player", "players", "room", "steamId" };
+
+    /// <summary>Texto que o launcher escreve num arquivo de configuração. Não vira comando: só os campos são trocados.</summary>
+    public static bool IsValidText(string text) =>
+        FieldPattern().Matches(text).All(m => TextFields.Contains(m.Groups[1].Value)) && FieldPattern().Replace(text, "").IndexOfAny(['{', '}']) < 0;
+
+    public static string ExpandText(string text, InstanceContext context) => FieldPattern().Replace(text, match => Value(match.Groups[1].Value, context));
+
     public static bool IsValid(string argument) =>
         argument.Length is > 0 and <= 200
         && !argument.Any(char.IsControl)
@@ -61,6 +72,7 @@ public static partial class InstanceArguments
         "width" => Number(c.Area.Width),
         "height" => Number(c.Area.Height),
         "room" => c.Room,
+        "steamId" => (FirstSteamId + c.Player).ToString(CultureInfo.InvariantCulture),
         "photonAppId" => c.PhotonAppId ?? throw new InvalidOperationException("falta o código da Photon"),
         _ => throw new InvalidOperationException($"campo desconhecido: {field}"),
     };

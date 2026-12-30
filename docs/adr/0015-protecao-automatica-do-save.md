@@ -26,7 +26,7 @@ O save do coop levado para o jogo normal online pode causar banimento. O protót
 - o launcher nunca copiar, renomear ou converter save do coop para o jogo normal, nem oferecer isso;
 - o jogo aberto pela Steam, fora do SofaCoop, não carregar o Seamless nem ver o save do coop.
 
-Isso ainda **não foi construído nem testado**.
+Construído em 2026-12-30 (ADR 0019). No Dark Souls III real, os saves do coop ficaram na pasta de cada jogador e a pasta do jogo da Steam não mudou. Não testado: abrir depois o jogo pela Steam para ver que ele ignora o save do coop.
 
 ## Limites
 

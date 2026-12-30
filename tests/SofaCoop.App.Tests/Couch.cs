@@ -36,7 +36,7 @@ internal sealed class Couch : IDisposable
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
-    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "", string launch = """{ "kind": "steam" }""", string mode = "native-splitscreen")
+    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "", string launch = """{ "kind": "steam" }""", string mode = "native-splitscreen", string source = "\"thunderstore\", \"ref\": \"AutorDoMod/Tela_Dividida_Local/1.0.0\"", int maxPlayers = 4)
     {
         _steam = Path.Combine(Box.StatePath, "Steam");
         Box.Environment.UserFolder = Box.UserPath;
@@ -47,16 +47,17 @@ internal sealed class Couch : IDisposable
         if (gameInSteam) Directory.Move(Box.GamePath, GamePath);
 
         var zip = File.ReadAllBytes(Box.Zip(("Pacote/winhttp.dll", "do mod"), ("Pacote/BepInEx/core/a.dll", new string('a', 5000))));
+        ModPackage = zip;
         var hash = FileHash.Compute(new MemoryStream(zip));
         var recipe = RecipeReader.Read(Encoding.UTF8.GetBytes($$"""
             {
               "schemaVersion": 1, "id": "jogo-falso",
               "game": { "name": "Jogo de Teste", "steamAppId": 999, "executable": "Jogo.exe" },
-              "mode": "{{mode}}", "players": { "min": 2, "max": 4 },
+              "mode": "{{mode}}", "players": { "min": 2, "max": {{maxPlayers}} },
               "testedGameBuilds": [], "status": "experimental", "launch": {{launch}}, {{extraRecipeField}}
               "howToPlay": ["No menu do jogo, escolha tela dividida.", "Cada pessoa aperta A no próprio controle.", "O jogador 1 aperta Start."],
               "packages": [{
-                "id": "mod", "source": "thunderstore", "ref": "AutorDoMod/Tela_Dividida_Local/1.0.0", "author": "AutorDoMod",
+                "id": "mod", "source": {{source}}, "author": "AutorDoMod",
                 "sha256": "{{hash}}", "sizeBytes": {{zip.Length}}, "install": [{ "op": "extract", "from": "Pacote", "to": "." }]
               }]
             }
@@ -89,6 +90,7 @@ internal sealed class Couch : IDisposable
                 return Image;
             })),
             Environment = Box.Environment,
+            DownloadsFolder = () => Downloads,
             JoyCons = _ => JoyCons,
             InstallPadDriver = file => InstallDriver(file),
             Start = Started.Add,
@@ -122,6 +124,11 @@ internal sealed class Couch : IDisposable
         new(291550, "Brawlhalla", GameTraits.Local | GameTraits.LocalVersus | GameTraits.Free | GameTraits.FullPad, 300_000, 80),
         .. Enumerable.Range(1, 60).Select(i => new GameEntry((uint)i, $"Jogo de festa com um nome comprido demais para caber numa linha só, volume {i}", GameTraits.Local, i, 50)),
     ];
+
+    /// <summary>A pasta de downloads da pessoa.</summary>
+    public string Downloads => Path.Combine(Box.UserPath, "Downloads");
+
+    public byte[] ModPackage { get; }
 
     public Sandbox Box { get; } = new();
 
@@ -274,7 +281,7 @@ internal sealed class Couch : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Settle()
+    internal static void Settle()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

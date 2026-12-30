@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "dark-souls-3-seamless",
+  "game": {
+    "name": "DARK SOULS III",
+    "steamAppId": 374320,
+    "executable": "Game/DarkSoulsIII.exe"
+  },
+  "mode": "dual-instance",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": {
+    "kind": "multiInstance",
+    "inputIsolatedOn": "2026-12-30",
+    "copies": {
+      "launcher": "Game/ds3sc_launcher.exe",
+      "locks": [
+        "DarkSoulsIIIMutex"
+      ],
+      "aspect": "16:9",
+      "typesName": true,
+      "ini": [
+        {
+          "file": "Game/steam_settings/configs.user.ini",
+          "section": "user::general",
+          "key": "account_name",
+          "value": "Jogador {player}"
+        },
+        {
+          "file": "Game/steam_settings/configs.user.ini",
+          "section": "user::general",
+          "key": "account_steamid",
+          "value": "{steamId}"
+        },
+        {
+          "file": "Game/steam_settings/configs.user.ini",
+          "section": "user::general",
+          "key": "language",
+          "value": "brazilian"
+        },
+        {
+          "file": "Game/steam_settings/configs.user.ini",
+          "section": "user::saves",
+          "key": "local_save_path",
+          "value": "./gse_saves"
+        },
+        {
+          "file": "Game/SeamlessCoop/ds3sc_settings.ini",
+          "section": "PASSWORD",
+          "key": "cooppassword",
+          "value": "{room}"
+        },
+        {
+          "file": "Game/SeamlessCoop/ds3sc_settings.ini",
+          "section": "LANGUAGE",
+          "key": "mod_language_override",
+          "value": "english"
+        }
+      ],
+      "files": [
+        {
+          "root": "roamingAppData",
+          "path": "DarkSoulsIII/GraphicsConfig.xml",
+          "utf16": true,
+          "lines": [
+            "<?xml version=\"1.0\" encoding=\"UTF-16\" ?>",
+            "<config><ScreenMode>WINDOW</ScreenMode>",
+            "<Resolution-WindowScreenWidth>1280</Resolution-WindowScreenWidth>",
+            "<Resolution-WindowScreenHeight>720</Resolution-WindowScreenHeight>",
+            "<Resolution-FullScreenWidth>1920</Resolution-FullScreenWidth>",
+            "<Resolution-FullScreenHeight>1080</Resolution-FullScreenHeight>",
+            "<Auto-detectBestRenderingSettings>OFF</Auto-detectBestRenderingSettings>",
+            "<QualitySetting>LOW</QualitySetting>",
+            "<TextureQuality>LOW</TextureQuality>",
+            "<Antialiasing>OFF</Antialiasing>",
+            "<SSAO>HIGH</SSAO>",
+            "<DepthOfField>HIGH</DepthOfField>",
+            "<MotionBlur>HIGH</MotionBlur>",
+            "<ShadowQuality>LOW</ShadowQuality>",
+            "<LightingQuality>LOW</LightingQuality>",
+            "<EffectsQuality>LOW</EffectsQuality>",
+            "<ReflectionQuality>LOW</ReflectionQuality>",
+            "<WaterSurfaceQuality>LOW</WaterSurfaceQuality>",
+            "<ShadeQuality>LOW</ShadeQuality>",
+            "</config>"
+          ]
+        }
+      ]
+    }
+  },
+  "howToPlay": [
+    "Espere as duas telas aparecerem. Na primeira vez, o Windows pergunta sobre a rede: escolha Cancelar. As telas se falam dentro do próprio computador.",
+    "No nome do personagem, aperte A e segure os dois analógicos apertados: o SofaCoop escreve por você.",
+    "Joguem até a primeira fogueira e descansem. Ali cada um recebe os itens do coop.",
+    "O jogador 1 usa o Crystalline Pendant para abrir a sessão. Uns 10 segundos depois, o jogador 2 usa o Stone Pendant e entra.",
+    "Para sair, usem primeiro o Rusted Pendant: com a sessão aberta, o jogo não deixa fechar pelo menu."
+  ],
+  "prepare": [
+    {
+      "op": "backupPath",
+      "root": "roamingAppData",
+      "path": "DarkSoulsIII"
+    }
+  ],
+  "packages": [
+    {
+      "id": "gbe-fork",
+      "source": "github",
+      "ref": "Detanup01/gbe_fork/release-2026_08_23/emu-win-release.7z",
+      "author": "Detanup01",
+      "sha256": "812dd5f6edd3f175219cc9836e55c1ef4154854a00fb0a6ff197254b85579baf",
+      "sizeBytes": 13363536,
+      "install": [
+        {
+          "op": "copy",
+          "from": "release/regular/x64/steam_api64.dll",
+          "to": "Game/gbe_steam_api64.dll"
+        }
+      ]
+    },
+    {
+      "id": "ds3-seamless-splitscreen",
+      "source": "github",
+      "ref": "DaughterOfMars/ds3-seamless-splitscreen/archive/b24e372922edc747074d087a8b555425104060bc.zip",
+      "author": "DaughterOfMars",
+      "sha256": "da2668185f7813c133056ecbbfc3a00b1933c954c817569548fcdf2676210df0",
+      "sizeBytes": 45858,
+      "install": [
+        {
+          "op": "copy",
+          "from": "ds3-seamless-splitscreen-b24e372922edc747074d087a8b555425104060bc/prebuilt/steam_api64.dll",
+          "to": "Game/steam_api64.dll"
+        },
+        {
+          "op": "copy",
+          "from": "ds3-seamless-splitscreen-b24e372922edc747074d087a8b555425104060bc/prebuilt/steamclient64.dll",
+          "to": "Game/steamclient64.dll"
+        },
+        {
+          "op": "extract",
+          "from": "ds3-seamless-splitscreen-b24e372922edc747074d087a8b555425104060bc/partydeck/steam_settings",
+          "to": "Game/steam_settings"
+        }
+      ]
+    },
+    {
+      "id": "seamless-co-op",
+      "source": "nexus",
+      "ref": "darksouls3/1895",
+      "author": "LukeYui",
+      "sha256": "da7d7d423a0f5e0133b0ed3bbd282049d41f02ce657b36c937febc11c72c8580",
+      "sizeBytes": 1287892,
+      "install": [
+        {
+          "op": "copy",
+          "from": "ds3sc_launcher.exe",
+          "to": "Game/ds3sc_launcher.exe"
+        },
+        {
+          "op": "extract",
+          "from": "SeamlessCoop",
+          "to": "Game/SeamlessCoop"
+        }
+      ]
+    }
+  ]
+}

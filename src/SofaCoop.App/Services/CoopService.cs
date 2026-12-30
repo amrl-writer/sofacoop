@@ -24,6 +24,12 @@ namespace SofaCoop.App.Services;
 /// <param name="Installed">Nulo quando o coop não está instalado.</param>
 public sealed record GameStatus(Recipe Recipe, InstalledGame? Game, InstallRecord? Installed, BuildCompatibility Build);
 
+/// <summary>O site do mod só deixa a própria pessoa baixar.</summary>
+public sealed class ManualDownloadException(RecipePackage package) : Exception($"{package.Id}: precisa ser baixado pela pessoa")
+{
+    public RecipePackage Package { get; } = package;
+}
+
 public sealed class GameNotReadyException() : Exception("O jogo está baixando ou atualizando na Steam.");
 
 /// <param name="Mod">O que o registro do mod conta sobre esta partida.</param>
@@ -45,6 +51,9 @@ public sealed record CoopServiceOptions(string DataFolder)
 
     /// <summary>Só o programa de verdade mexe com o Bluetooth.</summary>
     public Func<CoopService, IJoyConHub> JoyCons { get; init; } = _ => new NoJoyCons();
+
+    /// <summary>Onde o navegador da pessoa guarda o que ela baixa.</summary>
+    public Func<string?> DownloadsFolder { get; init; } = UserFolders.Downloads;
 
     /// <summary>Quantos controles de Xbox o SofaCoop está mostrando ao Windows.</summary>
     public Func<int> OwnPads { get; init; } = () => 0;
@@ -155,7 +164,7 @@ public sealed class CoopService
             ? SteamLibrary.FromFolder(folder, recipe.Game.SteamAppId)
             : _options.Steam.Find(recipe.Game.SteamAppId);
         if (game is null) return new GameStatus(recipe, null, null, BuildCompatibility.Unknown);
-        var installed = InstallerFor(game).Installed;
+        var installed = CopiesOf(recipe, game) is { } copies ? copies.Installed : InstallerFor(game).Installed;
         return new GameStatus(recipe, game, installed, GameBuildCheck.Evaluate(recipe, game.Build, installed?.GameBuild));
     }
 
@@ -183,6 +192,7 @@ public sealed class CoopService
 
         foreach (var recipe in Recipes)
         {
+            CleanOldCopies(recipe);
             CleanOldIsolation(recipe);
             FinishOldSession(recipe);
         }
@@ -190,15 +200,29 @@ public sealed class CoopService
         return failure is null ? changed : throw failure;
     }
 
+    private void CleanOldCopies(Recipe recipe)
+    {
+        if (recipe.Launch.Copies is null || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder)) return;
+        try
+        {
+            CopiesOf(recipe, game)!.CleanUp();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"{recipe.Id}: sobra de uma montagem ficou no disco ({ex.GetType().Name})");
+        }
+    }
+
     /// <summary>Uma queda de energia deixa a DLL de isolamento na pasta do jogo. Sozinha ela não faz nada.</summary>
     private void CleanOldIsolation(Recipe recipe)
     {
         if (recipe.Launch.Kind != LaunchKind.MultiInstance || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder)) return;
-        var executable = new GameFolder(game.Folder).Resolve(recipe.Game.Executable);
-        if (_options.Environment.IsRunning(executable)) return;
+        if (IsRunning(recipe, game)) return;
         try
         {
-            InstanceLauncher.CleanUp(executable);
+            if (CopiesOf(recipe, game) is { } copies)
+                foreach (var player in Enumerable.Range(1, recipe.Players.Max)) InstanceLauncher.CleanUp(Path.Combine(copies.FolderOf(player), recipe.Game.Executable.Value));
+            else InstanceLauncher.CleanUp(new GameFolder(game.Folder).Resolve(recipe.Game.Executable));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -209,21 +233,31 @@ public sealed class CoopService
     /// <summary>O launcher fechou antes do jogo na última partida.</summary>
     private void FinishOldSession(Recipe recipe)
     {
-        if (SavesOf(recipe).Count == 0 || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder) || !InstallerFor(game).HasOpenSession) return;
+        if (SavesOf(recipe).Count == 0 || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder) || !InstallerFor(game, recipe).HasOpenSession) return;
         // Ainda aberto: a próxima partida ou a próxima abertura do launcher resolve.
-        if (_options.Environment.IsRunning(new GameFolder(game.Folder).Resolve(recipe.Game.Executable))) return;
+        if (IsRunning(recipe, game)) return;
         ReturnSaves(recipe, game);
     }
 
-    public static IReadOnlyList<BackupPathOperation> SavesOf(Recipe recipe) => [.. recipe.Prepare.Concat(recipe.Packages.SelectMany(p => p.Install)).OfType<BackupPathOperation>().Distinct()];
+    public static IReadOnlyList<BackupPathOperation> SavesOf(Recipe recipe) => GameCopies.SavesOf(recipe, [.. recipe.Prepare.Concat(recipe.Packages.SelectMany(p => p.Install)).OfType<BackupPathOperation>().Distinct()]);
 
-    public bool HasSaveCopies(GameStatus status) => status.Game is { } game && Directory.Exists(game.Folder) && SavesOf(status.Recipe).Count > 0 && InstallerFor(game).HasSaveCopies;
+    private string UsersFolder => Path.Combine(_options.DataFolder, "jogadores");
 
-    public Task<IReadOnlyList<SaveCopy>> ListSavesAsync(GameStatus status) => Task.Run(() => InstallerFor(status.Game!).ListSaves(SavesOf(status.Recipe)));
+    /// <summary>Nulo quando o mod vai na própria pasta do jogo.</summary>
+    private GameCopies? CopiesOf(Recipe recipe, InstalledGame game) => recipe.Launch.Copies is null ? null : new GameCopies(recipe, game, UsersFolder, _options.Environment);
+
+    /// <summary>O jogo, ou qualquer cópia dele.</summary>
+    private bool IsRunning(Recipe recipe, InstalledGame game) =>
+        _options.Environment.IsRunning(new GameFolder(game.Folder).Resolve(recipe.Game.Executable)) || CopiesOf(recipe, game) is { IsRunning: true };
+
+    public bool HasSaveCopies(GameStatus status) => status.Game is { } game && Directory.Exists(game.Folder) && SavesOf(status.Recipe).Count > 0 && InstallerFor(game, status.Recipe).HasSaveCopies;
+
+    public Task<IReadOnlyList<SaveCopy>> ListSavesAsync(GameStatus status) => Task.Run(() => InstallerFor(status.Game!, status.Recipe).ListSaves(SavesOf(status.Recipe)));
 
     public async Task RestoreSaveAsync(GameStatus status, SaveCopy copy)
     {
-        await Task.Run(() => InstallerFor(status.Game!).RestoreSave(SavesOf(status.Recipe), copy.Id)).ConfigureAwait(false);
+        if (CopiesOf(status.Recipe, status.Game!) is { IsRunning: true }) throw new InstallException(InstallFailure.GameRunning);
+        await Task.Run(() => InstallerFor(status.Game!, status.Recipe).RestoreSave(SavesOf(status.Recipe), copy.Id)).ConfigureAwait(false);
         Log.Write($"{status.Recipe.Id}: save trocado pela cópia {copy.Id}");
     }
 
@@ -232,7 +266,7 @@ public sealed class CoopService
     {
         var saves = SavesOf(status.Recipe);
         if (saves.Count == 0) return;
-        var returned = await Task.Run(() => InstallerFor(status.Game!).BeginSession(saves)).ConfigureAwait(true);
+        var returned = await Task.Run(() => InstallerFor(status.Game!, status.Recipe).BeginSession(saves)).ConfigureAwait(true);
         Log.Write($"{status.Recipe.Id}: saves guardados antes de abrir; de volta da partida anterior {returned}");
     }
 
@@ -240,7 +274,7 @@ public sealed class CoopService
     {
         try
         {
-            var returned = InstallerFor(game).EndSession(SavesOf(recipe));
+            var returned = InstallerFor(game, recipe).EndSession(SavesOf(recipe));
             if (returned > 0) Log.Write($"{recipe.Id}: {returned} saves apagados pelo jogo voltaram");
             return returned;
         }
@@ -264,6 +298,7 @@ public sealed class CoopService
     public async Task InstallAsync(GameStatus status, IProgress<InstallProgress> progress, CancellationToken cancellation)
     {
         CheckBeforeDownload(status);
+        if (FindManual(status.Recipe) is { } manual) throw new ManualDownloadException(manual);
         var recipe = status.Recipe;
         Log.Write($"{recipe.Id}: instalando, build {status.Game!.Build ?? "?"}");
         var packages = new Dictionary<string, IPackageContents>();
@@ -275,7 +310,7 @@ public sealed class CoopService
             {
                 var before = done;
                 var file = await FetchAsync(package, new Relay(p => progress.Report(new(InstallStage.Downloading, (before + (p * package.SizeBytes)) / total))), cancellation).ConfigureAwait(false);
-                packages[package.Id] = ZipPackage.Open(file, package.Sha256, ArchiveLimits.Default);
+                packages[package.Id] = ZipPackage.OpenAny(file, package.Sha256, ArchiveLimits.Default);
                 done += package.SizeBytes;
             }
 
@@ -292,6 +327,12 @@ public sealed class CoopService
                     if (orphan.Installed is not null) orphan.Uninstall(RestoreMode.KeepChanged);
                 }
 
+                if (CopiesOf(recipe, status.Game) is { } copies)
+                {
+                    copies.Build(packages, new Relay(p => progress.Report(new(InstallStage.Installing, p))));
+                    return;
+                }
+
                 var folder = new GameFolder(status.Game.Folder);
                 var plan = InstallPlanner.Create(recipe, packages, folder);
                 InstallerFor(status.Game).Install(plan, packages, status.Game.Build, new Relay(p => progress.Report(new(InstallStage.Installing, p))));
@@ -304,12 +345,18 @@ public sealed class CoopService
         }
     }
 
-    public Task<IReadOnlyList<string>> FindChangesAsync(GameStatus status) => Task.Run(() => InstallerFor(status.Game!).FindChanges());
+    public Task<IReadOnlyList<string>> FindChangesAsync(GameStatus status) => Task.Run(() => status.Recipe.Launch.Copies is null ? InstallerFor(status.Game!).FindChanges() : []);
 
     public async Task<RestoreReport> RestoreAsync(GameStatus status, RestoreMode mode)
     {
         var report = await Task.Run(() =>
         {
+            if (CopiesOf(status.Recipe, status.Game!) is { } copies)
+            {
+                copies.Remove();
+                return new RestoreReport([], [], "");
+            }
+
             var done = InstallerFor(status.Game!).Uninstall(mode);
             CleanOldIsolation(status.Recipe);
             return done;
@@ -411,11 +458,24 @@ public sealed class CoopService
     public async Task<Task<PlayResult>> PlayCopiesAsync(GameStatus status, Func<IReadOnlyList<PadState>> readPads, int players, ScreenArea screen)
     {
         var folder = new GameFolder(status.Game!.Folder);
-        if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        if (IsRunning(status.Recipe, status.Game)) throw new LaunchException(LaunchFailure.AlreadyOpen);
         if (!status.Game.FullyInstalled) throw new GameNotReadyException();
         EnsureSteamIsOpen();
         var devices = InstanceArguments.AssignDevices(readPads(), players);
-        var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, Settings.Layouts.GetValueOrDefault(status.Recipe.Id));
+        var layout = Settings.Layouts.GetValueOrDefault(status.Recipe.Id);
+        IReadOnlyList<GameCopy> copies;
+        if (CopiesOf(status.Recipe, status.Game) is { } own)
+        {
+            if (!await Task.Run(() => own.IsCurrent).ConfigureAwait(true))
+            {
+                Log.Write($"{status.Recipe.Id}: pastas dos jogadores desatualizadas, montando de novo");
+                await InstallAsync(status, new Progress<InstallProgress>(), CancellationToken.None).ConfigureAwait(true);
+            }
+
+            copies = InstanceLauncher.Prepare(status.Recipe, own, devices, screen, layout);
+        }
+        else copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, layout);
+
         await GuardSavesAsync(status).ConfigureAwait(true);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices.Select(d => d.Slot is { } slot ? $"controle {slot + 1}" : "teclado"))})");
         var started = DateTime.UtcNow;
@@ -532,11 +592,42 @@ public sealed class CoopService
         while (reader.ReadLine() is { } line) yield return line;
     }
 
+    private string DownloadOf(RecipePackage package) => Path.Combine(_options.DataFolder, "downloads", package.Sha256 + ".zip");
+
+    /// <summary>O primeiro pacote que só a pessoa pode baixar e que ainda não está aqui.</summary>
+    /// <remarks>Procura também na pasta de downloads dela, pelo conteúdo: o nome do arquivo não importa.</remarks>
+    public RecipePackage? FindManual(Recipe recipe) => recipe.Packages.FirstOrDefault(package =>
+        PackageReference.TryParse(package.Source, package.Ref, out var reference) && reference.DownloadUri is null && !IsHere(package));
+
+    private bool IsHere(RecipePackage package)
+    {
+        var file = DownloadOf(package);
+        if (FileHash.ComputeIfExists(file) == package.Sha256) return true;
+        if (_options.DownloadsFolder() is not { } folder || !Directory.Exists(folder)) return false;
+        try
+        {
+            foreach (var found in new DirectoryInfo(folder).EnumerateFiles().Where(f => f.Length == package.SizeBytes))
+            {
+                if (FileHash.Compute(found.FullName) != package.Sha256) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                found.CopyTo(file, overwrite: true);
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // O navegador ainda está gravando. Quem chamou tenta de novo.
+        }
+
+        return false;
+    }
+
     private async Task<string> FetchAsync(RecipePackage package, IProgress<double> progress, CancellationToken cancellation)
     {
-        var file = Path.Combine(_options.DataFolder, "downloads", package.Sha256 + ".zip");
-        if (!PackageReference.TryParse(package.Source, package.Ref, out var reference) || reference.DownloadUri is null)
-            throw new InvalidOperationException($"{package.Id}: a fonte não permite baixar direto");
+        var file = DownloadOf(package);
+        if (!PackageReference.TryParse(package.Source, package.Ref, out var reference)) throw new InvalidOperationException($"{package.Id}: referência inválida");
+        // Conferido de novo ao abrir.
+        if (reference.DownloadUri is null) return await Task.Run(() => IsHere(package), cancellation).ConfigureAwait(false) ? file : throw new ManualDownloadException(package);
         await FetchAsync(reference.DownloadUri, file, package.Sha256, package.SizeBytes, progress, cancellation).ConfigureAwait(false);
         return file;
     }
@@ -548,8 +639,9 @@ public sealed class CoopService
         await _options.Downloader.DownloadAsync(address, file, sha256, bytes, progress, cancellation).ConfigureAwait(false);
     }
 
-    private Installer InstallerFor(InstalledGame game) =>
-        new(Path.Combine(_options.DataFolder, "state"), new GameFolder(game.Folder), environment: _options.Environment);
+    /// <param name="recipe">Obrigatória para mexer em saves: com uma pasta por pessoa, eles ficam em outro lugar.</param>
+    private Installer InstallerFor(InstalledGame game, Recipe? recipe = null) =>
+        new(Path.Combine(_options.DataFolder, "state"), new GameFolder(game.Folder), environment: recipe is null ? _options.Environment : GameCopies.EnvironmentFor(recipe, UsersFolder, _options.Environment));
 
     /// <summary>Repassa na hora. <see cref="Progress{T}"/> criaria uma fila para cada etapa interna.</summary>
     private sealed class Relay(Action<double> report) : IProgress<double>

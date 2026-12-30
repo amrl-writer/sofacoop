@@ -45,4 +45,4 @@ O 2,61 é mais que o dobro da tela 1 parada, e a causa não foi conferida. Pode 
 
 Contraprova, só nos menus: sem o isolamento, a tecla E mudou a tela em 9,5 e o clique em 9,1.
 
-**Falta:** repetir tudo com a peça do ADR 0018, que é a que vai no programa. O protótipo usou scripts próprios. Por isso o Dark Souls III ainda não tem receita nem `inputIsolatedOn`.
+**Repetido em 2026-12-30 com a peça do ADR 0018**, que é a que vai no programa: ninguém mexeu na tela do outro, inclusive na leitura que estava em dúvida. Números no ADR 0019.

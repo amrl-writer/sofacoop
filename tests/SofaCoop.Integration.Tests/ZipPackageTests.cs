@@ -9,6 +9,32 @@ namespace SofaCoop.Integration.Tests;
 /// <summary>Zips maliciosos, montados pelo próprio teste.</summary>
 public class ZipPackageTests
 {
+    /// <summary>O tar do Windows também escreve 7z.</summary>
+    [Fact]
+    public void Pacote_7z_e_reconhecido_pelo_conteudo_e_segue_as_mesmas_regras()
+    {
+        using var box = new Sandbox();
+        var file = Path.Combine(box.UserPath, "pacote.zip");
+        using var tar = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"), ["--format", "7zip", "-cf", file, "-C", box.GamePath, "dados", "Jogo.exe"]) { CreateNoWindow = true })!;
+        tar.WaitForExit();
+        Assert.Equal(0, tar.ExitCode);
+        using (var package = (SevenZipPackage)ZipPackage.OpenAny(file, FileHash.Compute(file), ArchiveLimits.Default))
+        {
+            Assert.Equal(["Jogo.exe", "dados/base.pak", "dados/config.ini"], package.Entries.Select(e => e.Path.Value).Order(StringComparer.Ordinal));
+            using var reader = new StreamReader(package.Open(SafeRelativePath.Parse("dados/base.pak")));
+            Assert.Equal("dados do jogo", reader.ReadToEnd());
+            // Travado enquanto está em uso: ninguém troca o conteúdo depois da conferência.
+            Assert.Throws<IOException>(() => File.WriteAllText(file, "x"));
+        }
+
+        Assert.Throws<HashMismatchException>(() => ZipPackage.OpenAny(file, new string('0', 64), ArchiveLimits.Default));
+        Assert.ThrowsAny<Exception>(() => ZipPackage.OpenAny(file, FileHash.Compute(file), ArchiveLimits.Default with { MaxEntries = 1 }));
+        // Solto depois da recusa.
+        File.Delete(file);
+        var zip = box.Zip(("a.txt", "a"));
+        using var plain = Assert.IsType<ZipPackage>(ZipPackage.OpenAny(zip, FileHash.Compute(zip), ArchiveLimits.Default));
+    }
+
     [Theory]
     [InlineData("../fora.dll")]
     [InlineData("..\\fora.dll")]

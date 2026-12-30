@@ -13,6 +13,9 @@ public enum InstallFailure
     /// <summary>Um arquivo sumiu ou mudou logo depois de gravado, o que costuma ser o antivírus.</summary>
     FileBlocked,
     UnsafeLink,
+
+    /// <summary>O disco do jogo não aceita a mesma informação em duas pastas (exFAT, FAT32).</summary>
+    NoHardLinks,
     PackageCorrupt,
     DiskError,
 

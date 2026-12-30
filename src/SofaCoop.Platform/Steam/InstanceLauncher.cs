@@ -5,12 +5,29 @@ using SofaCoop.Core.Install;
 using SofaCoop.Core.Launch;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Files;
+using SofaCoop.Platform.Install;
 using SofaCoop.Platform.Isolation;
 
 namespace SofaCoop.Platform.Steam;
 
 /// <summary>Uma cópia pronta para abrir e o aparelho de quem joga nela.</summary>
-public sealed record GameCopy(ProcessStartInfo Start, PlayerDevice Device);
+public sealed record GameCopy(ProcessStartInfo Start, PlayerDevice Device)
+{
+    /// <summary>O jogo em si. Diferente do que se abre quando o mod tem um iniciador, que abre o jogo e fecha.</summary>
+    public string Executable { get; init; } = Start.FileName;
+
+    /// <summary>Travas que esta cópia segura e que impediriam a próxima de abrir.</summary>
+    public IReadOnlyList<string> Locks { get; init; } = [];
+
+    /// <summary>O pedaço da tela desta pessoa. Nulo quando o próprio jogo se posiciona, pelos argumentos.</summary>
+    public ScreenArea? Area { get; init; }
+
+    /// <summary>Proporção da imagem dentro do pedaço.</summary>
+    public string? Aspect { get; init; }
+
+    /// <summary>O nome que o SofaCoop escreve quando a pessoa pede.</summary>
+    public string? Name { get; init; }
+}
 
 /// <summary>Abre uma cópia do jogo por jogador, cada uma no seu pedaço da tela.</summary>
 public static class InstanceLauncher
@@ -38,6 +55,22 @@ public static class InstanceLauncher
         }).ToList();
     }
 
+    /// <summary>O mesmo, quando cada pessoa tem a própria pasta do jogo.</summary>
+    public static IReadOnlyList<GameCopy> Prepare(Recipe recipe, GameCopies folders, IReadOnlyList<PlayerDevice> devices, ScreenArea screen, SplitLayout layout = SplitLayout.Standard)
+    {
+        var setup = recipe.Launch.Copies!;
+        var areas = InstanceLayout.Split(screen, devices.Count, layout);
+        var room = Guid.NewGuid().ToString("N");
+        return devices.Select((device, i) => new GameCopy(folders.Prepare(new InstanceContext(i + 1, devices.Count, device.Device, areas[i], room, null)), device)
+        {
+            Executable = Path.GetFullPath(Path.Combine(folders.FolderOf(i + 1), recipe.Game.Executable.Value)),
+            Locks = setup.Locks,
+            Area = areas[i],
+            Aspect = setup.Aspect,
+            Name = setup.TypesName ? $"Jogador {i + 1}" : null,
+        }).ToList();
+    }
+
     /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
     /// <param name="readPads">O mesmo leitor da tela, para os números dos controles serem os mesmos.</param>
     public static Task<Task> StartAsync(IReadOnlyList<GameCopy> copies, Func<IReadOnlyList<PadState>> readPads) => StartAsync(copies, readPads, WindowTimeout, BetweenCopies, AfterLast);
@@ -47,7 +80,7 @@ public static class InstanceLauncher
         var isolation = InputIsolation.TryCreate(copies, readPads) ?? throw new LaunchException(LaunchFailure.NotIsolated, "nenhuma DLL serve neste jogo");
         try
         {
-            var closed = await OpenAsync([.. copies.Select(c => c.Start)], p => isolation.FindProblemAsync(p, CheckTimeout), windowTimeout, between, afterLast).ConfigureAwait(false);
+            var closed = await OpenAsync(copies, p => isolation.FindProblemAsync(p, CheckTimeout), windowTimeout, between, afterLast).ConfigureAwait(false);
             return EndAsync(closed, isolation);
         }
         catch
@@ -72,14 +105,16 @@ public static class InstanceLauncher
     /// Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.
     /// Ou ficam todas abertas, ou nenhuma: se uma fecha ou não confirma o isolamento, as que esta chamada abriu são encerradas.
     /// </summary>
-    internal static async Task<Task> OpenAsync(IReadOnlyList<ProcessStartInfo> copies, Func<Process, Task<string?>> findProblem, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
+    internal static async Task<Task> OpenAsync(IReadOnlyList<GameCopy> copies, Func<Process, Task<string?>> findProblem, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
     {
         var opened = new List<Process>();
+        var areas = copies.Select(c => c.Area).OfType<ScreenArea>().ToList();
+        Backdrop? backdrop = null;
         try
         {
             foreach (var copy in copies)
             {
-                var process = Process.Start(copy) ?? throw new LaunchException(LaunchFailure.CopyClosed);
+                var process = await StartGameAsync(copy, windowTimeout).ConfigureAwait(false);
                 opened.Add(process);
                 await CheckAsync(process).ConfigureAwait(false);
                 var limit = Stopwatch.StartNew();
@@ -90,23 +125,41 @@ public static class InstanceLauncher
                     await Task.Delay(100).ConfigureAwait(false);
                 }
 
+                Place();
+                if (opened.Count < copies.Count) await ReleaseLocksAsync(process, copy.Locks, windowTimeout, Place).ConfigureAwait(false);
                 var pause = Stopwatch.StartNew();
                 var wait = opened.Count == copies.Count ? afterLast : between;
-                while (pause.Elapsed < wait && !opened.Any(p => p.HasExited)) await Task.Delay(50).ConfigureAwait(false);
+                while (pause.Elapsed < wait && !opened.Any(p => p.HasExited))
+                {
+                    Place();
+                    await Task.Delay(50).ConfigureAwait(false);
+                }
+
                 if (opened.Any(p => p.HasExited)) throw new LaunchException(LaunchFailure.CopyClosed);
             }
 
             // De novo no fim: o jogo carrega partes dele depois de abrir.
             foreach (var process in opened) await CheckAsync(process).ConfigureAwait(false);
-            return WaitAllAsync(opened);
+            return WaitAllAsync(opened, backdrop);
         }
         catch
         {
+            backdrop?.Dispose();
             foreach (var process in opened) TryKill(process);
             // Encerrar não é na hora. Sem esperar, tentar de novo diria que o jogo já está aberto.
             await Task.WhenAny(Task.WhenAll(opened.Select(p => p.WaitForExitAsync())), Task.Delay(TimeSpan.FromSeconds(10))).ConfigureAwait(false);
             foreach (var process in opened) process.Dispose();
             throw;
+        }
+
+        void Place()
+        {
+            foreach (var (process, copy) in opened.Zip(copies))
+            {
+                if (copy.Area is not { } area || WindowPlacer.Place(process, InstanceLayout.Fit(area, copy.Aspect)) is not (not 0 and var window)) continue;
+                // Só agora, para não esconder o aviso de que o jogo está abrindo. As próximas janelas nascem por cima.
+                backdrop ??= new Backdrop(Backdrop.Around(areas), window);
+            }
         }
 
         async Task CheckAsync(Process process)
@@ -116,8 +169,58 @@ public static class InstanceLauncher
         }
     }
 
-    private static async Task WaitAllAsync(List<Process> copies)
+    private static async Task<Process> StartGameAsync(GameCopy copy, TimeSpan timeout)
     {
+        var started = Process.Start(copy.Start) ?? throw new LaunchException(LaunchFailure.CopyClosed);
+        if (string.Equals(copy.Executable, copy.Start.FileName, StringComparison.OrdinalIgnoreCase)) return started;
+        using (started)
+        {
+            for (var limit = Stopwatch.StartNew(); limit.Elapsed < timeout; await Task.Delay(20).ConfigureAwait(false))
+                if (FindRunning(copy.Executable) is { } game) return game;
+            TryKill(started);
+            throw new LaunchException(LaunchFailure.CopyClosed);
+        }
+    }
+
+    private static Process? FindRunning(string executable)
+    {
+        Process? found = null;
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable)))
+        {
+            if (found is null && IsAt(process, executable)) found = process;
+            else process.Dispose();
+        }
+
+        return found;
+
+        static bool IsAt(Process process, string executable)
+        {
+            try
+            {
+                return string.Equals(process.MainModule?.FileName, executable, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+            {
+                // Ainda abrindo, ou já fechando.
+                return false;
+            }
+        }
+    }
+
+    /// <summary>O jogo cria a trava depois de a janela aparecer. Se ela não vier, a próxima cópia fecha sozinha e a tela explica.</summary>
+    private static async Task ReleaseLocksAsync(Process process, IReadOnlyList<string> locks, TimeSpan timeout, Action whileWaiting)
+    {
+        var pending = locks.ToList();
+        for (var limit = Stopwatch.StartNew(); pending.Count > 0 && limit.Elapsed < timeout && !process.HasExited; await Task.Delay(300).ConfigureAwait(false))
+        {
+            whileWaiting();
+            pending.RemoveAll(name => NamedLock.Release(process.Id, name));
+        }
+    }
+
+    private static async Task WaitAllAsync(List<Process> copies, Backdrop? backdrop)
+    {
+        using var _ = backdrop;
         await Task.WhenAll(copies.Select(p => p.WaitForExitAsync())).ConfigureAwait(false);
         foreach (var process in copies) process.Dispose();
     }

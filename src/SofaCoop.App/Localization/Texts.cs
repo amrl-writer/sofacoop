@@ -161,6 +161,15 @@ public static class Texts
     public static string KeyboardMouse => Get();
     public static string ProgressOpening => Get();
     public static string ProgressOpeningHint => Get();
+    public static string ManualTitle => Get();
+    public static string ManualWhy => Get();
+    public static string ManualOpen => Get();
+    public static string ManualStep1 => Get();
+    public static string ManualStep2 => Get();
+    public static string ManualStep3 => Get();
+    public static string PlanCopies => Get();
+    public static string PlanCopiesSaves => Get();
+    public static string PlanCopiesUndo => Get();
     public static string PhotonTitle => Get();
     public static string PhotonWhy => Get();
     public static string PhotonStep1 => Get();

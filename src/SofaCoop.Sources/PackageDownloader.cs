@@ -32,6 +32,7 @@ public sealed class PackageDownloader : IDisposable
         "ccdn.thunderstore.io",
         "gcdn.thunderstore.io",
         "github.com",
+        "codeload.github.com",
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
     };

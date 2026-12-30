@@ -28,6 +28,8 @@ public partial class InstallEnvironment
     /// <summary>Com a Steam aberta na tela de escolher conta, o jogo abre e fecha. Sem conseguir conferir, não atrapalha.</summary>
     public virtual bool IsSteamSignedIn => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "ActiveUser", null) is not 0;
 
+    public virtual DateTimeOffset Now => DateTimeOffset.UtcNow;
+
     /// <summary>Quanto esperar um programa terminar de fechar antes de dizer que está aberto.</summary>
     public virtual TimeSpan CloseGrace => TimeSpan.FromSeconds(3);
 

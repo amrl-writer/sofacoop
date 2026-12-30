@@ -131,7 +131,7 @@ public sealed class SteamTests : IDisposable
         Assert.Equal(copies[0].Start.ArgumentList[4], copies[1].Start.ArgumentList[4]);
         Assert.All(copies, c => Assert.False(c.Start.UseShellExecute));
         // O whoami fecha na hora: é o caso da cópia que não fica aberta.
-        var closed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync([.. copies.Select(c => c.Start)], NoProblem, default, TimeSpan.FromSeconds(20), default));
+        var closed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync(copies, NoProblem, default, TimeSpan.FromSeconds(20), default));
         Assert.Equal(LaunchFailure.CopyClosed, closed.Failure);
 
         File.Delete(box.At("mod.dll"));
@@ -145,7 +145,7 @@ public sealed class SteamTests : IDisposable
         // Nome próprio, para o teste só enxergar os processos dele.
         var name = "copia" + Guid.NewGuid().ToString("N")[..8];
         File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), box.At(name + ".exe"));
-        System.Diagnostics.ProcessStartInfo Copy(string count) => new(box.At(name + ".exe"), ["-n", count, "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true };
+        GameCopy Copy(string count) => new(new(box.At(name + ".exe"), ["-n", count, "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true }, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null));
         List<System.Diagnostics.Process> Alive() => [.. System.Diagnostics.Process.GetProcessesByName(name).Where(p => !p.HasExited)];
         var wait = TimeSpan.FromMilliseconds(300);
         // A pausa longa do caso que falha não atrasa: ela acaba assim que a cópia fecha.
@@ -167,6 +167,73 @@ public sealed class SteamTests : IDisposable
         finally
         {
             foreach (var process in Alive())
+            {
+                process.Kill();
+                await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+            }
+        }
+    }
+
+    /// <summary>O jogo segura uma trava com nome para recusar a segunda cópia.</summary>
+    [Fact]
+    public async Task Trava_de_uma_copia_so_e_solta_pelo_nome()
+    {
+        var (name, other) = ("SofaCoop" + Guid.NewGuid().ToString("N"), "Outra" + Guid.NewGuid().ToString("N"));
+        using var holder = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", $"$a=New-Object Threading.Mutex($false,'{name}');$b=New-Object Threading.Mutex($false,'{other}');Start-Sleep 60"]) { CreateNoWindow = true })!;
+        try
+        {
+            static bool Held(string mutex)
+            {
+                if (!Mutex.TryOpenExisting(mutex, out var found)) return false;
+                found.Dispose();
+                return true;
+            }
+
+            var limit = System.Diagnostics.Stopwatch.StartNew();
+            while (!Held(other) && limit.Elapsed < TimeSpan.FromSeconds(30)) await Task.Delay(50, TestContext.Current.CancellationToken);
+            Assert.True(Held(name));
+            Assert.False(NamedLock.Release(holder.Id, name[..^1]));
+            Assert.True(NamedLock.Release(holder.Id, name));
+            Assert.False(Held(name));
+            Assert.True(Held(other));
+            Assert.False(NamedLock.Release(holder.Id, name));
+        }
+        finally
+        {
+            holder.Kill();
+        }
+
+        Assert.False(NamedLock.Release(0, name));
+    }
+
+    /// <summary>O iniciador do mod abre o jogo e fecha: quem conta é o jogo.</summary>
+    [Fact]
+    public async Task Jogo_aberto_pelo_iniciador_do_mod_e_encontrado()
+    {
+        using var box = new Sandbox();
+        var name = "copia" + Guid.NewGuid().ToString("N")[..8];
+        List<GameCopy> copies = [];
+        foreach (var player in new[] { "1", "2" })
+        {
+            var game = Path.GetFullPath(box.At($"{player}/{name}.exe"));
+            Directory.CreateDirectory(Path.GetDirectoryName(game)!);
+            File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), game);
+            copies.Add(new(new("cmd.exe", ["/c", "start", "/b", "", game, "-n", "60", "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true }, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null)) { Executable = game });
+        }
+
+        var wait = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            var closed = await InstanceLauncher.OpenAsync(copies, NoProblem, TimeSpan.FromSeconds(4), wait, wait);
+            Assert.False(closed.IsCompleted);
+            var open = System.Diagnostics.Process.GetProcessesByName(name);
+            Assert.Equal(2, open.Length);
+            foreach (var process in open) process.Kill();
+            await closed.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName(name).Where(p => !p.HasExited))
             {
                 process.Kill();
                 await process.WaitForExitAsync(TestContext.Current.CancellationToken);

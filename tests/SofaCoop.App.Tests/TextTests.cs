@@ -18,7 +18,7 @@ public class TextTests
     public void Todo_erro_diz_o_que_houve_e_o_que_fazer()
     {
         var kinds = Enum.GetNames<InstallFailure>().Concat(Enum.GetNames<DownloadFailure>()).Concat(Enum.GetNames<PlanProblemKind>())
-            .Concat(Enum.GetNames<LaunchFailure>()).Concat(Enum.GetNames<DriverFailure>()).Append("GameNotReady").Append("Unexpected").ToList();
+            .Concat(Enum.GetNames<LaunchFailure>()).Concat(Enum.GetNames<DriverFailure>()).Append("GameNotReady").Append("ManualDownload").Append("Unexpected").ToList();
         Assert.All(kinds, kind =>
         {
             var (what, next) = Texts.Error(kind);

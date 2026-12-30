@@ -458,7 +458,7 @@ public sealed class Installer
         }
     }
 
-    private static Stream OpenOrigin(FileOrigin origin, IReadOnlyDictionary<string, IPackageContents> packages) => origin switch
+    internal static Stream OpenOrigin(FileOrigin origin, IReadOnlyDictionary<string, IPackageContents> packages) => origin switch
     {
         PackageFileOrigin p => packages[p.PackageId].Open(p.EntryPath),
         GeneratedOrigin g => new MemoryStream(g.Content.ToArray()),
@@ -472,7 +472,7 @@ public sealed class Installer
     // O registro está em disco e pode ter sido adulterado: passa pela mesma validação de um pacote.
     private string Resolve(string relative) => _game.Resolve(SafeRelativePath.Parse(relative));
 
-    private static InstallException? Translate(Exception ex) => ex switch
+    internal static InstallException? Translate(Exception ex) => ex switch
     {
         InstallException known => known,
         UnauthorizedAccessException => new InstallException(InstallFailure.NoPermission, ex.Message, ex),

@@ -18,10 +18,12 @@ public sealed class PlanScreen : Screen
         Downloads = status.Recipe.Packages.Select(p =>
         {
             var host = PackageReference.TryParse(p.Source, p.Ref, out var reference) ? reference.PageUri.Host : p.Source.ToString();
-            return new PlannedDownload(p.Ref.Split('/')[1].Replace('_', ' '), Texts.Format(Texts.PlanBy, p.Author, host), FormatSize(p.SizeBytes));
+            // No Nexus, a referência é só número.
+            var name = p.Source == PackageSource.Nexus ? p.Id.Replace('-', ' ') : p.Ref.Split('/')[1].Replace('_', ' ');
+            return new PlannedDownload(name, Texts.Format(Texts.PlanBy, p.Author, host), FormatSize(p.SizeBytes));
         }).ToList();
         var install = Texts.Format(Texts.PlanInstall, status.Game!.Folder);
-        Steps = status.Recipe.Mode == CoopMode.Standalone ? [install, Texts.PlanRemove] : [Texts.PlanBackup, install, Texts.PlanUndo];
+        Steps = status.Recipe.Mode == CoopMode.Standalone ? [install, Texts.PlanRemove] : status.Recipe.Launch.Copies is not null ? [Texts.PlanCopies, Texts.PlanCopiesSaves, Texts.PlanCopiesUndo] : [Texts.PlanBackup, install, Texts.PlanUndo];
         Start = new ActionCommand(shell, InstallAsync);
         Cancel = new ActionCommand(shell, Back);
     }
@@ -40,6 +42,12 @@ public sealed class PlanScreen : Screen
 
     private async Task InstallAsync()
     {
+        if (await Task.Run(() => Shell.Service.FindManual(_status.Recipe)) is { } manual)
+        {
+            Shell.Go(new ManualDownloadScreen(Shell, _status, manual, InstallAsync));
+            return;
+        }
+
         using var cancel = new CancellationTokenSource();
         var screen = new ProgressScreen(Shell, Texts.ProgressDownloading, cancel);
         Shell.Go(screen);

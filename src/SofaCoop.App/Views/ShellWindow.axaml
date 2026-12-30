@@ -204,6 +204,19 @@
       </StackPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="s:ManualDownloadScreen">
+      <StackPanel Spacing="28" MaxWidth="1500" HorizontalAlignment="Left">
+        <TextBlock Classes="lead quiet" Text="{Binding Mod}" />
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="lead" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="s:PlanScreen">
       <StackPanel Spacing="28" MaxWidth="1400" HorizontalAlignment="Left">
         <TextBlock Classes="lead" FontWeight="SemiBold" Text="{x:Static t:Texts.PlanDownload}" />

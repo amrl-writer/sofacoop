@@ -164,7 +164,7 @@ public class FlowTests
         Assert.True(cancel.IsCancellationRequested);
     }
 
-    private static string Snapshot(string folder) => string.Join('\n', Directory
+    internal static string Snapshot(string folder) => string.Join('\n', Directory
         .EnumerateFileSystemEntries(folder, "*", SearchOption.AllDirectories)
         .Order(StringComparer.Ordinal)
         .Select(p => Directory.Exists(p) ? p : $"{p}={FileHash.Compute(p)}"));

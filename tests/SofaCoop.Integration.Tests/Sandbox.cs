@@ -66,6 +66,13 @@ internal sealed class Sandbox : IDisposable
         return package;
     }
 
+    public IPackageContents OpenAny(string path)
+    {
+        var package = ZipPackage.OpenAny(path, FileHash.Compute(path), ArchiveLimits.Default);
+        _open.Add((IDisposable)package);
+        return package;
+    }
+
     public Installer Installer(IDisk? disk = null)
     {
         Environment.UserFolder = UserPath;
@@ -88,7 +95,11 @@ internal sealed class Sandbox : IDisposable
 
     public (InstallPlan Plan, Dictionary<string, IPackageContents> Packages) Plan(IPackageContents package, string operations)
     {
-        var json = $$"""
+        var packages = new Dictionary<string, IPackageContents> { ["mod"] = package };
+        return (InstallPlanner.Create(Read(operations), packages, new GameFolder(GamePath)), packages);
+    }
+
+    private static Recipe Read(string operations) => RecipeReader.Read(Encoding.UTF8.GetBytes($$"""
             {
               "schemaVersion": 1, "id": "jogo-falso",
               "game": { "name": "Jogo Falso", "steamAppId": 999, "executable": "Jogo.exe" },
@@ -99,10 +110,10 @@ internal sealed class Sandbox : IDisposable
                 "sha256": "{{new string('a', 64)}}", "sizeBytes": 1, "install": [{{operations}}]
               }]
             }
-            """;
-        var packages = new Dictionary<string, IPackageContents> { ["mod"] = package };
-        return (InstallPlanner.Create(RecipeReader.Read(Encoding.UTF8.GetBytes(json)), packages, new GameFolder(GamePath)), packages);
-    }
+            """));
+
+    /// <summary>Só a receita, para quando o plano é recusado de propósito na pasta do jogo.</summary>
+    public (Recipe Recipe, Dictionary<string, IPackageContents> Packages) Mod(IPackageContents package, string operations) => (Read(operations), new() { ["mod"] = package });
 
     /// <summary>Tudo que existe na pasta do jogo: pastas, conteúdo e atributo de somente leitura.</summary>
     public string Snapshot() => JsonSerializer.Serialize(Directory

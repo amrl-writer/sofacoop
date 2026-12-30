@@ -163,6 +163,69 @@ public class SearchTests
         Assert.True(File.Exists(Path.Combine(folder, "Lutas.exe")));
     }
 
+    /// <summary>O caminho do Dark Souls III: baixar no Nexus é o único clique fora do launcher.</summary>
+    [AvaloniaFact]
+    public void Jogo_com_uma_pasta_por_pessoa_espera_o_download_e_faz_o_resto_sozinho()
+    {
+        using var couch = new Couch(mode: "dual-instance", maxPlayers: 2, source: "\"nexus\", \"ref\": \"jogo/12\"",
+            launch: """{ "kind": "multiInstance", "inputIsolatedOn": "2026-12-30", "copies": { "aspect": "16:9", "ini": [{ "file": "mod.ini", "section": "a", "key": "nome", "value": "Jogador {player}" }] } }""",
+            extraRecipeField: """ "prepare": [{ "op": "backupPath", "root": "roamingAppData", "path": "Jogo" }], """);
+        var before = FlowTests.Snapshot(couch.GamePath);
+        var opened = new List<Uri>();
+        couch.Shell.OpenPage = uri =>
+        {
+            opened.Add(uri);
+            return Task.CompletedTask;
+        };
+        couch.Press(PadButtons.A);
+        couch.Choose(Texts.InstallCoop);
+        Assert.Contains(Texts.PlanCopies, couch.Expect<PlanScreen>().Steps);
+        couch.CheckReadable();
+        couch.Capture("21-plano-uma-pasta-por-pessoa");
+        couch.Choose(Texts.PlanStart);
+        couch.Expect<ManualDownloadScreen>();
+        couch.CheckReadable();
+        couch.Capture("22-baixar-no-nexus");
+        couch.Choose(Texts.ManualOpen);
+        Assert.Equal("https://www.nexusmods.com/jogo/mods/12?tab=files", Assert.Single(opened).AbsoluteUri);
+
+        // Um arquivo do mesmo tamanho não engana, e o nome não importa.
+        Directory.CreateDirectory(couch.Downloads);
+        File.WriteAllBytes(Path.Combine(couch.Downloads, "errado.zip"), new byte[couch.ModPackage.Length]);
+        Assert.NotNull(couch.Service.FindManual(couch.Service.Recipes[0]));
+        var restored = false;
+        couch.Shell.Restore = () => restored = true;
+        File.WriteAllBytes(Path.Combine(couch.Downloads, "Mod (1).zip"), couch.ModPackage);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen g && g.Notice == Texts.InstalledNow);
+        Assert.True(restored);
+        Assert.Equal(before, FlowTests.Snapshot(couch.GamePath));
+
+        // A Steam atualizou o jogo: as pastas são montadas de novo sem perguntar nada.
+        File.WriteAllText(Path.Combine(couch.GamePath, "novo.pak"), "novo");
+        couch.Box.Environment.OnlyRunning = "steam.exe";
+        couch.Connect(2);
+        couch.Choose(Texts.PlayCoop);
+        couch.Expect<PadsScreen>();
+        couch.Choose(Texts.OpenGame);
+        couch.Expect<GameScreen>();
+        Assert.Equal(2, couch.Started.Count);
+        var folders = couch.Started.Select(s => Path.GetDirectoryName(s.FileName)!).ToList();
+        Assert.Equal(["1", "2"], folders.Select(Path.GetFileName));
+        Assert.All(folders, f => Assert.True(File.Exists(Path.Combine(f, "novo.pak"))));
+        Assert.Contains("nome = Jogador 2", File.ReadAllText(Path.Combine(folders[1], "mod.ini")), StringComparison.Ordinal);
+        Assert.NotEqual(couch.Started[0].Environment["APPDATA"], couch.Started[1].Environment["APPDATA"]);
+        var save = Path.Combine(couch.Started[1].Environment["APPDATA"]!, "Jogo", "save");
+        Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+        File.WriteAllText(save, "progresso");
+        couch.CopiesClosed.SetResult();
+        Couch.Settle();
+
+        couch.Choose(Texts.Restore);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen g && !g.Actions.Any(a => a.Text == Texts.PlayCoop));
+        Assert.All(folders, f => Assert.False(Directory.Exists(f)));
+        Assert.Equal("progresso", File.ReadAllText(save));
+    }
+
     [AvaloniaFact]
     public void Jogo_de_varias_copias_pede_o_codigo_uma_vez_e_abre_tudo()
     {

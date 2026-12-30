@@ -7,7 +7,8 @@ public static class InstallPlanner
 {
     private const long MaxConfigBytes = 4 * 1024 * 1024;
 
-    // Trocar estes arquivos é como emuladores de Steam funcionam. O projeto não faz isso.
+    // Trocar estes arquivos é como emuladores de Steam funcionam. No jogo da pessoa, nunca. Só nas pastas que o próprio
+    // launcher monta, uma por jogador, e apaga inteiras (ADR 0019).
     private static readonly HashSet<string> ProtectedNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "steam_api.dll", "steam_api64.dll", "steamclient.dll", "steamclient64.dll",
@@ -39,7 +40,7 @@ public static class InstallPlanner
     public static InstallPlan Create(Recipe recipe, IReadOnlyDictionary<string, IPackageContents> packages, IGameFiles game)
     {
         var problems = CheckGame(recipe, game).ToList();
-        var targets = new Targets(game, recipe.Mode == CoopMode.Standalone ? null : recipe.Game.Executable, problems);
+        var targets = new Targets(game, recipe.Mode == CoopMode.Standalone ? null : recipe.Game.Executable, recipe.Launch.Copies is not null, problems);
         foreach (var package in recipe.Packages)
         {
             var contents = packages[package.Id];
@@ -80,7 +81,7 @@ public static class InstallPlanner
         }
     }
 
-    private sealed class Targets(IGameFiles game, SafeRelativePath? protectedExecutable, List<PlanProblem> problems)
+    private sealed class Targets(IGameFiles game, SafeRelativePath? protectedExecutable, bool ownFolder, List<PlanProblem> problems)
     {
         private readonly Dictionary<SafeRelativePath, (FileOrigin Origin, long Length)> _files = [];
         private readonly List<SafeRelativePath> _order = [];
@@ -126,7 +127,7 @@ public static class InstallPlanner
 
         private void Set(SafeRelativePath path, FileOrigin origin, long length)
         {
-            if (path == protectedExecutable || ProtectedNames.Contains(path.Value.Split('/')[^1]))
+            if (path == protectedExecutable || (!ownFolder && ProtectedNames.Contains(path.Value.Split('/')[^1])))
             {
                 problems.Add(new(PlanProblemKind.ProtectedTarget, path));
                 return;

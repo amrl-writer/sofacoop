@@ -35,9 +35,33 @@ public class RealPackageTests
         {
             Assert.True(PackageReference.TryParse(package.Source, package.Ref, out var reference));
             var file = Path.Combine(box.UserPath, package.Id + ".zip");
-            await downloader.DownloadAsync(reference.DownloadUri!, file, package.Sha256, package.SizeBytes, null, TestContext.Current.CancellationToken);
+            if (reference.DownloadUri is null)
+            {
+                // Só a pessoa pode baixar do Nexus.
+                var found = new DirectoryInfo(UserFolders.Downloads()!).EnumerateFiles().FirstOrDefault(f => f.Length == package.SizeBytes && FileHash.Compute(f.FullName) == package.Sha256);
+                Assert.SkipWhen(found is null, $"{package.Id} só dá para baixar à mão, e não está em Downloads");
+                found!.CopyTo(file);
+            }
+            else await downloader.DownloadAsync(reference.DownloadUri!, file, package.Sha256, package.SizeBytes, null, TestContext.Current.CancellationToken);
             Assert.Equal(package.SizeBytes, new FileInfo(file).Length);
-            packages[package.Id] = box.OpenZip(file);
+            packages[package.Id] = box.OpenAny(file);
+        }
+
+        if (recipe.Launch.Copies is { } setup)
+        {
+            var copies = new GameCopies(recipe, new InstalledGame(recipe.Game.SteamAppId, box.GamePath, null, true), box.UserPath, box.Environment);
+            copies.Build(packages);
+            Assert.True(copies.IsCurrent);
+            // O que a receita configura tem de existir no pacote, ou o mod não lê.
+            foreach (var player in Enumerable.Range(1, recipe.Players.Max))
+            {
+                Assert.True(File.Exists(copies.Prepare(new(player, recipe.Players.Max, "kbm", default, "sala", null)).FileName));
+                Assert.All(setup.Ini, i => Assert.True(File.Exists(Path.Combine(copies.FolderOf(player), i.File.Value))));
+            }
+
+            copies.Remove();
+            Assert.Equal(before, box.Snapshot());
+            return;
         }
 
         var plan = InstallPlanner.Create(recipe, packages, new GameFolder(box.GamePath));

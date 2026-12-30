@@ -43,7 +43,8 @@ public sealed partial class ShellWindow : Window
         shell.ReadPads = pads.Read;
         shell.CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
         shell.ReadClipboard = async () => Clipboard is null ? null : await Clipboard.TryGetTextAsync();
-        shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.Bounds is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
+        // Sem a barra de tarefas: ela ficaria por cima da cópia de baixo.
+        shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.WorkingArea is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
         shell.OpenPage = page => Launcher.LaunchUriAsync(page);
         shell.Minimize = () => WindowState = WindowState.Minimized;
         shell.Restore = () =>
