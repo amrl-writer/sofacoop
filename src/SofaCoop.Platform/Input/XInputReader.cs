@@ -24,6 +24,9 @@ public sealed partial class XInputReader
         return pads;
     }
 
+    /// <summary>Lento com controles desligados: não é para toda hora.</summary>
+    internal static HashSet<int> Connected() => [.. Enumerable.Range(0, Slots).Where(slot => XInputGetState((uint)slot, out _) == 0)];
+
     [LibraryImport("xinput1_4.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial uint XInputGetState(uint index, out XInputState state);

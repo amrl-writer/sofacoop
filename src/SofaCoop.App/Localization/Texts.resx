@@ -256,4 +256,27 @@
   <data name="LabelStatus" xml:space="preserve"><value>Situação</value></data>
   <data name="HintTabs" xml:space="preserve"><value>Trocar lista</value></data>
   <data name="TagOnline" xml:space="preserve"><value>Multijogador</value></data>
+  <data name="JoyConTitle" xml:space="preserve"><value>Conectar Joy-Con</value></data>
+  <data name="JoyConSync" xml:space="preserve"><value>Segure o botão SYNC do Joy-Con, entre SL e SR, até as luzes correrem. Vale para Switch 2 e Switch 1.</value></data>
+  <data name="JoyConPair" xml:space="preserve"><value>Para jogar com o par, aperte L e R ao mesmo tempo.</value></data>
+  <data name="JoyConSingle" xml:space="preserve"><value>Para jogar com um só, deitado, aperte SL e SR nele. Jogo com câmera precisa do par.</value></data>
+  <data name="JoyConNeedsDriver" xml:space="preserve"><value>Falta um componente para os jogos enxergarem os Joy-Cons. É só uma vez.</value></data>
+  <data name="JoyConDriverHint" xml:space="preserve"><value>O SofaCoop baixa o ViGEmBus, aberto e assinado, da página do autor. O Windows vai pedir a sua permissão para instalar.</value></data>
+  <data name="JoyConNoBluetooth" xml:space="preserve"><value>O Bluetooth está desligado. Ligue nas configurações rápidas do Windows (tecla Windows + A).</value></data>
+  <data name="JoyConInstall" xml:space="preserve"><value>Preparar este computador</value></data>
+  <data name="JoyConDone" xml:space="preserve"><value>Pronto</value></data>
+  <data name="JoyConRegroup" xml:space="preserve"><value>Trocar jogadores</value></data>
+  <data name="JoyConPreparing" xml:space="preserve"><value>Preparando…</value></data>
+  <data name="JoyConMissing" xml:space="preserve"><value>Caiu. Aperte um botão nele.</value></data>
+  <data name="JoyConIsPair" xml:space="preserve"><value>Par de Joy-Con</value></data>
+  <data name="JoyConForget" xml:space="preserve"><value>Switch 1 não conecta: parear de novo</value></data>
+  <data name="JoyConLeft" xml:space="preserve"><value>Joy-Con esquerdo</value></data>
+  <data name="JoyConRight" xml:space="preserve"><value>Joy-Con direito</value></data>
+  <data name="JoyConWaiting" xml:space="preserve"><value>Conectado, falta escolher: {0}</value></data>
+  <data name="Error_DriverRefused_What" xml:space="preserve"><value>A instalação foi recusada.</value></data>
+  <data name="Error_DriverRefused_Next" xml:space="preserve"><value>Sem o componente, os jogos não enxergam os Joy-Cons. Tente de novo e escolha Sim quando o Windows perguntar.</value></data>
+  <data name="Error_DriverFailed_What" xml:space="preserve"><value>O componente dos Joy-Cons não foi instalado.</value></data>
+  <data name="Error_DriverFailed_Next" xml:space="preserve"><value>Reinicie o computador e tente de novo. Os outros controles continuam funcionando.</value></data>
+  <data name="Error_DriverNeedsRestart_What" xml:space="preserve"><value>Falta reiniciar o computador.</value></data>
+  <data name="Error_DriverNeedsRestart_Next" xml:space="preserve"><value>O componente dos Joy-Cons foi instalado. Reinicie o Windows e volte aqui.</value></data>
 </root>

@@ -6,6 +6,7 @@ using System.Text;
 using SofaCoop.Core;
 using SofaCoop.Core.Games;
 using SofaCoop.Core.Install;
+using SofaCoop.Core.JoyCons;
 using SofaCoop.Core.Launch;
 using SofaCoop.Core.Packages;
 using SofaCoop.Core.Planning;
@@ -13,6 +14,7 @@ using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Diagnostics;
 using SofaCoop.Platform.Files;
 using SofaCoop.Platform.Install;
+using SofaCoop.Platform.JoyCons;
 using SofaCoop.Platform.Steam;
 using SofaCoop.Sources;
 
@@ -41,6 +43,15 @@ public sealed record CoopServiceOptions(string DataFolder)
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
     public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
 
+    /// <summary>Só o programa de verdade mexe com o Bluetooth.</summary>
+    public Func<CoopService, IJoyConHub> JoyCons { get; init; } = _ => new NoJoyCons();
+
+    /// <summary>Quantos controles de Xbox o SofaCoop está mostrando ao Windows.</summary>
+    public Func<int> OwnPads { get; init; } = () => 0;
+
+    /// <summary>Recebe o instalador já baixado.</summary>
+    public Func<string, Task> InstallPadDriver { get; init; } = path => PadDriver.InstallAsync(path);
+
     /// <summary>Recebe a pergunta "o jogo está aberto?" e termina quando ele fechar.</summary>
     public Func<Func<bool>, TimeSpan, Task<PlayEnd>> Watch { get; init; } = (isRunning, timeout) => new GameWatcher(isRunning) { OpenTimeout = timeout }.WaitAsync();
 }
@@ -52,6 +63,9 @@ public sealed class CoopService
 
     /// <summary>Programa avulso o próprio launcher abre: se não apareceu logo, não abriu.</summary>
     private static readonly TimeSpan ProgramTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>O Windows ainda liga o componente depois de o instalador terminar.</summary>
+    private static readonly TimeSpan DriverTimeout = TimeSpan.FromSeconds(20);
 
     private const int LogTailLines = 150;
     private const int MaxProblemLines = 20;
@@ -73,6 +87,7 @@ public sealed class CoopService
         _known = new Lazy<IReadOnlySet<uint>>(options.Steam.KnownApps);
         Covers = new CoverStore(options.Steam.SteamFolder, Path.Combine(options.DataFolder, "covers"), options.Images, Log);
         _games = new Lazy<GameCatalog>(() => new GameCatalog(options.Recipes, options.Games(), _known.Value));
+        JoyCons = options.JoyCons(this);
     }
 
     public static string Version => typeof(CoopService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
@@ -90,7 +105,33 @@ public sealed class CoopService
 
     public CoverStore Covers { get; }
 
+    public IJoyConHub JoyCons { get; }
+
+    public Func<int> OwnPads => _options.OwnPads;
+
     public string? SteamFolder => _options.Steam.SteamFolder;
+
+    public void RememberJoyCon(string id)
+    {
+        if (Settings.JoyCons.Add(id)) SaveSettings();
+    }
+
+    /// <summary>Instala o componente que mostra os Joy-Cons aos jogos. O Windows pede a permissão.</summary>
+    public async Task InstallPadDriverAsync(Action<InstallProgress> report, CancellationToken cancellation)
+    {
+        report(new InstallProgress(InstallStage.Downloading, 0));
+        var file = Path.Combine(_options.DataFolder, "downloads", PadDriver.FileName);
+        await FetchAsync(PadDriver.Address, file, PadDriver.Sha256, PadDriver.SizeBytes, new Relay(f => report(new InstallProgress(InstallStage.Downloading, f))), cancellation).ConfigureAwait(true);
+        report(new InstallProgress(InstallStage.Installing, 1));
+        await _options.InstallPadDriver(file).ConfigureAwait(true);
+        for (var clock = Stopwatch.StartNew(); !JoyCons.Status.Ready;)
+        {
+            if (clock.Elapsed > DriverTimeout) throw new DriverException(DriverFailure.DriverNeedsRestart, "instalado, mas não respondeu");
+            await Task.Delay(300, CancellationToken.None).ConfigureAwait(true);
+        }
+
+        Log.Write("ViGEmBus instalado");
+    }
 
     public void SaveSettings() => Settings.Save(_settingsPath);
 
@@ -391,6 +432,8 @@ public sealed class CoopService
         text.AppendLine(CultureInfo.InvariantCulture, $"SofaCoop {Version}");
         text.AppendLine(CultureInfo.InvariantCulture, $"{RuntimeInformation.OSDescription}, {RuntimeInformation.OSArchitecture}, .NET {Environment.Version}");
         text.AppendLine(CultureInfo.InvariantCulture, $"Memória: {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024 / 1024} MB; controles: {connectedPads}; Steam: {(SteamFolder is null ? "não encontrada" : "encontrada")}");
+        var joyCons = JoyCons.Status;
+        text.AppendLine(CultureInfo.InvariantCulture, $"Joy-Con: componente {(joyCons.Ready ? "instalado" : "ausente")}; Bluetooth {(joyCons.Bluetooth ? "ligado" : "desligado")}; jogadores {joyCons.Players.Count}; esperando {joyCons.Waiting.Count}");
         foreach (var recipe in Recipes)
         {
             text.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"[{recipe.Id}] {recipe.Status}");
@@ -451,15 +494,18 @@ public sealed class CoopService
 
     private async Task<string> FetchAsync(RecipePackage package, IProgress<double> progress, CancellationToken cancellation)
     {
-        var cache = Path.Combine(_options.DataFolder, "downloads");
-        Directory.CreateDirectory(cache);
-        var file = Path.Combine(cache, package.Sha256 + ".zip");
-        if (await Task.Run(() => FileHash.ComputeIfExists(file), cancellation).ConfigureAwait(false) == package.Sha256) return file;
-
+        var file = Path.Combine(_options.DataFolder, "downloads", package.Sha256 + ".zip");
         if (!PackageReference.TryParse(package.Source, package.Ref, out var reference) || reference.DownloadUri is null)
             throw new InvalidOperationException($"{package.Id}: a fonte não permite baixar direto");
-        await _options.Downloader.DownloadAsync(reference.DownloadUri, file, package.Sha256, package.SizeBytes, progress, cancellation).ConfigureAwait(false);
+        await FetchAsync(reference.DownloadUri, file, package.Sha256, package.SizeBytes, progress, cancellation).ConfigureAwait(false);
         return file;
+    }
+
+    private async Task FetchAsync(Uri address, string file, string sha256, long bytes, IProgress<double> progress, CancellationToken cancellation)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        if (await Task.Run(() => FileHash.ComputeIfExists(file), cancellation).ConfigureAwait(false) == sha256) return;
+        await _options.Downloader.DownloadAsync(address, file, sha256, bytes, progress, cancellation).ConfigureAwait(false);
     }
 
     private Installer InstallerFor(InstalledGame game) =>

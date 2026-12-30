@@ -12,6 +12,7 @@ using SofaCoop.App.Services;
 using SofaCoop.App.Views;
 using SofaCoop.Core;
 using SofaCoop.Core.Games;
+using SofaCoop.Core.JoyCons;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Integration.Tests;
 using SofaCoop.Platform.Files;
@@ -88,6 +89,8 @@ internal sealed class Couch : IDisposable
                 return Image;
             })),
             Environment = Box.Environment,
+            JoyCons = _ => JoyCons,
+            InstallPadDriver = file => InstallDriver(file),
             Start = Started.Add,
             Watch = (_, _) => GameEnd.Task.IsCompleted ? NextGame().Task : GameEnd.Task,
             StartCopies = copies =>
@@ -121,6 +124,11 @@ internal sealed class Couch : IDisposable
     ];
 
     public Sandbox Box { get; } = new();
+
+    public FakeJoyCons JoyCons { get; } = new();
+
+    /// <summary>O instalador do componente dos Joy-Cons. O teste não instala nada de verdade.</summary>
+    public Func<string, Task> InstallDriver { get; set; } = _ => Task.CompletedTask;
 
     /// <summary>O que o servidor de imagens responde. Nulo é "não existe".</summary>
     public byte[]? Image { get; set; }
@@ -277,6 +285,25 @@ internal sealed class Couch : IDisposable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         return path;
+    }
+
+    internal sealed class FakeJoyCons : IJoyConHub
+    {
+        public JoyConStatus Status { get; set; } = new(true, true, [], []);
+        public bool Searching { get; set; }
+        public bool InFront { get; set; }
+
+        public Task ForgetStaleAsync()
+        {
+            Status = Status with { Stale = false };
+            return Task.CompletedTask;
+        }
+
+        public void Tick()
+        {
+        }
+
+        public void Regroup() => Status = Status with { Players = [], Waiting = [.. Status.Players.Select(p => p.Side)] };
     }
 
     private sealed class FakePads : IPadReader

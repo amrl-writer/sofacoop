@@ -305,6 +305,37 @@
       </StackPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="s:JoyConScreen">
+      <StackPanel Spacing="32">
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="lead" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Slots}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="28" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="s:PadSlot">
+              <Border Background="{StaticResource Glass}" CornerRadius="24" Padding="32" Height="250" Classes.off="{Binding !Connected}">
+                <Border.Styles><Style Selector="Border.off"><Setter Property="Opacity" Value="0.6" /></Style></Border.Styles>
+                <DockPanel>
+                  <Border DockPanel.Dock="Top" Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Left"
+                          Background="{Binding Index, Converter={x:Static s:PlayerColors.Converter}}" />
+                  <StackPanel VerticalAlignment="Bottom" Spacing="6">
+                    <TextBlock Text="{Binding Name}" FontSize="36" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding State}" Classes="quiet" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="lead quiet" Text="{Binding Waiting}" IsVisible="{Binding Waiting, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,0,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="s:FolderScreen">
       <DockPanel>
         <TextBlock DockPanel.Dock="Top" Classes="lead" Text="{Binding Hint}" />

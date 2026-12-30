@@ -6,6 +6,22 @@ Faça só depois do teste automático (veja `docs/PROGRESS.md`). O SofaCoop vai 
 
 Os controles podem ser de Xbox, DualSense ou DualShock 4. Em **Configurações**, a tela de controles mostra quais o SofaCoop vê. Ligue cada controle por cabo **ou** Bluetooth, não pelos dois.
 
+## Joy-Con (Switch 2 e Switch 1)
+
+Precisa de: Bluetooth ligado e os Joy-Cons soltos do console.
+
+| # | Faça | Tem que acontecer |
+|---|---|---|
+| 1 | **Configurações**, tela de controles, **Conectar Joy-Con** | Na primeira vez, pede para preparar o computador |
+| 2 | **Preparar este computador** e **Sim** na pergunta do Windows | Aparecem os passos de conexão |
+| 3 | Segure SYNC no Joy-Con esquerdo e depois no direito | "Conectado, falta escolher", com os dois |
+| 4 | Aperte L e R juntos | Um cartão "Controle 1", par de Joy-Con. A luz 1 acende nos dois |
+| 5 | Solte, ande com a alavanca esquerda e aperte o botão de baixo | O contorno anda e confirma |
+| 6 | **Trocar jogadores** e aperte SL e SR em cada um, deitado | Dois controles. Em cada um, a alavanca segue a direção certa |
+| 7 | Desligue um segurando SYNC um instante e aperte um botão nele | O cartão diz "Caiu" e depois volta para o mesmo número |
+| 8 | Abra um jogo com os Joy-Cons conectados | Cada um controla um jogador, sem jogador repetido |
+| 9 | Feche o SofaCoop e use os Joy-Cons no console | Funcionam como antes, sem parear de novo |
+
 ## PEAK (tela dividida)
 
 Precisa de: PEAK instalado pela Steam, 2 controles e outra pessoa.

@@ -27,5 +27,7 @@
 | 17 | Receita trocando a biblioteca da Steam ou o executável | Destinos protegidos no planejador | `InstallPlannerTests` | Testado |
 | 18 | Programa avulso trocando arquivo de jogo | Pasta própria do launcher; só abre o próprio executável, com o hash instalado | `LaunchTests`, `SearchTests` | Testado |
 | 19 | Vazamento do código da Photon | Fica só em `settings.json`; fora do registro e do diagnóstico; a área de transferência só é lida a pedido | `SearchTests` | Testado |
+| 20 | Instalador do ViGEmBus trocado antes de virar administrador | SHA-256 fixo, conferido de novo com o arquivo travado até o fim; a permissão é a do Windows | `JoyConPlatformTests`, `JoyConScreenTests` | Testado sem instalar de verdade |
+| 21 | Joy-Con de outra pessoa entrar sozinho | Novo só com a tela aberta e SYNC; conhecido só pelo endereço dele | `JoyConTests` | Testado com controle falso |
 
 **Risco aceito:** entre conferir que não há link e gravar, outro programa da mesma pessoa poderia criar um. Quem já roda com os poderes dela não ganha nada com isso.

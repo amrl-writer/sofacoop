@@ -5,6 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ## [Não lançado]
 
 ### Adicionado
+- **Conectar Joy-Con**, do Switch 2 e do Switch 1, direto pelo launcher: SYNC para conectar, L + R para o par, SL + SR para um só. Ainda não testado com um Joy-Con de verdade.
 - **Recuperar save**, na tela do jogo: volta a um save guardado, e dá para desfazer. Save vazio ou zerado volta sozinho.
 - Os saves são copiados antes de cada partida. No R.E.P.O., um save que o jogo apagou volta sozinho.
 - Tela inicial nova: arte do jogo na tela toda, abas e uma fileira de capas em pé. LB e RB trocam de lista.

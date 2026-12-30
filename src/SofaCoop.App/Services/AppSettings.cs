@@ -13,6 +13,9 @@ public sealed class AppSettings
     /// <summary>Divisão da tela escolhida em cada receita. Sem escolha, vale a do mod.</summary>
     public Dictionary<string, SplitLayout> Layouts { get; init => field = value ?? []; } = [];
 
+    /// <summary>Joy-Cons que já estiveram aqui: voltam sem SYNC. Fica só neste computador.</summary>
+    public HashSet<string> JoyCons { get; init => field = value ?? []; } = [];
+
     /// <summary>Código gratuito da pessoa na Photon. Identifica o aplicativo dela; não é senha.</summary>
     public string? PhotonAppId { get; set; }
 

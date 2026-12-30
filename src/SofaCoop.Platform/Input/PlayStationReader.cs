@@ -1,8 +1,5 @@
 using System.Collections.Concurrent;
-using System.Globalization;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
-using Microsoft.Win32.SafeHandles;
 using SofaCoop.Core;
 
 namespace SofaCoop.Platform.Input;
@@ -11,7 +8,8 @@ namespace SofaCoop.Platform.Input;
 /// DualSense e DualShock 4, por cabo ou Bluetooth. Só escuta: não manda nada ao controle,
 /// para não mudar o modo dele por baixo do jogo. Os que o XInput já vê ficam com <see cref="XInputReader"/>.
 /// </summary>
-public sealed partial class PlayStationReader : IDisposable
+/// <param name="ownPads">Quantos controles de Xbox o próprio SofaCoop está mostrando ao Windows.</param>
+public sealed partial class PlayStationReader(Func<int> ownPads) : IDisposable
 {
     private const long ScanMilliseconds = 1000;
     private const int ParentsToCheck = 3;
@@ -49,21 +47,7 @@ public sealed partial class PlayStationReader : IDisposable
     /// <summary>Lê fabricante, modelo e ligação do endereço que o Windows dá ao aparelho.</summary>
     internal static bool TryParsePath(string path, out int productId, out bool bluetooth)
     {
-        var match = PathPattern().Match(path);
-        // Por Bluetooth o fabricante vem com um prefixo de quatro dígitos: vid&0002054c.
-        bluetooth = match.Groups["bt"].Success;
-        productId = match.Success ? int.Parse(match.Groups["pid"].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture) : 0;
-        return match.Success && PlayStationReport.IsSupported(int.Parse(match.Groups["vid"].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture), productId);
-    }
-
-    internal static IReadOnlyList<string> ListDevices()
-    {
-        HidD_GetHidGuid(out var hid);
-        if (CM_Get_Device_Interface_List_Size(out var length, in hid, null, 0) != 0 || length <= 1) return [];
-        var buffer = new char[length];
-        return CM_Get_Device_Interface_List(in hid, null, buffer, length, 0) == 0
-            ? new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries)
-            : []; // A lista cresceu no meio. A próxima volta pega.
+        return HidDevice.TryParsePath(path, out var vendorId, out productId, out bluetooth) && PlayStationReport.IsSupported(vendorId, productId);
     }
 
     /// <summary>Transforma o endereço do aparelho no nome que o Windows usa na árvore de aparelhos.</summary>
@@ -87,25 +71,12 @@ public sealed partial class PlayStationReader : IDisposable
         return false;
     }
 
-    /// <summary>Tamanho exato de um relatório. Um espaço maior pode receber vários de uma vez, e só o primeiro seria lido.</summary>
-    private static int ReportLength(SafeFileHandle handle)
-    {
-        if (!HidD_GetPreparsedData(handle, out var data)) return 0;
-        try
-        {
-            var caps = new ushort[32];
-            return HidP_GetCaps(data, caps) == HidSuccess ? caps[2] : 0;
-        }
-        finally
-        {
-            HidD_FreePreparsedData(data);
-        }
-    }
-
     private void Scan()
     {
-        var devices = ListDevices();
-        _mirrored = devices.Any(p => p.Contains("&IG_", StringComparison.OrdinalIgnoreCase) && IsVirtual(p));
+        var own = ownPads();
+        var devices = HidDevice.List();
+        // Os que o próprio SofaCoop criou para os Joy-Cons não são espelho de ninguém.
+        _mirrored = devices.Count(p => p.Contains("&IG_", StringComparison.OrdinalIgnoreCase) && IsVirtual(p)) > own;
         _virtual = devices.Where(p => TryParsePath(p, out _, out _) && IsVirtual(p)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var path in devices)
             if (TryParsePath(path, out var productId, out var bluetooth) && (!_listening.TryGetValue(path, out var task) || task.IsCompleted))
@@ -116,8 +87,8 @@ public sealed partial class PlayStationReader : IDisposable
     {
         try
         {
-            using var handle = CreateFile(path, GenericRead, ShareReadWrite, 0, OpenExisting, Overlapped, 0);
-            if (handle.IsInvalid || ReportLength(handle) is not (> 0 and var length)) return;
+            using var handle = HidDevice.Open(path, write: false);
+            if (handle.IsInvalid || HidDevice.ReportLength(handle) is not (> 0 and var length)) return;
             await using var stream = new FileStream(handle, FileAccess.Read, 0, isAsync: true);
             var report = new byte[length];
             while (await stream.ReadAsync(report, stop).ConfigureAwait(false) is > 0 and var read)
@@ -134,33 +105,6 @@ public sealed partial class PlayStationReader : IDisposable
         }
     }
 
-    private const int HidSuccess = 0x00110000;
-    private const uint GenericRead = 0x80000000;
-    private const uint ShareReadWrite = 3;
-    private const uint OpenExisting = 3;
-    private const uint Overlapped = 0x40000000;
-
-    [GeneratedRegex("vid(_|(?<bt>&[0-9a-f]{4}))(?<vid>[0-9a-f]{4})[&_]pid[_&](?<pid>[0-9a-f]{4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex PathPattern();
-
-    [LibraryImport("hid.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial void HidD_GetHidGuid(out Guid guid);
-
-    [LibraryImport("hid.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    private static partial bool HidD_GetPreparsedData(SafeFileHandle device, out nint data);
-
-    [LibraryImport("hid.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.U1)]
-    private static partial bool HidD_FreePreparsedData(nint data);
-
-    [LibraryImport("hid.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial int HidP_GetCaps(nint data, [Out] ushort[] caps);
-
     [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Locate_DevNodeW", StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial int CM_Locate_DevNode(out uint node, string id, int flags);
@@ -172,16 +116,4 @@ public sealed partial class PlayStationReader : IDisposable
     [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_IDW", StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial int CM_Get_Device_ID(uint node, [Out] char[] name, int length, int flags);
-
-    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_List_SizeW", StringMarshalling = StringMarshalling.Utf16)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial int CM_Get_Device_Interface_List_Size(out int length, in Guid kind, string? device, int flags);
-
-    [LibraryImport("cfgmgr32.dll", EntryPoint = "CM_Get_Device_Interface_ListW", StringMarshalling = StringMarshalling.Utf16)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial int CM_Get_Device_Interface_List(in Guid kind, string? device, [Out] char[] buffer, int length, int flags);
-
-    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint creation, uint flags, nint template);
 }

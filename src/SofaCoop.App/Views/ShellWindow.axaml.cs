@@ -18,7 +18,9 @@ public sealed partial class ShellWindow : Window
     private readonly Shell _shell;
     private readonly IPadReader _pads;
     private readonly PadNavigator _navigator = new();
+    private static readonly TimeSpan JoyConPace = TimeSpan.FromMilliseconds(250);
     private readonly DispatcherTimer _timer;
+    private TimeSpan _joyConsAt;
 
     /// <summary>Verdadeiro enquanto a pessoa digita: aí Enter abre o primeiro resultado.</summary>
     private bool _typing;
@@ -65,6 +67,7 @@ public sealed partial class ShellWindow : Window
         {
             _timer.Stop();
             (_pads as IDisposable)?.Dispose();
+            (_shell.Service.JoyCons as IDisposable)?.Dispose();
         };
     }
 
@@ -80,6 +83,13 @@ public sealed partial class ShellWindow : Window
 
     internal void Poll(TimeSpan now)
     {
+        _shell.Service.JoyCons.InFront = WindowState != WindowState.Minimized;
+        if (now >= _joyConsAt)
+        {
+            _joyConsAt = now + JoyConPace;
+            _shell.Service.JoyCons.Tick();
+        }
+
         var pads = _pads.Read();
         _shell.SetPads(pads);
         if (_navigator.Update(pads, now, IsActive) is { } action) Do(action);

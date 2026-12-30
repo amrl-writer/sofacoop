@@ -40,7 +40,10 @@
 
 - **Proteção do save a cada partida** (ADR 0015): com jogo falso, incluindo queda no meio e save em uso, e com uma cópia dos arquivos reais do R.E.P.O. (`SOFACOOP_SAVES_REAIS`). Voltar a um save guardado também. Dentro do jogo real e com a nuvem da Steam, não.
 
+- **Joy-Con do Switch 2 e do Switch 1** (ADR 0016): leitura dos botões e da alavanca, par, um só deitado, quatro jogadores, queda e volta, com Joy-Cons falsos. Neste PC, a procura por Bluetooth começa e para sem erro. A tela inteira passa só com o controle.
+
 ## Não testado
+- **Joy-Con de verdade, de nenhum dos dois Switch.** Os formatos vêm de documentação da comunidade. Também não: o ViGEmBus instalado, o controle virtual dentro de um jogo e o alcance do Bluetooth com quatro Joy-Cons.
 - Tela inicial nova numa TV, com controle de verdade.
 - PEAK com pessoas e controles reais, em tela cheia, e uma partida inteira. Por isso a receita continua `experimental` e `testedGameBuilds` continua vazio.
 - Gang Beasts **de verdade**: não está instalado.
@@ -66,6 +69,7 @@
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
+- Joy-Con: instalar o ViGEmBus pelo launcher, rodar `JoyConPlatformTests` (o teste pulado passa a valer) e seguir o roteiro de `docs/TESTE_NO_PC.md` com os controles na mão.
 - PEAK: jogar em dois com controles de verdade (roteiro abaixo). Para repetir o teste automático do mod: `-splitscreen-autotest -players 2`, também com `-climb-test`, `-hazard-test` ou `-setup-shot`.
 - Pratfall continua só online: não há mod local. Duas cópias só dá para tentar com o jogo instalado.
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.

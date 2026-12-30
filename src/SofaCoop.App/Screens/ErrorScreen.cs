@@ -6,6 +6,7 @@ using SofaCoop.Core.Packages;
 using SofaCoop.Core.Planning;
 using SofaCoop.Platform.Files;
 using SofaCoop.Platform.Install;
+using SofaCoop.Platform.JoyCons;
 using SofaCoop.Platform.Steam;
 using SofaCoop.Sources;
 
@@ -57,6 +58,7 @@ public sealed class ErrorScreen : Screen
         {
             InstallException e => (e.Failure.ToString(), null),
             DownloadException e => (e.Failure.ToString(), null),
+            DriverException e => (e.Failure.ToString(), null),
             LaunchException e => (e.Failure.ToString(), null),
             PlanException e => (e.Problems[0].Kind.ToString(), e.Problems[0].Kind == PlanProblemKind.ConflictingFile ? e.Problems[0].Detail : e.Problems[0].Path.ToString()),
             GameNotReadyException => ("GameNotReady", null),

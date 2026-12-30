@@ -27,7 +27,7 @@ public class PadReaderTests
     [Fact]
     public async Task Procurar_controles_neste_computador_nao_falha()
     {
-        Assert.All(PlayStationReader.ListDevices(), d => Assert.StartsWith(@"\\?\", d));
+        Assert.All(HidDevice.List(), d => Assert.StartsWith(@"\\?\", d));
         using var reader = new PadReader();
         for (var i = 0; i < 20; i++)
         {

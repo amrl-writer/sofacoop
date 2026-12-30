@@ -22,7 +22,7 @@ public sealed class App(CoopService? service) : Application
         if (service is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var shell = new Shell(service);
-            desktop.MainWindow = new ShellWindow(shell, new PadReader());
+            desktop.MainWindow = new ShellWindow(shell, new PadReader(service.OwnPads));
             shell.Start();
             _ = Task.Run(service.Covers.Trim);
         }

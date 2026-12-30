@@ -35,9 +35,10 @@ public sealed class PadsScreen : Screen
             Shell.Service.SaveSettings();
             Changed(nameof(LayoutLabel));
         });
+        var joyCon = new ScreenAction(Texts.JoyConTitle, new ActionCommand(shell, () => shell.Go(new JoyConScreen(shell, status))), false);
         Actions = status is null
-            ? [new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), true)]
-            : [new ScreenAction(Texts.OpenGame, new ActionCommand(shell, OpenAsync), true), new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), false)];
+            ? [new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), true), joyCon]
+            : [new ScreenAction(Texts.OpenGame, new ActionCommand(shell, OpenAsync), true), joyCon, new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), false)];
         OnPads(shell.Pads);
     }
 
