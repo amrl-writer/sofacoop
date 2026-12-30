@@ -60,6 +60,12 @@ public sealed record LaunchInfo(LaunchKind Kind)
     /// <summary>Onde o mod guarda a divisão da tela. Só para <see cref="LaunchKind.Steam"/>.</summary>
     public LayoutSetting? Layout { get; init; }
 
+    /// <summary>
+    /// Quando foi medido, no jogo real, que mouse, teclado e controle de um jogador não mexem na tela do outro (ADR 0017).
+    /// Sem isso, receita de <see cref="LaunchKind.MultiInstance"/> só existe bloqueada.
+    /// </summary>
+    public DateOnly? InputIsolatedOn { get; init; }
+
     public bool NeedsPhotonAppId => Arguments.Any(a => a.Contains("{photonAppId}", StringComparison.Ordinal));
 }
 

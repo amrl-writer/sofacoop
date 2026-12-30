@@ -41,6 +41,7 @@
       "properties": {
         "kind": { "enum": ["steam", "modLauncher", "multiInstance"] },
         "path": { "type": "string", "pattern": "\\.exe$" },
+        "inputIsolatedOn": { "type": "string", "format": "date" },
         "arguments": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
         "layout": {
           "type": "object",

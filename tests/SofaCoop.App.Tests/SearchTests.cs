@@ -166,7 +166,7 @@ public class SearchTests
     [AvaloniaFact]
     public void Jogo_de_varias_copias_pede_o_codigo_uma_vez_e_abre_tudo()
     {
-        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--split-p={player}", "--split-d={device}", "--split-id={photonAppId}", "--split-h={height}"] }""");
+        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "inputIsolatedOn": "2026-12-30", "arguments": ["--split-p={player}", "--split-d={device}", "--split-id={photonAppId}", "--split-h={height}"] }""");
         couch.Press(PadButtons.A);
         couch.Choose(Texts.InstallCoop);
         couch.Choose(Texts.PlanStart);

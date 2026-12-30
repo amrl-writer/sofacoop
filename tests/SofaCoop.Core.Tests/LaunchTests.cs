@@ -115,10 +115,10 @@ public class LaunchTests
     }
 
     [Theory]
-    [InlineData("""{"kind":"multiInstance"}""", "dual-instance", 4)]
-    [InlineData("""{"kind":"multiInstance","arguments":["{cmd}"]}""", "dual-instance", 4)]
-    [InlineData("""{"kind":"multiInstance","arguments":["-popupwindow"]}""", "native-splitscreen", 4)]
-    [InlineData("""{"kind":"multiInstance","arguments":["-popupwindow"]}""", "dual-instance", 5)]
+    [InlineData("""{"kind":"multiInstance","inputIsolatedOn":"2026-12-30"}""", "dual-instance", 4)]
+    [InlineData("""{"kind":"multiInstance","inputIsolatedOn":"2026-12-30","arguments":["{cmd}"]}""", "dual-instance", 4)]
+    [InlineData("""{"kind":"multiInstance","inputIsolatedOn":"2026-12-30","arguments":["-popupwindow"]}""", "native-splitscreen", 4)]
+    [InlineData("""{"kind":"multiInstance","inputIsolatedOn":"2026-12-30","arguments":["-popupwindow"]}""", "dual-instance", 5)]
     [InlineData("""{"kind":"steam","arguments":["-popupwindow"]}""", "dual-instance", 4)]
     public void Receita_de_varias_copias_malfeita_e_recusada(string launch, string mode, int max)
     {
@@ -126,6 +126,27 @@ public class LaunchTests
         json["launch"] = JsonNode.Parse(launch);
         json["mode"] = mode;
         json["players"]!["max"] = max;
+        Assert.Throws<RecipeException>(() => TestRecipes.Read(json));
+    }
+
+    /// <summary>Regra do dono: em nenhum jogo o aparelho de um mexe na tela do outro (ADR 0017).</summary>
+    [Fact]
+    public void Varias_copias_sem_isolamento_medido_so_existem_bloqueadas()
+    {
+        var json = MultiInstance();
+        json["launch"]!.AsObject().Remove("inputIsolatedOn");
+        Assert.Contains("inputIsolatedOn", Assert.Throws<RecipeException>(() => TestRecipes.Read(json)).Message, StringComparison.Ordinal);
+
+        json["status"] = "broken";
+        json["statusReason"] = "Isolamento não medido.";
+        Assert.Equal(RecipeStatus.Broken, TestRecipes.Read(json).Status);
+    }
+
+    [Fact]
+    public void Isolamento_so_vale_para_varias_copias()
+    {
+        var json = TestRecipes.Valid();
+        json["launch"]!["inputIsolatedOn"] = "2026-12-30";
         Assert.Throws<RecipeException>(() => TestRecipes.Read(json));
     }
 
@@ -156,7 +177,7 @@ public class LaunchTests
     {
         var json = TestRecipes.Valid();
         json["mode"] = "dual-instance";
-        json["launch"] = JsonNode.Parse("""{"kind":"multiInstance","arguments":["--split-p={player}","--split-id={photonAppId}"]}""");
+        json["launch"] = JsonNode.Parse("""{"kind":"multiInstance","inputIsolatedOn":"2026-12-30","arguments":["--split-p={player}","--split-id={photonAppId}"]}""");
         return json;
     }
 }

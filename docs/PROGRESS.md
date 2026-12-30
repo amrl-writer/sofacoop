@@ -10,7 +10,7 @@
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
 | Extra. Catálogo e busca | Concluída: 50.830 jogos, 14 receitas (ADR 0008 a 0010 e 0014) |
-| 5. Souls | A fazer. Candidato: Dark Souls III. Precisa do jogo instalado para o protótipo |
+| 5. Souls | Em andamento. Protótipo do Dark Souls III abre duas cópias no Windows, cada uma com seu controle (ADR 0017). Falta a sessão de coop e levar para o programa |
 | 6. Lançamento | A fazer |
 
 ## Testado (automático, com jogo falso)
@@ -42,6 +42,12 @@
 
 - **Joy-Con do Switch 2 e do Switch 1** (ADR 0016): leitura dos botões e da alavanca, par, um só deitado, quatro jogadores, queda e volta, com Joy-Cons falsos. Neste PC, a procura por Bluetooth começa e para sem erro. A tela inteira passa só com o controle.
 
+- **Protótipo do Dark Souls III no Windows** (2026-12-30, 1.15.2, Seamless Co-op 0.1.1, gbe_fork `release-2026_08_23`, RTX 4050 Laptop, janelas pequenas, qualidade baixa). Feito com scripts fora do repositório, **nada disso está no programa**:
+  - Duas cópias abertas juntas, com o mod carregado e a Steam de verdade conferindo a posse do jogo. Dois personagens criados e andando no mundo. Uns 2,9 GB de memória de vídeo no PC todo.
+  - Isolamento medido duas vezes: movimento do mouse não mexe em nenhuma tela, e cada controle só mexe na própria. Clique e teclado foram cortados, mas **não medidos**.
+  - Saves do coop em pastas próprias (`.co2`, identidade de cada cópia). A pasta da Steam ficou igual: 89 arquivos com o mesmo tamanho e data.
+  - As duas cópias se conectaram pela rede do próprio PC. **A sessão de coop dentro do jogo não foi testada**: os itens do mod vêm na primeira fogueira, e o teste não chegou lá.
+
 ## Não testado
 - **Joy-Con de verdade, de nenhum dos dois Switch.** Os formatos vêm de documentação da comunidade. Também não: o ViGEmBus instalado, o controle virtual dentro de um jogo e o alcance do Bluetooth com quatro Joy-Cons.
 - Tela inicial nova numa TV, com controle de verdade.
@@ -57,12 +63,12 @@
 - Reconhecer controle virtual do DS4Windows. O código compara o aparelho pai, mas não havia um para testar.
 - Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.
 - Divisão da tela escolhida no launcher (ADR 0013): testada até os argumentos das janelas e o arquivo do mod, não dentro do R.E.P.O. nem do Valheim.
-- R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
+- R.E.P.O.: **bloqueado** até medir o isolamento (ADR 0017). Também não testados: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
 - Controle físico e leitura a 3 metros numa TV.
 - Queda de energia de verdade. A simulação interrompe as operações do programa, não o disco físico.
 
 ## Ambiente
-- PEAK está instalado na máquina de desenvolvimento. DS3 estava baixando em 2026-12-30. Elden Ring e DSR **não**.
+- PEAK está instalado na máquina de desenvolvimento. DS3 também, desde 2026-12-30. Elden Ring e DSR **não**.
 - O PEAK 3.2.0 apaga ao abrir o save rápido (`quicksave.peak`) de versões antigas, com ou sem mod. O backup do launcher guarda uma cópia.
 - SDK do .NET 10 instalado na pasta do usuário, fora do PATH. Para abrir com dois cliques, gere o programa pronto: `dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop`.
 - `main` sem proteção: o plano da conta não permite em repositório privado (ADR 0003).
@@ -75,7 +81,7 @@
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
 - Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
 - Zelda: Breath of the Wild em tela dividida (`Jaumjvrs/SavageWind-Coop` 0.7.9 com `Revivedx/SavageWindRecomp` 0.7.3-beta.1). Só vale com a cópia do jogo do próprio dono. Wind Waker (`synvdev/WindWakerCOOP`) fica de fora: é online, e no mesmo PC não separa dois controles iguais.
-- Fase 5: protótipo de Dark Souls III no Windows, dentro dos limites do ADR 0007. O save do coop precisa ficar separado do normal sem a pessoa fazer nada (ADR 0015). Falta: o jogo terminar de baixar (2026-12-30) e o zip do Seamless Co-op, que só a pessoa pode baixar no Nexus.
+- Fase 5: Dark Souls III. Na ordem: medir clique e teclado; chegar à fogueira nas duas cópias e abrir a sessão (Crystalline Pendant num, Stone Pendant no outro); escrever em C a DLL de controle e isolamento, compilada no CI; ADR das operações novas (trocar `steam_api64.dll` só na cópia, soltar a trava de instância); receita. O zip do Seamless vem do Nexus e só a pessoa baixa. O nome do personagem exige teclado: o programa precisa preencher.
 - Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.

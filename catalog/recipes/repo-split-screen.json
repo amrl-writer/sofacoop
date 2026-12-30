@@ -12,7 +12,8 @@
     "max": 4
   },
   "testedGameBuilds": [],
-  "status": "experimental",
+  "status": "broken",
+  "statusReason": "Em pausa: o R.E.P.O. abre um jogo por pessoa, e ainda não foi comprovado que o mouse, o teclado e o controle de um não mexem na tela do outro. Volta quando passar nesse teste.",
   "launch": {
     "kind": "multiInstance",
     "arguments": [

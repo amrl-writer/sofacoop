@@ -4,6 +4,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 
 ## [Não lançado]
 
+### Alterado
+- Jogo que abre uma cópia por pessoa só pode ser jogado depois de medido que mouse, teclado e controle de um não mexem na tela do outro. O R.E.P.O. fica em pausa até passar.
+
 ### Adicionado
 - **Conectar Joy-Con**, do Switch 2 e do Switch 1, direto pelo launcher: SYNC para conectar, L + R para o par, SL + SR para um só. Ainda não testado com um Joy-Con de verdade.
 - **Recuperar save**, na tela do jogo: volta a um save guardado, e dá para desfazer. Save vazio ou zerado volta sozinho.

@@ -44,6 +44,8 @@ Se o jogo fechar sozinho no passo 6, o pacote BepInEx recomenda pôr `-dx12` nas
 
 ## R.E.P.O. (uma janela por pessoa)
 
+**Em pausa.** O programa não deixa jogar até o isolamento entre as telas ser medido no jogo real (ADR 0017). O roteiro abaixo vale para depois disso.
+
 Precisa de: R.E.P.O. instalado pela Steam, Steam aberta **e com a conta escolhida**, 2 controles e outra pessoa.
 
 **Na primeira vez, use dois controles de Xbox, ou um de Xbox e o teclado.** É o caminho que o mod trata melhor. Dois de PlayStation ficam para um segundo teste: só uma janela fica em primeiro plano, e o controle da outra pode parar. Não misture Xbox com PlayStation.
