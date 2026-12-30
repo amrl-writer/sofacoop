@@ -32,4 +32,17 @@ Só a memória das cópias muda. Arquivo do jogo e proteção contra cópia fica
 
 No programa, isso é feito pela peça do ADR 0018.
 
-**Medido:** movimento do mouse e controle, nas duas telas. **Não medido:** clique e teclado. Por isso o Dark Souls III ainda não tem receita.
+**Medido em 2026-12-30, no protótipo:** movimento do mouse, clique, teclado e controle, com cada janela em primeiro plano, nos menus, no mundo e com a sessão de coop ligada. A diferença média de imagem, durante a sessão:
+
+| Aparelho | Tela do dono | Outra tela |
+|---|---|---|
+| Nada (tela parada) | 0,4 a 1,2 | 0,4 a 1,2 |
+| Tecla, clique e mouse | 0,3 a 1,1 | 0,3 a 1,1 |
+| Câmera pelo controle 1 | 46 e 54 | 0,4 e 0,5 |
+| Câmera pelo controle 2 | 23 e 54 | 1,1 e 2,6 |
+
+O 2,6 é um pouco mais que a tela parada. O outro personagem está no mesmo mundo, então a cena pode mudar sem a câmera girar; a causa não foi conferida.
+
+Contraprova, só nos menus: sem o isolamento, a tecla E mudou a tela em 9,5 e o clique em 9,1.
+
+**Falta:** repetir com a peça do ADR 0018, que é a que vai no programa. O protótipo usou scripts próprios. Por isso o Dark Souls III ainda não tem receita nem `inputIsolatedOn`.

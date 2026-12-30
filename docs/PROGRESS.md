@@ -10,7 +10,7 @@
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
 | Extra. Catálogo e busca | Concluída: 50.830 jogos, 14 receitas (ADR 0008 a 0010 e 0014) |
-| 5. Souls | Em andamento. Protótipo do Dark Souls III abre duas cópias no Windows, cada uma com seu controle (ADR 0017). Falta a sessão de coop e levar para o programa |
+| 5. Souls | Em andamento. Protótipo do Dark Souls III abre duas cópias no Windows, cada uma com seu controle (ADR 0017). Os dois já jogaram no mesmo mundo. Falta levar para o programa |
 | 6. Lançamento | A fazer |
 
 ## Testado (automático, com jogo falso)
@@ -43,10 +43,13 @@
 - **Joy-Con do Switch 2 e do Switch 1** (ADR 0016): leitura dos botões e da alavanca, par, um só deitado, quatro jogadores, queda e volta, com Joy-Cons falsos. Neste PC, a procura por Bluetooth começa e para sem erro. A tela inteira passa só com o controle.
 
 - **Protótipo do Dark Souls III no Windows** (2026-12-30, 1.15.2, Seamless Co-op 0.1.1, gbe_fork `release-2026_08_23`, RTX 4050 Laptop, janelas pequenas, qualidade baixa). Feito com scripts fora do repositório, **nada disso está no programa**:
-  - Duas cópias abertas juntas, com o mod carregado e a Steam de verdade conferindo a posse do jogo. Dois personagens criados e andando no mundo. Uns 2,9 GB de memória de vídeo no PC todo.
-  - Isolamento medido duas vezes: movimento do mouse não mexe em nenhuma tela, e cada controle só mexe na própria. Clique e teclado foram cortados, mas **não medidos**.
+  - Duas cópias abertas juntas, com o mod carregado e a Steam de verdade conferindo a posse do jogo. Dois personagens criados e andando no mundo. De 2,9 a 3,8 GB de memória de vídeo no PC todo.
+  - Isolamento medido com cada janela em primeiro plano, nos menus, no mundo e durante a sessão de coop: tecla, clique e mouse não mexeram em nenhuma tela, e cada controle só mexeu na própria. Sem o isolamento, a tecla E e o clique mudaram a tela, então o teste enxerga vazamento. Essa comparação foi feita só nos menus.
   - Saves do coop em pastas próprias (`.co2`, identidade de cada cópia). A pasta da Steam ficou igual: 89 arquivos com o mesmo tamanho e data.
-  - As duas cópias se conectaram pela rede do próprio PC. **A sessão de coop dentro do jogo não foi testada**: os itens do mod vêm na primeira fogueira, e o teste não chegou lá.
+  - **Os dois jogaram no mesmo mundo.** Na primeira fogueira cada um recebeu os itens do mod; um abriu a sessão, o outro entrou em menos de 20 s, e cada tela mostrou o outro personagem com nome, vida e 10 ms de atraso. O movimento e o ataque de um apareceram na tela do outro. A sessão durou poucos minutos.
+  - Um personagem morreu na beira do penhasco (causa não vista), renasceu e continuou na sessão.
+  - O botão de sair do jogo fica apagado durante a sessão. É preciso desfazê-la antes, com o Rusted Pendant.
+  - **Não testado:** a peça de isolamento do programa (ADR 0018) dentro do Dark Souls III, controles de verdade, tela cheia, chefe, fogueira seguinte, sessão longa e mais de 2 jogadores.
 
 ## Não testado
 - **Joy-Con de verdade, de nenhum dos dois Switch.** Os formatos vêm de documentação da comunidade. Também não: o ViGEmBus instalado, o controle virtual dentro de um jogo e o alcance do Bluetooth com quatro Joy-Cons.
@@ -84,7 +87,7 @@
 - Isolamento (ADR 0018), testado com um programa falso e a `dinput8.dll`: controle, tecla, movimento e clique só chegam à cópia do dono; cópia que não confirma derruba todas; a DLL sai no fim. **Não testado:** jogo real, teclado, mouse e controle físicos chegando a uma cópia, as DLLs `xinput*` e vibração. O Defender acusou `version.dll` e `winmm.dll`, que saíram do projeto. Se acusar outra, parar e avisar o dono.
 - Revisão independente do isolamento: 12 achados corrigidos ou anotados como limite no ADR 0018. DLL de controle trazida por outra DLL já vem isolada na primeira leitura. A primeira versão dessa correção travava a abertura; a atual abriu 80 cópias falsas seguidas sem travar, inclusive lendo por `xinput1_3`, `1_4` e `9_1_0`. A vibração, a camada da Steam e a queda do launcher foram corrigidas, mas **não testadas**.
 - O dono não tem tempo de testar à mão: medir tudo sozinho, com aparelhos simulados e comparação de imagens.
-- Fase 5: Dark Souls III. Na ordem: medir clique e teclado; chegar à fogueira nas duas cópias e abrir a sessão (Crystalline Pendant num, Stone Pendant no outro); trocar o protótipo pela DLL do ADR 0018; ADR das operações novas (trocar `steam_api64.dll` só na cópia, soltar a trava de instância); receita. O zip do Seamless vem do Nexus e só a pessoa baixa. O nome do personagem exige teclado: o programa precisa preencher.
+- Fase 5: Dark Souls III. Na ordem: trocar o protótipo pela DLL do ADR 0018 e medir de novo; ADR das operações novas (trocar `steam_api64.dll` só na cópia, soltar a trava de instância); receita. O zip do Seamless vem do Nexus e só a pessoa baixa. O nome do personagem exige teclado: o programa precisa preencher.
 - Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.
