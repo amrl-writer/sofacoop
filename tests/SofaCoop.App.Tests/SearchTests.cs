@@ -136,6 +136,8 @@ public class SearchTests
         couch.Choose(Texts.OpenGame);
         couch.Expect<GameScreen>();
         Assert.Equal(Path.Combine(folder, "Lutas.exe"), Assert.Single(couch.Started).FileName);
+        couch.GameEnd.SetResult(SofaCoop.Platform.Steam.PlayEnd.NeverOpened);
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Warning == Texts.PlayProgramNeverOpened);
 
         // O save criado pelo programa não some.
         File.WriteAllText(Path.Combine(folder, "save.dat"), "progresso");

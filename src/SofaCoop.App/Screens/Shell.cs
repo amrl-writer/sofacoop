@@ -46,6 +46,11 @@ public sealed class Shell : INotifyPropertyChanged
     /// <summary>Traz de volta depois de <see cref="Minimize"/>. Preenchido pela janela.</summary>
     public Action Restore { get; set; } = () => { };
 
+    /// <summary>A última partida pedida. Quem acompanha uma anterior não mexe mais na tela.</summary>
+    public object? Playing { get; private set; }
+
+    public object StartPlaying() => Playing = new object();
+
     /// <summary>Chamar depois de a janela existir, para uma falha aparecer na tela em vez de impedir a abertura.</summary>
     public void Start()
     {

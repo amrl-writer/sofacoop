@@ -19,7 +19,8 @@ public static class ModLog
     private static readonly string[] Signs =
     [
         "TypeLoadException", "MissingMethodException", "MissingFieldException", "MissingMemberException", "HarmonyException",
-        "could not hook the game", "Turned itself off",
+        // Do BepInEx: "Could not load [Mod] because it has missing dependencies" e "Error loading [Mod]". Do MelonLoader: "Failed to load Melon".
+        "Could not load [", "Error loading [", "Failed to load Melon", "could not hook the game", "Turned itself off",
     ];
 
     /// <summary>Linha que mostra que o mod não combinou com o jogo.</summary>

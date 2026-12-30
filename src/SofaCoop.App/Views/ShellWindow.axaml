@@ -28,7 +28,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="s:GameCard">
               <StackPanel Width="380" Spacing="12">
-                <Button Classes="card" Height="540" Command="{Binding Open}" AutomationProperties.Name="{Binding Name}">
+                <Button Classes="card" Height="510" Command="{Binding Open}" AutomationProperties.Name="{Binding Name}">
                   <Panel>
                     <TextBlock Text="{Binding Name}" Classes="title" FontSize="48" LineHeight="54" Margin="28" VerticalAlignment="Bottom" />
                     <Image Source="{Binding Cover}" Stretch="UniformToFill" />

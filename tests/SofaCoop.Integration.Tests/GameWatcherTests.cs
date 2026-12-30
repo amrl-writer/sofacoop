@@ -31,6 +31,7 @@ public class GameWatcherTests
         var questions = 0;
         var end = await new GameWatcher(() => ++questions is < 3 or (> 8 and < 30))
         {
+            OpenTimeout = TimeSpan.FromSeconds(30),
             Poll = TimeSpan.FromMilliseconds(5),
             // O jogo some por seis olhadas: uma a menos que o limite.
             MissesToClose = 7,

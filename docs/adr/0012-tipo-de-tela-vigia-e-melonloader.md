@@ -19,4 +19,5 @@ Rodar o pacote real do PEAK num jogo em Unity que não é o PEAK mostrou que o m
 - O MelonLoader cria `Plugins` e `UserLibs` vazias. A receita põe a licença dele nas duas, para que voltar ao original também as remova.
 - O sinal de incompatibilidade é um palpite pelo texto do registro. Mod que falha sem escrever nada passa como bom, e um erro parecido de outra parte do jogo pode culpar o mod.
 - A descrição da loja pode estar errada, e a lista à mão também.
-- Jogo que demora mais de 3 minutos para abrir, por atualização ou primeira abertura, recebe o aviso antes da hora. O aviso não fecha nada.
+- Jogo que demora mais de 3 minutos para abrir, por atualização ou primeira abertura, recebe o aviso antes da hora. O aviso não fecha nada, e o launcher continua acompanhando até outra partida começar.
+- Jogo do catálogo sem receita abre pela Steam sem vigia: o launcher continua atrás dele, em tela cheia.

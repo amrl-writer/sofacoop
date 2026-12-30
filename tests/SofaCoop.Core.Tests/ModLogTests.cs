@@ -7,10 +7,12 @@ public class ModLogTests
 {
     private const string Healthy = "[Message:   BepInEx] Chainloader startup complete";
 
-    /// <summary>As duas primeiras são de registros de verdade.</summary>
+    /// <summary>As três primeiras são de registros de verdade.</summary>
     [Theory]
     [InlineData("[Error  : Unity Log] TypeLoadException: Could not resolve type with token 0100002b from typeref (expected class 'MainMenu' in assembly 'Assembly-CSharp')")]
     [InlineData("[Error  : Unity Log] [SplitScreen] could not hook the game: System.ArgumentNullException")]
+    [InlineData("[20:51:41.686] [ERROR] Failed to load Melon 'EightXbox.EightXboxMod': Failed to create an instance of the Melon.")]
+    [InlineData("[Error  :   BepInEx] Could not load [Mod 1.0.0] because it has missing dependencies: outro")]
     [InlineData("[ERROR] System.MissingMethodException: Method not found")]
     public void Reconhece_mod_que_nao_combina(string line) => Assert.Equal(ModHealth.Broken, ModLog.Check([Healthy, line]));
 

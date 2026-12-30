@@ -54,8 +54,10 @@ public sealed class GameScreen : Screen
     private bool Standalone => _status.Recipe.Mode == CoopMode.Standalone;
 
     /// <summary>O que deu errado na partida que acabou de fechar. Programa avulso não tem mod, e fechar logo é normal.</summary>
-    private string? FindTrouble() => Standalone || _status.Installed is null ? null : _played switch
+    private string? FindTrouble() => _status.Installed is null ? null : _played switch
     {
+        { End: PlayEnd.NeverOpened } when Standalone => Texts.PlayProgramNeverOpened,
+        _ when Standalone => null,
         { End: PlayEnd.NeverOpened } => Texts.PlayNeverOpened,
         { Mod: ModHealth.Broken } => Texts.PlayModBroken,
         { Mod: ModHealth.NotLoaded } => Texts.PlayModMissing,

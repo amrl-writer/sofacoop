@@ -41,6 +41,8 @@ public static class GameLauncher
         {
             var steam = steamFolder is null ? null : Path.Combine(steamFolder, "steam.exe");
             if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
+            // Sem a DLL do mod, o jogo abriria normal, sem coop e sem aviso.
+            if (!record.Files.All(f => File.Exists(Path.Combine(game.Root, f.Path)))) throw new LaunchException(LaunchFailure.LauncherMissing);
             return new ProcessStartInfo(steam, ["-applaunch", recipe.Game.SteamAppId.ToString(CultureInfo.InvariantCulture)]) { UseShellExecute = false };
         }
 

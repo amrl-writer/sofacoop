@@ -28,7 +28,10 @@ internal sealed class Couch : IDisposable
     public TaskCompletionSource CopiesClosed { get; } = new();
 
     /// <summary>O teste decide como a partida termina.</summary>
-    public TaskCompletionSource<PlayEnd> GameEnd { get; } = new();
+    public TaskCompletionSource<PlayEnd> GameEnd { get; private set; } = new();
+
+    /// <summary>A próxima espera ganha um fim novo. A anterior continua valendo para quem já esperava.</summary>
+    public TaskCompletionSource<PlayEnd> NextGame() => GameEnd = new TaskCompletionSource<PlayEnd>();
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
@@ -81,7 +84,7 @@ internal sealed class Couch : IDisposable
             Downloader = new PackageDownloader(new FakeInternet(internet ?? (r => r.RequestUri!.Host == "github.com" ? program : zip))),
             Environment = Box.Environment,
             Start = Started.Add,
-            Watch = _ => GameEnd.Task,
+            Watch = (_, _) => GameEnd.Task.IsCompleted ? NextGame().Task : GameEnd.Task,
             StartCopies = copies =>
             {
                 Started.AddRange(copies);

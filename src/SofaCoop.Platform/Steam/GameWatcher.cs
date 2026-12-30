@@ -15,8 +15,7 @@ public enum PlayEnd
 /// <summary>Acompanha um jogo que quem abre é a Steam, então não há processo filho para esperar.</summary>
 public sealed class GameWatcher(Func<bool> isRunning)
 {
-    /// <summary>Inclui a Steam abrir, entrar na conta e conferir a nuvem.</summary>
-    public TimeSpan OpenTimeout { get; init; } = TimeSpan.FromMinutes(3);
+    public required TimeSpan OpenTimeout { get; init; }
 
     public TimeSpan Poll { get; init; } = TimeSpan.FromSeconds(1);
 

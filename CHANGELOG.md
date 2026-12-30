@@ -26,7 +26,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 ### Corrigido
 - A falha do mod do PEAK, do R.E.P.O. e do Valheim agora fica no registro e no diagnóstico.
 - Na busca, apertar para cima no primeiro resultado não prende mais o controle.
-- O launcher em tela cheia não esconde mais as perguntas da Steam ao abrir um jogo.
+- O launcher em tela cheia não esconde mais as perguntas da Steam ao abrir um jogo com mod.
+- Arquivo do mod apagado pelo antivírus é percebido antes de abrir o jogo.
 - DualSense e DualShock 4 navegam no launcher e são distribuídos entre os jogadores.
 - O backup inclui os saves que a Steam guarda para a nuvem (Valheim).
 - Uma cópia do jogo que fecha sozinha é percebida na hora.

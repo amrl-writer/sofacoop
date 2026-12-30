@@ -25,7 +25,8 @@ public sealed record GameStatus(Recipe Recipe, InstalledGame? Game, InstallRecor
 public sealed class GameNotReadyException() : Exception("O jogo está baixando ou atualizando na Steam.");
 
 /// <param name="Mod">O que o registro do mod conta sobre esta partida.</param>
-public sealed record PlayResult(PlayEnd End, ModHealth Mod);
+/// <param name="KeepWaiting">Para continuar esperando um jogo que não abriu no prazo.</param>
+public sealed record PlayResult(PlayEnd End, ModHealth Mod, Func<Task<PlayResult>>? KeepWaiting = null);
 
 /// <summary>O que muda entre o programa de verdade e os testes.</summary>
 public sealed record CoopServiceOptions(string DataFolder)
@@ -39,11 +40,17 @@ public sealed record CoopServiceOptions(string DataFolder)
     public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
 
     /// <summary>Recebe a pergunta "o jogo está aberto?" e termina quando ele fechar.</summary>
-    public Func<Func<bool>, Task<PlayEnd>> Watch { get; init; } = isRunning => new GameWatcher(isRunning).WaitAsync();
+    public Func<Func<bool>, TimeSpan, Task<PlayEnd>> Watch { get; init; } = (isRunning, timeout) => new GameWatcher(isRunning) { OpenTimeout = timeout }.WaitAsync();
 }
 
 public sealed class CoopService
 {
+    /// <summary>Inclui a Steam abrir, entrar na conta e conferir a nuvem.</summary>
+    private static readonly TimeSpan SteamTimeout = TimeSpan.FromMinutes(3);
+
+    /// <summary>Programa avulso o próprio launcher abre: se não apareceu logo, não abriu.</summary>
+    private static readonly TimeSpan ProgramTimeout = TimeSpan.FromSeconds(10);
+
     private const int LogTailLines = 150;
     private const int MaxProblemLines = 20;
 
@@ -205,13 +212,20 @@ public sealed class CoopService
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
         var started = DateTime.UtcNow;
         _options.Start(info);
-        return FinishAsync(status, _options.Watch(() => _options.Environment.IsRunning(executable)), started);
+        return Follow();
+
+        Task<PlayResult> Follow()
+        {
+            var program = status.Recipe.Mode == CoopMode.Standalone;
+            var end = _options.Watch(() => _options.Environment.IsRunning(executable), program ? ProgramTimeout : SteamTimeout);
+            return FinishAsync(status, end, started, program ? null : Follow);
+        }
     }
 
-    private async Task<PlayResult> FinishAsync(GameStatus status, Task<PlayEnd> end, DateTime started)
+    private async Task<PlayResult> FinishAsync(GameStatus status, Task<PlayEnd> end, DateTime started, Func<Task<PlayResult>>? keepWaiting = null)
     {
         var how = await end.ConfigureAwait(false);
-        var result = new PlayResult(how, how == PlayEnd.NeverOpened ? ModHealth.Unknown : CheckMod(status, started));
+        var result = new PlayResult(how, how == PlayEnd.NeverOpened ? ModHealth.Unknown : CheckMod(status, started), how == PlayEnd.NeverOpened ? keepWaiting : null);
         Log.Write($"{status.Recipe.Id}: {result.End}, mod {result.Mod}");
         return result;
     }

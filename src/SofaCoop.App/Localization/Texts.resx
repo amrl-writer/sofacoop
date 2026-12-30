@@ -137,7 +137,7 @@
   <data name="Error_SteamNotFound_Next" xml:space="preserve"><value>Instale e abra a Steam uma vez e tente de novo.</value></data>
   <data name="Error_LauncherChanged_What" xml:space="preserve"><value>O iniciador do mod mudou depois da instalação e não foi aberto.</value></data>
   <data name="Error_LauncherChanged_Next" xml:space="preserve"><value>Remova ou volte ao original nesta tela e instale de novo.</value></data>
-  <data name="Error_LauncherMissing_What" xml:space="preserve"><value>O iniciador do mod sumiu. Costuma ser o antivírus.</value></data>
+  <data name="Error_LauncherMissing_What" xml:space="preserve"><value>Um arquivo que o SofaCoop instalou sumiu. Costuma ser o antivírus.</value></data>
   <data name="Error_LauncherMissing_Next" xml:space="preserve"><value>Veja o histórico do antivírus. Depois remova ou volte ao original nesta tela e instale de novo.</value></data>
   <data name="Error_GameNotReady_What" xml:space="preserve"><value>O jogo está baixando ou atualizando na Steam.</value></data>
   <data name="Error_GameNotReady_Next" xml:space="preserve"><value>Espere a Steam terminar e tente de novo.</value></data>
@@ -218,6 +218,7 @@
   <data name="InfoSplit" xml:space="preserve"><value>Tela dividida: cada um vê o seu pedaço. Já vem no jogo, sem mod.</value></data>
   <data name="InfoTogether" xml:space="preserve"><value>Mesma tela: todos juntos na mesma imagem. Já vem no jogo, sem mod.</value></data>
   <data name="PlayNeverOpened" xml:space="preserve"><value>O jogo não abriu em 3 minutos. Veja se a Steam está atualizando ou fazendo alguma pergunta, como DX11 ou DX12.</value></data>
+  <data name="PlayProgramNeverOpened" xml:space="preserve"><value>O programa não abriu, ou fechou na hora. Remova e instale de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
   <data name="PlayClosedEarly" xml:space="preserve"><value>O jogo fechou logo depois de abrir. Tente de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
   <data name="PlayModBroken" xml:space="preserve"><value>O mod não combina com esta versão do jogo. É comum depois de uma atualização. Procure um mod mais novo ou volte ao original.</value></data>
   <data name="PlayModMissing" xml:space="preserve"><value>O jogo abriu sem o mod. Costuma ser o antivírus. Volte ao original e instale de novo.</value></data>

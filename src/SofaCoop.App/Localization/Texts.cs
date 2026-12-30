@@ -151,6 +151,7 @@ public static class Texts
     public static string InfoSplit => Get();
     public static string InfoTogether => Get();
     public static string PlayNeverOpened => Get();
+    public static string PlayProgramNeverOpened => Get();
     public static string PlayClosedEarly => Get();
     public static string PlayModBroken => Get();
     public static string PlayModMissing => Get();

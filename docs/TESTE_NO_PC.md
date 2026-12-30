@@ -55,7 +55,7 @@ Precisa de: Valheim instalado pela Steam, 2 controles, teclado por perto.
 | 2 | **Jogar em coop**, **Abrir o jogo** e entre num mundo **de teste** | O jogo abre normal |
 | 3 | Aperte **F10** no teclado | A tela pede um botão de cada controle |
 | 4 | Joguem 10 minutos | Tela dividida, cada um no seu controle |
-| 5 | Feche e escolha **Voltar ao original** | O jogo volta a abrir sem mod |
+| 5 | Feche e escolha **Voltar ao original** | Pergunta sobre arquivos que mudaram. Escolha **Guardar fora do jogo e voltar ao original**. O jogo volta a abrir sem mod |
 
 ## Gang Beasts (mesma tela, até 8)
 
@@ -68,4 +68,4 @@ Precisa de: Gang Beasts instalado pela Steam, internet e controles de Xbox.
 | 3 | **Jogar em coop** e **Abrir o jogo** | A primeira vez demora alguns minutos. O Windows pode pedir para instalar o .NET 6 |
 | 4 | Jogo local, com até 4 controles | Funciona como sempre |
 | 5 | Do quinto em diante, um por vez: **A** para ligar e **A** para entrar | Cada um ganha um boneco. Estes controles não vibram |
-| 6 | Feche e escolha **Voltar ao original** | O jogo volta a abrir sem mod |
+| 6 | Feche e escolha **Voltar ao original** | Pergunta sobre arquivos que mudaram. Escolha **Guardar fora do jogo e voltar ao original**. O jogo volta a abrir sem mod |

@@ -70,6 +70,60 @@ public class PlayTests
     }
 
     [AvaloniaFact]
+    public void Partida_antiga_nao_traz_o_launcher_por_cima_da_nova()
+    {
+        using var couch = Installed();
+        var restored = 0;
+        couch.Shell.Restore = () => restored++;
+        Open(couch);
+        var old = couch.GameEnd;
+        var current = couch.NextGame();
+        Open(couch);
+        var opening = couch.Expect<GameScreen>();
+        old.SetResult(PlayEnd.NeverOpened);
+        // Dá tempo de a vigia antiga agir, se fosse agir.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        couch.WaitUntil(() => clock.ElapsedMilliseconds > 300);
+        Assert.Equal(0, restored);
+        Assert.Same(opening, couch.Shell.Current);
+        current.SetResult(PlayEnd.Closed);
+        couch.WaitUntil(() => restored == 1);
+    }
+
+    [AvaloniaFact]
+    public void Jogo_que_abre_depois_do_prazo_ainda_e_acompanhado()
+    {
+        using var couch = Installed();
+        var restored = 0;
+        couch.Shell.Restore = () => restored++;
+        Open(couch);
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            var waiting = couch.GameEnd;
+            waiting.SetResult(PlayEnd.NeverOpened);
+            couch.WaitUntil(() => couch.GameEnd != waiting);
+        }
+
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Warning == Texts.PlayNeverOpened);
+        Assert.Equal(1, restored);
+        WriteLog(couch, Broken);
+        couch.GameEnd.SetResult(PlayEnd.Closed);
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Warning == Texts.PlayModBroken);
+        Assert.Equal(2, restored);
+    }
+
+    [AvaloniaFact]
+    public void Dll_apagada_pelo_antivirus_e_percebida_antes_de_abrir()
+    {
+        using var couch = Installed();
+        var recipe = couch.Service.Recipes[0];
+        File.Delete(Path.Combine(couch.GamePath, couch.Service.GetStatus(recipe).Installed!.Files.First(f => f.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).Path));
+        Open(couch);
+        Assert.Equal(Texts.Error(nameof(LaunchFailure.LauncherMissing)).What, couch.Expect<ErrorScreen>().What);
+        Assert.Empty(couch.Started);
+    }
+
+    [AvaloniaFact]
     public void Jogo_ja_aberto_nao_abre_de_novo()
     {
         using var couch = Installed();

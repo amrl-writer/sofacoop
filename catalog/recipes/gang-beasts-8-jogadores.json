@@ -9,9 +9,9 @@
   "launch": { "kind": "steam" },
   "howToPlay": [
     "Na Steam, em Gang Beasts > Propriedades > Controle, desative a Entrada Steam. Só precisa uma vez.",
-    "A primeira abertura demora alguns minutos e usa a internet. Espere.",
+    "A primeira abertura demora alguns minutos e usa a internet. Se o Windows pedir para instalar o .NET 6, aceite.",
     "Escolha jogo local. Os controles 1 a 4 entram como sempre.",
-    "Do controle 5 em diante, um de cada vez: aperte A para ligar e A de novo para entrar.",
+    "Do controle 5 em diante, um de cada vez: aperte A para ligar e A de novo para entrar. O SofaCoop só mostra 4 controles; o jogo vê todos.",
     "Use controles de Xbox."
   ],
   "prepare": [

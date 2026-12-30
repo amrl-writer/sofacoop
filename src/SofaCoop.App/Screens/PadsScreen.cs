@@ -3,6 +3,7 @@ using SofaCoop.App.Services;
 using SofaCoop.Core;
 using SofaCoop.Core.Launch;
 using SofaCoop.Core.Recipes;
+using SofaCoop.Platform.Steam;
 
 namespace SofaCoop.App.Screens;
 
@@ -97,23 +98,39 @@ public sealed class PadsScreen : Screen
         }
         else playing = Shell.Service.Play(_status!);
 
+        var turn = Shell.StartPlaying();
         // Em tela cheia, o launcher ficaria por cima de uma das cópias, ou de uma pergunta da Steam.
         Shell.Minimize();
         Shell.Go(opening);
-        _ = ReturnAsync(playing, opening);
+        _ = ReturnAsync(playing, opening, turn);
     }
 
     /// <summary>Quem está no sofá não deve precisar do mouse para voltar ao launcher.</summary>
-    private async Task ReturnAsync(Task<PlayResult> playing, Screen opening)
+    private async Task ReturnAsync(Task<PlayResult> playing, Screen shown, object turn)
     {
         try
         {
-            var result = await playing;
-            // O aviso de que o jogo está abrindo já não vale.
-            if (Shell.Current == opening) Shell.Go(new GameScreen(Shell, _status!.Recipe, played: result));
+            for (var warned = false; ;)
+            {
+                var result = await playing;
+                if (Shell.Playing != turn) return;
+                var opened = result.End != PlayEnd.NeverOpened;
+                if (opened || !warned)
+                {
+                    // O aviso de que o jogo está abrindo já não vale.
+                    if (Shell.Current == shown) Shell.Go(shown = new GameScreen(Shell, _status!.Recipe, played: result));
+                    Shell.Restore();
+                }
+
+                // Uma atualização pode demorar mais que o prazo: continua de olho, sem repetir o aviso.
+                if (opened || result.KeepWaiting is null) return;
+                (warned, playing) = (true, result.KeepWaiting());
+            }
         }
-        finally
+        catch (Exception ex)
         {
+            if (Shell.Playing != turn) return;
+            Shell.ShowError(ex, new GameScreen(Shell, _status!.Recipe), Shell.Home);
             Shell.Restore();
         }
     }

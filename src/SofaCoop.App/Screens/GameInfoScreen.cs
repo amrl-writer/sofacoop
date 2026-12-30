@@ -22,7 +22,12 @@ public sealed class GameInfoScreen : Screen
         Facts = Describe(entry).ToList();
 
         var id = item.AppId.ToString(CultureInfo.InvariantCulture);
-        ScreenAction Open(string text, string address, bool primary) => new(text, new ActionCommand(shell, () => shell.OpenPage(new Uri(address + id))), primary);
+        ScreenAction Open(string text, string address, bool primary) => new(text, new ActionCommand(shell, () =>
+        {
+            // A partida anterior não deve trazer o launcher por cima deste jogo.
+            shell.StartPlaying();
+            return shell.OpenPage(new Uri(address + id));
+        }), primary);
         var installed = shell.Service.IsInSteam(item.AppId);
         var canInstall = !installed && (item.Owned || entry.Has(GameTraits.Free));
         List<ScreenAction> actions = [];

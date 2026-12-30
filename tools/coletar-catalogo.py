@@ -23,8 +23,10 @@ AMBIGUOUS = re.compile(r"shared\s*(?:/|or|and|&)\s*split[\s-]*screen|split\s*(?:
 SPLIT = re.compile(r"split[\s-]*screen", re.I)
 TOGETHER = re.compile(r"(?:same|shared)[\s-]+screen", re.I)
 DENIED = re.compile(r"\b(?:no|not|without|never|isn't|doesn't|lacks?)\b[^.!?]{0,30}$", re.I)
-# Os mais conhecidos em que a descrição não diz, classificados à mão. Vale mais que a descrição.
+# Os mais conhecidos em que a descrição não diz ou engana, classificados à mão. Vale mais que a descrição.
 KNOWN = {
+    622770: "d",  # Hacktag
+    2787320: "d",  # Revenge of the Savage Planet
     620: "d",  # Portal 2
     42910: "m",  # Magicka
     94400: "m",  # Nidhogg
