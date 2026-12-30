@@ -93,9 +93,9 @@ internal sealed class Couch : IDisposable
             InstallPadDriver = file => InstallDriver(file),
             Start = Started.Add,
             Watch = (_, _) => GameEnd.Task.IsCompleted ? NextGame().Task : GameEnd.Task,
-            StartCopies = copies =>
+            StartCopies = (copies, _) =>
             {
-                Started.AddRange(copies);
+                Started.AddRange(copies.Select(c => c.Start));
                 return Task.FromResult(CopiesClosed.Task);
             },
         });

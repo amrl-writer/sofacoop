@@ -29,5 +29,7 @@
 | 19 | Vazamento do código da Photon | Fica só em `settings.json`; fora do registro e do diagnóstico; a área de transferência só é lida a pedido | `SearchTests` | Testado |
 | 20 | Instalador do ViGEmBus trocado antes de virar administrador | SHA-256 fixo, conferido de novo com o arquivo travado até o fim; a permissão é a do Windows | `JoyConPlatformTests`, `JoyConScreenTests` | Testado sem instalar de verdade |
 | 21 | Joy-Con de outra pessoa entrar sozinho | Novo só com a tela aberta e SYNC; conhecido só pelo endereço dele | `JoyConTests` | Testado com controle falso |
+| 22 | Cópia do jogo aberta sem isolamento, com o aparelho de um mexendo na tela do outro | Pergunta a cada cópia, e tudo fecha sem um sim completo (ADR 0018) | `IsolationTests` | Testado com programa falso |
+| 23 | DLL de isolamento trocada ou adulterada | Compilada no nosso CI de um commit fixo, embutida no programa; na pasta do jogo só durante a partida | `IsolationTests` | Parcial: a DLL na pasta não é travada |
 
 **Risco aceito:** entre conferir que não há link e gravar, outro programa da mesma pessoa poderia criar um. Quem já roda com os poderes dela não ganha nada com isso.

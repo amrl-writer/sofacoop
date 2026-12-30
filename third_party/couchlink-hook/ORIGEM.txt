@@ -1,1 +1,2 @@
-https://github.com/cranebeaker/couchlink pasta hook/, commit 468d1dd4ea83b1b90d1883816502ef7962a10bcd (0.1.35). Sem mudanças; LICENSE veio da raiz do projeto.
+https://github.com/cranebeaker/couchlink pasta hook/, commit 468d1dd4ea83b1b90d1883816502ef7962a10bcd (0.1.35). LICENSE veio da raiz do projeto.
+Mudança: saíram as DLLs version e winmm (proxy/version-*, proxy/winmm-*, a lista em CMakeLists.txt e em tools/gen_proxy_defs.py), acusadas pelo Windows Defender. Ver docs/adr/0018.

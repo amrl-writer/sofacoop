@@ -23,6 +23,9 @@
     <PublishDocumentationFiles>false</PublishDocumentationFiles>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
+  <Target Name="ComIsolamento" BeforeTargets="PrepareForPublish">
+    <Error Condition="!Exists('../../artifacts/isolamento/proxy/xinput1_3.dll')" Text="Falta a DLL de isolamento (ADR 0018). Baixe do CI: gh run download -n isolamento -D artifacts/isolamento" />
+  </Target>
   <Target Name="SemSimbolosNoPrograma" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />

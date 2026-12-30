@@ -13,7 +13,7 @@ import struct
 import sys
 from pathlib import Path
 
-NAMES = ["version", "winmm", "dinput8", "xinput1_3", "xinput1_4", "xinput9_1_0"]
+NAMES = ["dinput8", "xinput1_3", "xinput1_4", "xinput9_1_0"]
 DIRS = {"x64": Path(r"C:\Windows\System32"), "x86": Path(r"C:\Windows\SysWOW64")}
 OUT = Path(__file__).resolve().parent.parent / "proxy"
 SKIP = {"DllMain"}  # exported by some xinput versions; nobody calls it, and it would clash with ours

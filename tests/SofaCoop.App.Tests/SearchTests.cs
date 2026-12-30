@@ -211,7 +211,7 @@ public class SearchTests
         couch.Choose(Texts.TryAgain);
         couch.Expect<GameScreen>();
         Assert.Equal(3, couch.Started.Count);
-        Assert.Equal(["--split-p=3", "--split-d=gamepad2", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList.Take(3));
+        Assert.Equal(["--split-p=3", "--split-d=gamepad0", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList.Take(3));
         // O primeiro ocupa a altura toda; os outros dois dividem.
         var heights = couch.Started.Select(s => int.Parse(s.ArgumentList[3]["--split-h=".Length..], System.Globalization.CultureInfo.InvariantCulture)).ToList();
         Assert.Equal(heights[0], heights[1] + heights[2]);
@@ -222,6 +222,12 @@ public class SearchTests
         var opening = couch.Shell.Current;
         couch.Shell.Restore = () => restored = true;
         Assert.False(restored);
+        // Fechar o launcher agora deixaria todo mundo sem controle.
+        couch.Window.Close();
+        Assert.True(couch.Window.IsVisible);
+        Assert.Equal(Texts.Error("AlreadyOpen").What, couch.Expect<ErrorScreen>().What);
+        couch.Press(PadButtons.B);
+        Assert.Same(opening, couch.Shell.Current);
         couch.CopiesClosed.SetResult();
         couch.WaitUntil(() => restored);
         Assert.NotSame(opening, couch.Expect<GameScreen>());

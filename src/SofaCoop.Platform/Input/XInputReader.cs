@@ -17,7 +17,14 @@ public sealed partial class XInputReader
             // Perguntar por controle desconectado é lento; uma vez por segundo basta.
             if (Environment.TickCount64 < _retryAt[slot]) continue;
             if (XInputGetState((uint)slot, out var state) == 0)
-                pads.Add(new PadState(slot, (PadButtons)state.Buttons, state.LeftX / 32768.0, state.LeftY / 32768.0));
+                pads.Add(new PadState(slot, (PadButtons)state.Buttons, state.LeftX / 32768.0, state.LeftY / 32768.0)
+                {
+                    Id = $"xbox{slot}",
+                    RightX = state.RightX / 32768.0,
+                    RightY = state.RightY / 32768.0,
+                    LeftTrigger = state.LeftTrigger / 255.0,
+                    RightTrigger = state.RightTrigger / 255.0,
+                });
             else _retryAt[slot] = Environment.TickCount64 + RetryMilliseconds;
         }
 
@@ -26,6 +33,16 @@ public sealed partial class XInputReader
 
     /// <summary>Lento com controles desligados: não é para toda hora.</summary>
     internal static HashSet<int> Connected() => [.. Enumerable.Range(0, Slots).Where(slot => XInputGetState((uint)slot, out _) == 0)];
+
+    internal static void Vibrate(int slot, ushort left, ushort right)
+    {
+        var both = (uint)(left | right << 16);
+        _ = XInputSetState((uint)slot, in both);
+    }
+
+    [LibraryImport("xinput1_4.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial uint XInputSetState(uint index, in uint motors);
 
     [LibraryImport("xinput1_4.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

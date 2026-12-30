@@ -7,5 +7,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="SofaCoop.Integration.Tests" />
     <ProjectReference Include="../SofaCoop.Core/SofaCoop.Core.csproj" />
+    <!-- Compiladas de third_party/couchlink-hook no CI. Aqui: gh run download -n isolamento -D artifacts/isolamento -->
+    <EmbeddedResource Include="../../artifacts/isolamento/proxy/*.dll" LogicalName="isolamento/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

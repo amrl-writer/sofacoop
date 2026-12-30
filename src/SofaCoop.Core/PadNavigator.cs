@@ -25,7 +25,23 @@ public enum PadButtons
 /// <param name="StickX">De -1 a 1.</param>
 /// <param name="StickY">De -1 a 1, positivo para cima.</param>
 /// <param name="PlayStation">Falso para Xbox e compatíveis, que o Windows numera.</param>
-public sealed record PadState(int Slot, PadButtons Buttons, double StickX, double StickY, bool PlayStation = false);
+public sealed record PadState(int Slot, PadButtons Buttons, double StickX, double StickY, bool PlayStation = false)
+{
+    /// <summary>O aparelho, que continua o mesmo quando o número muda.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>De -1 a 1.</summary>
+    public double RightX { get; init; }
+
+    /// <summary>De -1 a 1, positivo para cima.</summary>
+    public double RightY { get; init; }
+
+    /// <summary>De 0 a 1.</summary>
+    public double LeftTrigger { get; init; }
+
+    /// <summary>De 0 a 1.</summary>
+    public double RightTrigger { get; init; }
+}
 
 /// <summary>Lê os controles conectados. Trocável por outra biblioteca ou por um controle de teste.</summary>
 public interface IPadReader

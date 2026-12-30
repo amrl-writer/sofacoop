@@ -15,21 +15,25 @@ public class PlayStationTests
     }
 
     [Theory]
-    [InlineData(DualSense, false, 0x01, 1, 8)]
-    [InlineData(DualSense, true, 0x01, 1, 5)]
-    [InlineData(DualSense, true, 0x31, 2, 9)]
-    [InlineData(DualShock4, false, 0x01, 1, 5)]
-    [InlineData(DualShock4, true, 0x01, 1, 5)]
-    [InlineData(DualShock4, true, 0x11, 3, 7)]
-    public void Cada_formato_e_lido_no_lugar_certo(int product, bool bluetooth, byte id, int stick, int buttons)
+    [InlineData(DualSense, false, 0x01, 1, 8, 5)]
+    [InlineData(DualSense, true, 0x01, 1, 5, 8)]
+    [InlineData(DualSense, true, 0x31, 2, 9, 6)]
+    [InlineData(DualShock4, false, 0x01, 1, 5, 8)]
+    [InlineData(DualShock4, true, 0x01, 1, 5, 8)]
+    [InlineData(DualShock4, true, 0x11, 3, 7, 10)]
+    public void Cada_formato_e_lido_no_lugar_certo(int product, bool bluetooth, byte id, int stick, int buttons, int triggers)
     {
-        Assert.True(PlayStationReport.TryRead(product, bluetooth, Report(id, stick, buttons, 255, 0, 0x20 | 2, 0x20), out var pressed, out var x, out var y));
-        Assert.Equal(PadButtons.A | PadButtons.Right | PadButtons.Start, pressed);
-        Assert.Equal(1, x);
-        Assert.Equal(1, y); // 0 no controle é para cima.
+        var report = Report(id, stick, buttons, 255, 0, 0x20 | 2, 0x20);
+        (report[stick + 2], report[stick + 3], report[triggers], report[triggers + 1]) = (1, 255, 255, 51);
+        Assert.True(PlayStationReport.TryRead(product, bluetooth, report, out var pad));
+        Assert.Equal(PadButtons.A | PadButtons.Right | PadButtons.Start, pad.Buttons);
+        Assert.Equal((1.0, 1.0), (pad.StickX, pad.StickY)); // 0 no controle é para cima.
+        Assert.Equal((-1.0, -1.0), (pad.RightX, pad.RightY));
+        Assert.Equal((1.0, 0.2), (pad.LeftTrigger, pad.RightTrigger));
+        Assert.True(pad.PlayStation);
 
-        Assert.True(PlayStationReport.TryRead(product, bluetooth, Report(id, stick, buttons), out pressed, out x, out y));
-        Assert.Equal((PadButtons.None, 0.0, 0.0), (pressed, x, Math.Abs(y)));
+        Assert.True(PlayStationReport.TryRead(product, bluetooth, Report(id, stick, buttons), out pad));
+        Assert.Equal((PadButtons.None, 0.0, 0.0), (pad.Buttons, pad.StickX, Math.Abs(pad.StickY)));
     }
 
     [Theory]
@@ -45,8 +49,8 @@ public class PlayStationTests
     [InlineData(0, 0x80, PadButtons.RightThumb)]
     public void Botoes_valem_o_mesmo_que_no_controle_de_Xbox(byte face, byte shoulder, PadButtons expected)
     {
-        Assert.True(PlayStationReport.TryRead(DualSense, false, Report(1, 1, 8, face: (byte)(face | 8), shoulder: shoulder), out var pressed, out _, out _));
-        Assert.Equal(expected, pressed);
+        Assert.True(PlayStationReport.TryRead(DualSense, false, Report(1, 1, 8, face: (byte)(face | 8), shoulder: shoulder), out var pad));
+        Assert.Equal(expected, pad.Buttons);
     }
 
     [Theory]
@@ -62,18 +66,18 @@ public class PlayStationTests
     [InlineData(15, PadButtons.None)]
     public void Direcional(byte hat, PadButtons expected)
     {
-        Assert.True(PlayStationReport.TryRead(DualShock4, true, Report(1, 1, 5, face: hat), out var pressed, out _, out _));
-        Assert.Equal(expected, pressed);
+        Assert.True(PlayStationReport.TryRead(DualShock4, true, Report(1, 1, 5, face: hat), out var pad));
+        Assert.Equal(expected, pad.Buttons);
     }
 
     [Fact]
     public void Relatorio_estranho_ou_cortado_nao_vira_botao()
     {
-        Assert.False(PlayStationReport.TryRead(DualSense, true, [], out _, out _, out _));
-        Assert.False(PlayStationReport.TryRead(DualSense, true, new byte[] { 0x02, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, out _, out _, out _));
-        Assert.False(PlayStationReport.TryRead(DualSense, false, new byte[] { 0x31, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, out _, out _, out _));
+        Assert.False(PlayStationReport.TryRead(DualSense, true, [], out _));
+        Assert.False(PlayStationReport.TryRead(DualSense, true, new byte[] { 0x02, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, out _));
+        Assert.False(PlayStationReport.TryRead(DualSense, false, new byte[] { 0x31, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, out _));
         for (var length = 1; length < 10; length++)
-            Assert.False(PlayStationReport.TryRead(DualSense, false, Report(1, 1, 8).AsSpan(0, length), out _, out _, out _));
+            Assert.False(PlayStationReport.TryRead(DualSense, false, Report(1, 1, 8).AsSpan(0, length), out _));
     }
 
     [Fact]

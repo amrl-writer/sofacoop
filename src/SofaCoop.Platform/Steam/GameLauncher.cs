@@ -27,9 +27,13 @@ public enum LaunchFailure
 
     /// <summary>Uma das cópias fechou logo depois de abrir.</summary>
     CopyClosed,
+
+    /// <summary>Não deu para garantir que o aparelho de um não mexe na tela do outro.</summary>
+    NotIsolated,
 }
 
-public sealed class LaunchException(LaunchFailure failure) : Exception(failure.ToString())
+/// <param name="reason">Só para o registro.</param>
+public sealed class LaunchException(LaunchFailure failure, string? reason = null) : Exception(reason is null ? failure.ToString() : $"{failure}: {reason}")
 {
     public LaunchFailure Failure { get; } = failure;
 }

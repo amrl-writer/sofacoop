@@ -80,18 +80,18 @@ public class LaunchTests
         static PadState PlayStation(int slot) => new(slot, PadButtons.None, 0, 0, PlayStation: true);
         static (string, int?)[] Assign(int players, params PadState[] pads) => [.. InstanceArguments.AssignDevices(pads, players).Select(d => (d.Device, d.Slot))];
 
-        Assert.Equal([("gamepad0", 0), ("gamepad2", 2)], Assign(2, Xbox(0), Xbox(2)));
-        Assert.Equal([("gamepad1", 1), ("kbm", null)], Assign(2, Xbox(1)));
-        Assert.Equal([("kbm", null), ("gamepad0", null)], Assign(2));
-        // O mod usa a posição na lista quando o número está vazio: gamepad0 seria o mesmo controle do jogador 1.
-        Assert.Equal([("gamepad1", 1), ("kbm", null), ("gamepad2", null)], Assign(3, Xbox(1)));
-        Assert.Equal([("gamepad0", 0), ("gamepad2", 2), ("kbm", null), ("gamepad3", null)], Assign(4, Xbox(0), Xbox(2)));
-        Assert.Equal([("gamepad0", 0), ("gamepad1", 1)], Assign(2, Xbox(0), Xbox(1), Xbox(2)));
+        Assert.Equal([("gamepad0", 0), ("gamepad0", 2)], Assign(2, Xbox(0), Xbox(2)));
+        Assert.Equal([("gamepad0", 1), ("kbm", null)], Assign(2, Xbox(1)));
+        Assert.Equal([("kbm", null), ("gamepad0", 0)], Assign(2));
+        // Controle que falta: fica reservado um número livre, nunca o de quem já joga.
+        Assert.Equal([("gamepad0", 1), ("kbm", null), ("gamepad0", 0)], Assign(3, Xbox(1)));
+        Assert.Equal([("gamepad0", 0), ("gamepad0", 2), ("kbm", null), ("gamepad0", 1)], Assign(4, Xbox(0), Xbox(2)));
+        Assert.Equal([("kbm", null), ("gamepad0", 0), ("gamepad0", 1), ("gamepad0", 2)], Assign(4));
+        Assert.Equal([("gamepad0", 3), ("kbm", null), ("gamepad0", 0), ("gamepad0", 1)], Assign(4, Xbox(3)));
+        Assert.Equal([("gamepad0", 0), ("gamepad0", 1)], Assign(2, Xbox(0), Xbox(1), Xbox(2)));
 
-        // O jogo conta os de PlayStation a partir de zero, mesmo que o primeiro tenha desligado.
-        Assert.Equal([("gamepad0", 1), ("gamepad1", 3)], Assign(2, PlayStation(1), PlayStation(3)));
-        // Tipos misturados: só os de Xbox têm número garantido.
-        Assert.Equal([("gamepad0", 0), ("kbm", null)], Assign(2, Xbox(0), PlayStation(1)));
+        // As marcas podem se misturar.
+        Assert.Equal([("gamepad0", 0), ("gamepad0", 1)], Assign(2, Xbox(0), PlayStation(1)));
     }
 
     [Theory]

@@ -9,8 +9,13 @@ public sealed class PadReader(Func<int>? ownPads = null) : IPadReader, IDisposab
     private readonly XInputReader _xbox = new();
     private readonly PlayStationReader _playStation = new(ownPads ?? (() => 0));
     private readonly PadSlots _slots = new();
+    private readonly Lock _gate = new();
 
-    public IReadOnlyList<PadState> Read() => _slots.Merge(_xbox.Read(), _playStation.Read());
+    /// <summary>A tela e as cópias abertas leem ao mesmo tempo.</summary>
+    public IReadOnlyList<PadState> Read()
+    {
+        lock (_gate) return _slots.Merge(_xbox.Read(), _playStation.Read());
+    }
 
     public void Dispose() => _playStation.Dispose();
 }

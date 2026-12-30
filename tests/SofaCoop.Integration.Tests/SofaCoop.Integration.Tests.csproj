@@ -2,8 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../artifacts/isolamento/test_target.exe" Link="test_target.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../artifacts/isolamento/test_target.exe')" />
     <ProjectReference Include="../../src/SofaCoop.Platform/SofaCoop.Platform.csproj" />
     <ProjectReference Include="../../src/SofaCoop.Sources/SofaCoop.Sources.csproj" />
   </ItemGroup>

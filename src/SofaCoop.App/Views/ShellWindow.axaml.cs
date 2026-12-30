@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using SofaCoop.App.Screens;
 using SofaCoop.Core;
 using SofaCoop.Core.Launch;
+using SofaCoop.Platform.Steam;
 
 namespace SofaCoop.App.Views;
 
@@ -39,6 +40,7 @@ public sealed partial class ShellWindow : Window
         DataContext = shell;
         InitializeComponent();
 
+        shell.ReadPads = pads.Read;
         shell.CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
         shell.ReadClipboard = async () => Clipboard is null ? null : await Clipboard.TryGetTextAsync();
         shell.FindScreen = () => (Screens.ScreenFromWindow(this) ?? Screens.Primary)?.Bounds is { } b ? new ScreenArea(b.X, b.Y, b.Width, b.Height) : new ScreenArea(0, 0, 1920, 1080);
@@ -63,6 +65,12 @@ public sealed partial class ShellWindow : Window
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Input, (_, _) => Poll(Stopwatch.GetElapsedTime(0)));
         _timer.Start();
+        Closing += (_, e) =>
+        {
+            if (!shell.Service.CopiesOpen || e.CloseReason == WindowCloseReason.OSShutdown) return;
+            e.Cancel = true;
+            shell.ShowError(new LaunchException(LaunchFailure.AlreadyOpen), shell.Current, Close);
+        };
         Closed += (_, _) =>
         {
             _timer.Stop();

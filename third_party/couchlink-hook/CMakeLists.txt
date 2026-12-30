@@ -81,7 +81,7 @@ cl_version_rc(couchlink_hook "Couchlink input hook" "couchlink_hook" "couchlink_
 cl_hook_dll(couchlink_hook ${RC_HOOK})
 
 # 2. Stand-in DLLs: the game loads one of these by itself, so nothing has to reach into the game from outside.
-set(CL_PROXY_NAMES version winmm dinput8 xinput1_3 xinput1_4 xinput9_1_0)
+set(CL_PROXY_NAMES dinput8 xinput1_3 xinput1_4 xinput9_1_0)
 set(CL_PROXY_TARGETS "")
 foreach(n ${CL_PROXY_NAMES})
   set(def "${CMAKE_CURRENT_SOURCE_DIR}/proxy/${n}-${CL_ARCH}.def")

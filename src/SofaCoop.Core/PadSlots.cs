@@ -29,7 +29,7 @@ public sealed class PadSlots
                 taken.Add(slot);
             }
 
-            all.Add(state with { Slot = slot });
+            all.Add(state with { Slot = slot, Id = device });
         }
 
         return [.. all.OrderBy(p => p.Slot)];

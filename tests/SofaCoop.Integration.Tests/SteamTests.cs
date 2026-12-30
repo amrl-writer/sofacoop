@@ -114,6 +114,8 @@ public sealed class SteamTests : IDisposable
         Assert.Equal(LaunchFailure.LauncherChanged, Try(record));
     }
 
+    private static Task<string?> NoProblem(System.Diagnostics.Process copy) => Task.FromResult<string?>(null);
+
     [Fact]
     public async Task Varias_copias_abrem_de_verdade_com_os_argumentos_de_cada_jogador()
     {
@@ -123,17 +125,17 @@ public sealed class SteamTests : IDisposable
         var recipe = RecipeWith(new LaunchInfo(LaunchKind.MultiInstance) { Arguments = ["{player}", "--split-nome={player}", "{device}", "{x}", "{room}"] });
         var game = new GameFolder(box.GamePath);
         var record = Record(new FileRecord("mod.dll", "", null, null));
-        var copies = InstanceLauncher.Prepare(recipe, game, record, ["gamepad0", "kbm"], new Core.Launch.ScreenArea(0, 0, 1920, 1080), null);
-        Assert.Equal(["1", "--split-nome=1", "gamepad0", "0"], copies[0].ArgumentList.Take(4));
-        Assert.Equal(["2", "--split-nome=2", "kbm", "960"], copies[1].ArgumentList.Take(4));
-        Assert.Equal(copies[0].ArgumentList[4], copies[1].ArgumentList[4]);
-        Assert.All(copies, c => Assert.False(c.UseShellExecute));
+        var copies = InstanceLauncher.Prepare(recipe, game, record, [new("gamepad0", 0), new("kbm", null)], new Core.Launch.ScreenArea(0, 0, 1920, 1080), null);
+        Assert.Equal(["1", "--split-nome=1", "gamepad0", "0"], copies[0].Start.ArgumentList.Take(4));
+        Assert.Equal(["2", "--split-nome=2", "kbm", "960"], copies[1].Start.ArgumentList.Take(4));
+        Assert.Equal(copies[0].Start.ArgumentList[4], copies[1].Start.ArgumentList[4]);
+        Assert.All(copies, c => Assert.False(c.Start.UseShellExecute));
         // O whoami fecha na hora: é o caso da cópia que não fica aberta.
-        var closed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync(copies));
+        var closed = await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync([.. copies.Select(c => c.Start)], NoProblem, default, TimeSpan.FromSeconds(20), default));
         Assert.Equal(LaunchFailure.CopyClosed, closed.Failure);
 
         File.Delete(box.At("mod.dll"));
-        Assert.Equal(LaunchFailure.LauncherMissing, Assert.Throws<LaunchException>(() => InstanceLauncher.Prepare(recipe, game, record, ["kbm"], default, null)).Failure);
+        Assert.Equal(LaunchFailure.LauncherMissing, Assert.Throws<LaunchException>(() => InstanceLauncher.Prepare(recipe, game, record, [new("kbm", null)], default, null)).Failure);
     }
 
     [Fact]
@@ -149,11 +151,11 @@ public sealed class SteamTests : IDisposable
         // A pausa longa do caso que falha não atrasa: ela acaba assim que a cópia fecha.
         try
         {
-            var closed = await InstanceLauncher.StartAsync([Copy("60"), Copy("60")], wait, wait, wait);
+            var closed = await InstanceLauncher.OpenAsync([Copy("60"), Copy("60")], NoProblem, wait, wait, wait);
             Assert.False(closed.IsCompleted);
             Assert.Equal(2, System.Diagnostics.Process.GetProcessesByName(name).Length);
-            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("1"), Copy("60")], wait, TimeSpan.FromSeconds(20), wait));
-            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartAsync([Copy("60"), Copy("1")], wait, wait, TimeSpan.FromSeconds(20)));
+            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync([Copy("1"), Copy("60")], NoProblem, wait, TimeSpan.FromSeconds(20), wait));
+            await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.OpenAsync([Copy("60"), Copy("1")], NoProblem, wait, wait, TimeSpan.FromSeconds(20)));
             // Com o PC carregado, o Windows ainda lista por um tempo quem já terminou. Só conta quem está vivo.
             var limit = System.Diagnostics.Stopwatch.StartNew();
             while (Alive().Count > 2 && limit.Elapsed < TimeSpan.FromSeconds(10)) await Task.Delay(100, TestContext.Current.CancellationToken);

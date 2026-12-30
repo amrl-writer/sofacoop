@@ -41,7 +41,7 @@ public sealed record CoopServiceOptions(string DataFolder)
     public CoverDownloader Images { get; init; } = new();
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
-    public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
+    public Func<IReadOnlyList<GameCopy>, Func<IReadOnlyList<PadState>>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
 
     /// <summary>Só o programa de verdade mexe com o Bluetooth.</summary>
     public Func<CoopService, IJoyConHub> JoyCons { get; init; } = _ => new NoJoyCons();
@@ -91,6 +91,9 @@ public sealed class CoopService
     }
 
     public static string Version => typeof(CoopService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    /// <summary>As cópias recebem os controles por aqui: fechar o launcher deixaria todo mundo parado.</summary>
+    public bool CopiesOpen { get; private set; }
 
     public string DataFolder => _options.DataFolder;
 
@@ -284,7 +287,11 @@ public sealed class CoopService
 
     public async Task<RestoreReport> RestoreAsync(GameStatus status, RestoreMode mode)
     {
-        var report = await Task.Run(() => InstallerFor(status.Game!).Uninstall(mode)).ConfigureAwait(false);
+        var report = await Task.Run(() =>
+        {
+            if (status.Recipe.Launch.Kind == LaunchKind.MultiInstance) InstanceLauncher.CleanUp(new GameFolder(status.Game!.Folder).Resolve(status.Recipe.Game.Executable));
+            return InstallerFor(status.Game!).Uninstall(mode);
+        }).ConfigureAwait(false);
         Log.Write($"{status.Recipe.Id}: voltou ao original; mantidos {report.Kept.Count}, guardados {report.SetAside.Count}");
         return report;
     }
@@ -379,34 +386,37 @@ public sealed class CoopService
     }
 
     /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
-    public async Task<Task<PlayResult>> PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
+    public async Task<Task<PlayResult>> PlayCopiesAsync(GameStatus status, Func<IReadOnlyList<PadState>> readPads, int players, ScreenArea screen)
     {
         var folder = new GameFolder(status.Game!.Folder);
         if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
         if (!status.Game.FullyInstalled) throw new GameNotReadyException();
         EnsureSteamIsOpen();
-        var devices = InstanceArguments.AssignDevices(pads, players).Select(d => d.Device).ToList();
+        var devices = InstanceArguments.AssignDevices(readPads(), players);
         var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, Settings.Layouts.GetValueOrDefault(status.Recipe.Id));
         await GuardSavesAsync(status).ConfigureAwait(true);
-        Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
+        Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices.Select(d => d.Slot is { } slot ? $"controle {slot + 1}" : "teclado"))})");
         var started = DateTime.UtcNow;
         Task closed;
         try
         {
-            closed = await _options.StartCopies(copies).ConfigureAwait(false);
+            closed = await _options.StartCopies(copies, readPads).ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex)
         {
+            Log.Write($"{status.Recipe.Id}: não abriu ({ex.Message})");
             // As cópias já foram encerradas: a partida termina aqui.
             ReturnSaves(status.Recipe, status.Game);
             throw;
         }
 
-        return FinishAsync(status, WaitCopiesAsync(closed), started);
+        CopiesOpen = true;
+        return FinishAsync(status, WaitCopiesAsync(), started);
 
-        static async Task<PlayEnd> WaitCopiesAsync(Task closed)
+        async Task<PlayEnd> WaitCopiesAsync()
         {
             await closed.ConfigureAwait(false);
+            CopiesOpen = false;
             return PlayEnd.Closed;
         }
     }

@@ -4,15 +4,18 @@ using System.Text.RegularExpressions;
 namespace SofaCoop.Core.Launch;
 
 /// <param name="Player">De 1 em diante.</param>
-/// <param name="Device">"gamepad0" a "gamepad3", ou "kbm" para teclado e mouse.</param>
+/// <param name="Device">"gamepad0", ou "kbm" para teclado e mouse.</param>
 /// <param name="Room">Nome da sala que junta as cópias.</param>
 public sealed record InstanceContext(int Player, int Players, string Device, ScreenArea Area, string Room, string? PhotonAppId);
 
 /// <param name="Device">Como o mod chama o aparelho.</param>
-/// <param name="Slot">Qual controle é na tela do launcher, de 0 a 3. Nulo para teclado e mouse e para controle que o launcher não vê.</param>
+/// <param name="Slot">Qual controle é na tela do launcher, de 0 a 3. Nulo para teclado e mouse.</param>
 public sealed record PlayerDevice(string Device, int? Slot)
 {
     public const string Keyboard = "kbm";
+
+    /// <summary>Cada cópia enxerga um controle só, e ele é sempre o primeiro dela (ADR 0018).</summary>
+    public const string Pad = "gamepad0";
 }
 
 /// <summary>
@@ -37,24 +40,16 @@ public static partial class InstanceArguments
         arguments.Select(argument => FieldPattern().Replace(argument, match => Value(match.Groups[1].Value, context))).ToList();
 
     /// <summary>
-    /// Um aparelho por jogador, na ordem dos controles ligados. Faltando gente, completa com teclado e mouse.
-    /// Os de Xbox usam o número do Windows. Os de PlayStation são contados pelo jogo a partir de zero, numa lista
-    /// que inclui os de Xbox em ordem desconhecida: por isso os dois tipos não entram juntos.
+    /// Um aparelho por jogador, na ordem dos controles ligados, de qualquer marca. Faltando um, completa com teclado
+    /// e mouse. Faltando mais, reserva os números livres: o controle que for ligado depois já tem dono.
     /// </summary>
     public static IReadOnlyList<PlayerDevice> AssignDevices(IReadOnlyList<PadState> pads, int players)
     {
-        var xbox = pads.Where(p => !p.PlayStation).ToList();
-        var devices = (xbox.Count > 0
-            ? xbox.Select(p => new PlayerDevice(Pad(p.Slot), p.Slot))
-            : pads.Select((p, i) => new PlayerDevice(Pad(i), p.Slot))).Take(players).ToList();
+        var devices = pads.Take(players).Select(p => new PlayerDevice(PlayerDevice.Pad, p.Slot)).ToList();
         if (devices.Count < players) devices.Add(new PlayerDevice(PlayerDevice.Keyboard, null));
-        // Controle que o launcher não vê pode ser visto pelo jogo. Um número abaixo do total cairia num que já é de alguém.
-        for (var number = pads.Count; devices.Count < players; number++)
-            if (devices.All(d => d.Device != Pad(number))) devices.Add(new PlayerDevice(Pad(number), null));
+        devices.AddRange(Enumerable.Range(0, players).Where(slot => pads.All(p => p.Slot != slot)).Take(players - devices.Count).Select(slot => new PlayerDevice(PlayerDevice.Pad, slot)));
         return devices;
     }
-
-    private static string Pad(int number) => string.Create(CultureInfo.InvariantCulture, $"gamepad{number}");
 
     private static string Value(string field, InstanceContext c) => field switch
     {

@@ -92,8 +92,8 @@ public sealed partial class PlayStationReader(Func<int> ownPads) : IDisposable
             await using var stream = new FileStream(handle, FileAccess.Read, 0, isAsync: true);
             var report = new byte[length];
             while (await stream.ReadAsync(report, stop).ConfigureAwait(false) is > 0 and var read)
-                if (PlayStationReport.TryRead(productId, bluetooth, report.AsSpan(0, read), out var buttons, out var x, out var y))
-                    _pads[path] = new PadState(0, buttons, x, y, PlayStation: true);
+                if (PlayStationReport.TryRead(productId, bluetooth, report.AsSpan(0, read), out var pad))
+                    _pads[path] = pad;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or ObjectDisposedException)
         {

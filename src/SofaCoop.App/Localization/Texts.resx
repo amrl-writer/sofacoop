@@ -55,8 +55,6 @@
   <data name="PadsHint" xml:space="preserve"><value>Aperte qualquer botão para ver qual é o seu.</value></data>
   <data name="PadsNeed" xml:space="preserve"><value>Faltam controles: este modo precisa de pelo menos {0}.</value></data>
   <data name="PadsNeedCopies" xml:space="preserve"><value>Faltam controles: para {0} jogadores, ligue pelo menos {1}. Quem ficar sem usa teclado e mouse.</value></data>
-  <data name="OtherPad" xml:space="preserve"><value>outro controle</value></data>
-  <data name="PadsMixed" xml:space="preserve"><value>Neste jogo, controle de PlayStation não funciona junto com o de Xbox. Para os dois jogarem com controle, use dois do mesmo tipo.</value></data>
   <data name="PlayersCount" xml:space="preserve"><value>Jogadores: {0}</value></data>
   <data name="LayoutChoice" xml:space="preserve"><value>Divisão da tela: {0}</value></data>
   <data name="LayoutSideBySide" xml:space="preserve"><value>lado a lado</value></data>
@@ -212,6 +210,8 @@
   <data name="Error_SteamSignedOut_Next" xml:space="preserve"><value>Escolha sua conta na Steam, espere ela terminar de entrar e tente de novo.</value></data>
   <data name="Error_SteamStarting_What" xml:space="preserve"><value>A Steam estava fechada. Ela está abrindo agora.</value></data>
   <data name="Error_SteamStarting_Next" xml:space="preserve"><value>Espere a Steam terminar de entrar e tente de novo.</value></data>
+  <data name="Error_NotIsolated_What" xml:space="preserve"><value>Não deu para separar o controle, o mouse e o teclado de cada jogador. Por isso o jogo foi fechado.</value></data>
+  <data name="Error_NotIsolated_Next" xml:space="preserve"><value>Veja se o antivírus bloqueou algum arquivo do SofaCoop. Se não bloqueou, copie o diagnóstico e avise.</value></data>
   <data name="Error_CopyClosed_What" xml:space="preserve"><value>Uma das telas do jogo fechou sozinha. As outras foram fechadas também.</value></data>
   <data name="Error_CopyClosed_Next" xml:space="preserve"><value>Confira se a Steam está aberta e na sua conta e tente de novo. Se repetir, copie o diagnóstico e avise.</value></data>
   <data name="ScreenSplit" xml:space="preserve"><value>Tela dividida</value></data>

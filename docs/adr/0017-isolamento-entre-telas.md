@@ -30,4 +30,6 @@ O jogo só aceita controle quando acha que está em primeiro plano. Fazer as dua
 
 Só a memória das cópias muda. Arquivo do jogo e proteção contra cópia ficam como estão, e isso nunca é usado em jogo ligado a servidor oficial.
 
+No programa, isso é feito pela peça do ADR 0018.
+
 **Medido:** movimento do mouse e controle, nas duas telas. **Não medido:** clique e teclado. Por isso o Dark Souls III ainda não tem receita.

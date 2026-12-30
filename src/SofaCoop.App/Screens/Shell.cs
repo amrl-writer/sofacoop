@@ -37,6 +37,9 @@ public sealed class Shell : INotifyPropertyChanged
 
     public IReadOnlyList<PadState> Pads { get; private set; } = [];
 
+    /// <summary>Lê os controles agora, de qualquer thread. Preenchido pela janela.</summary>
+    public Func<IReadOnlyList<PadState>> ReadPads { get; set; } = () => [];
+
     /// <summary>Preenchido pela janela.</summary>
     public Func<string, Task> CopyText { get; set; } = _ => Task.CompletedTask;
 
