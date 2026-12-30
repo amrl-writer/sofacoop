@@ -155,9 +155,49 @@ public class PlayTests
         Assert.DoesNotContain("linha 500", text, StringComparison.Ordinal);
     }
 
-    private static Couch Installed()
+    [AvaloniaFact]
+    public void Divisao_da_tela_escolhida_vai_para_a_configuracao_do_mod()
     {
-        var couch = new Couch();
+        using var couch = Installed("""{ "kind": "steam", "layout": { "file": "BepInEx/config/mod.cfg", "section": "Layout", "key": "SplitMode", "standard": "SideBySide", "alternate": "TopBottom" } }""");
+        var config = Path.Combine(couch.GamePath, "BepInEx", "config", "mod.cfg");
+        string Label(string layout) => Texts.Format(Texts.LayoutChoice, layout);
+
+        // Sem escolha, o arquivo do mod fica como está.
+        Open(couch);
+        Assert.False(File.Exists(config));
+        couch.GameEnd.SetResult(PlayEnd.Closed);
+        couch.WaitUntil(() => (couch.Shell.Current as GameScreen)?.Notice is null);
+        couch.NextGame();
+
+        couch.Choose(Texts.PlayCoop);
+        couch.Choose(Label(Texts.LayoutSideBySide));
+        Assert.Equal(Label(Texts.LayoutStacked), couch.Expect<PadsScreen>().LayoutLabel);
+        couch.CheckReadable();
+        couch.Capture("31-divisao-da-tela");
+        Directory.CreateDirectory(Path.GetDirectoryName(config)!);
+        File.WriteAllText(config, "[Layout]\nSplitMode = SideBySide\nHud = 1\n");
+        couch.Choose(Texts.OpenGame);
+        Assert.Equal("[Layout]\nSplitMode = TopBottom\nHud = 1\n", File.ReadAllText(config));
+        Assert.Equal(2, couch.Started.Count);
+        Assert.Equal(Core.Launch.SplitLayout.Alternate, Services.AppSettings.Load(Path.Combine(couch.Box.StatePath, "dados", "settings.json")).Layouts["jogo-falso"]);
+    }
+
+    [AvaloniaFact]
+    public void Configuracao_ilegivel_do_mod_nao_impede_de_jogar()
+    {
+        using var couch = Installed("""{ "kind": "steam", "layout": { "file": "BepInEx/config/mod.cfg", "section": "Layout", "key": "SplitMode", "standard": "a", "alternate": "b" } }""");
+        var config = Path.Combine(couch.GamePath, "BepInEx", "config", "mod.cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(config)!);
+        File.WriteAllBytes(config, [0xFF, 0xFE, 0x41]);
+        couch.Service.Settings.Layouts["jogo-falso"] = Core.Launch.SplitLayout.Alternate;
+        Open(couch);
+        Assert.Single(couch.Started);
+        Assert.Equal([0xFF, 0xFE, 0x41], File.ReadAllBytes(config));
+    }
+
+    private static Couch Installed(string launch = """{ "kind": "steam" }""")
+    {
+        var couch = new Couch(launch: launch);
         couch.Press(PadButtons.A);
         couch.Choose(Texts.InstallCoop);
         couch.Choose(Texts.PlanStart);

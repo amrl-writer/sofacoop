@@ -16,12 +16,12 @@ public static class InstanceLauncher
     /// <summary>Vigia extra depois da última: a Steam pode fechar uma cópia segundos depois de a janela aparecer.</summary>
     private static readonly TimeSpan AfterLast = TimeSpan.FromSeconds(8);
 
-    public static IReadOnlyList<ProcessStartInfo> Prepare(Recipe recipe, GameFolder game, InstallRecord record, IReadOnlyList<string> devices, ScreenArea screen, string? photonAppId)
+    public static IReadOnlyList<ProcessStartInfo> Prepare(Recipe recipe, GameFolder game, InstallRecord record, IReadOnlyList<string> devices, ScreenArea screen, string? photonAppId, SplitLayout layout = SplitLayout.Standard)
     {
         var executable = game.Resolve(recipe.Game.Executable);
         // Sem o mod no lugar, as cópias abririam como jogos normais, uma por cima da outra.
         if (!File.Exists(executable) || !record.Files.All(f => File.Exists(Path.Combine(game.Root, f.Path)))) throw new LaunchException(LaunchFailure.LauncherMissing);
-        var areas = InstanceLayout.Split(screen, devices.Count);
+        var areas = InstanceLayout.Split(screen, devices.Count, layout);
         var room = $"SOFACOOP_{Guid.NewGuid():N}";
         return devices.Select((device, i) =>
         {

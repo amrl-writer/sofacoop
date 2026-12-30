@@ -14,7 +14,14 @@
   "testedGameBuilds": [],
   "status": "experimental",
   "launch": {
-    "kind": "steam"
+    "kind": "steam",
+    "layout": {
+      "file": "BepInEx/config/dev.example.valheim.localcoop.cfg",
+      "section": "Layout",
+      "key": "SplitMode",
+      "standard": "SideBySide",
+      "alternate": "TopBottom"
+    }
   },
   "howToPlay": [
     "Entre num mundo de teste com o jogador 1.",

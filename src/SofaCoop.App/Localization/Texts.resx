@@ -59,6 +59,11 @@
   <data name="OtherPad" xml:space="preserve"><value>outro controle</value></data>
   <data name="PadsMixed" xml:space="preserve"><value>Neste jogo, controle de PlayStation não funciona junto com o de Xbox. Para os dois jogarem com controle, use dois do mesmo tipo.</value></data>
   <data name="PlayersCount" xml:space="preserve"><value>Jogadores: {0}</value></data>
+  <data name="LayoutChoice" xml:space="preserve"><value>Divisão da tela: {0}</value></data>
+  <data name="LayoutSideBySide" xml:space="preserve"><value>lado a lado</value></data>
+  <data name="LayoutStacked" xml:space="preserve"><value>um em cima do outro</value></data>
+  <data name="LayoutOneBelow" xml:space="preserve"><value>dois em cima, um embaixo</value></data>
+  <data name="LayoutOneLeft" xml:space="preserve"><value>um à esquerda, dois à direita</value></data>
   <data name="PadSlot" xml:space="preserve"><value>Controle {0}</value></data>
   <data name="PadConnected" xml:space="preserve"><value>Conectado</value></data>
   <data name="PadMissing" xml:space="preserve"><value>Vazio</value></data>

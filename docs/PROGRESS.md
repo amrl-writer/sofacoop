@@ -48,6 +48,7 @@
 - Aperto dobrado quando a Steam aberta transforma o controle em teclado. É suspeita: conferir com o controle na mão.
 - Reconhecer controle virtual do DS4Windows. O código compara o aparelho pai, mas não havia um para testar.
 - Backup dos saves da nuvem com uma conta Steam de verdade. Testado com pastas falsas.
+- Divisão da tela escolhida no launcher (ADR 0013): testada até os argumentos das janelas e o arquivo do mod, não dentro do R.E.P.O. nem do Valheim.
 - R.E.P.O.: nem o mod, nem a Photon, nem a abertura de duas cópias. Valheim: nada no jogo.
 - Controle físico e leitura a 3 metros numa TV.
 - Queda de energia de verdade. A simulação interrompe as operações do programa, não o disco físico.

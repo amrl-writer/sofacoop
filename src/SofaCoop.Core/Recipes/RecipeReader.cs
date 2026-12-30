@@ -57,6 +57,14 @@ public static partial class RecipeReader
         if ((r.Launch.Kind == LaunchKind.MultiInstance) != (r.Launch.Arguments.Count > 0)) yield return "launch.arguments só vale para multiInstance, e é obrigatório nele";
         if (r.Launch.Kind == LaunchKind.MultiInstance && (r.Mode != CoopMode.DualInstance || r.Players.Max > InstanceLayout.MaxInstances))
             yield return "multiInstance exige mode dual-instance e no máximo 4 jogadores";
+        if (r.Launch.Layout is { } layout)
+        {
+            if (r.Launch.Kind != LaunchKind.Steam) yield return "launch.layout só vale para steam";
+            // Escrito fora da instalação: fica preso à pasta de configuração dos mods.
+            if (!ModConfigPattern().IsMatch(layout.File.Value)) yield return "launch.layout só escreve em BepInEx/config/*.cfg";
+            if (!IsIniEntry(layout.Section, layout.Key, layout.Standard) || !IsSingleLine(layout.Alternate)) yield return "launch.layout com seção, chave ou valor inválido";
+        }
+
         foreach (var argument in r.Launch.Arguments.Where(a => !InstanceArguments.IsValid(a))) yield return $"argumento inválido: {argument}";
         if (!IsExe(r.Game.Executable)) yield return "game.executable deve ser um .exe";
         if (r.Players.Min < 2 || r.Players.Max < r.Players.Min || r.Players.Max > 8) yield return "players fora da faixa";
@@ -90,19 +98,24 @@ public static partial class RecipeReader
         CopyOperation c when c.From == SafeRelativePath.Root || c.To == SafeRelativePath.Root => "copy exige arquivo em from e to",
         // Copiar uma raiz inteira levaria junto dados de outros programas.
         BackupPathOperation b when b.Path == SafeRelativePath.Root => "backupPath não aceita a pasta raiz",
-        WriteIniOperation i when !IsSingleLine(i.Section) || !IsSingleLine(i.Key) || i.Key.Length == 0 || i.Key.Contains('=', StringComparison.Ordinal)
-            || !IsSingleLine(i.Value) || i.Section.Contains(']', StringComparison.Ordinal) => "writeIni com seção, chave ou valor inválido",
+        WriteIniOperation i when !IsIniEntry(i.Section, i.Key, i.Value) => "writeIni com seção, chave ou valor inválido",
         WriteJsonOperation j when j.Path.Count == 0 || j.Path.Any(string.IsNullOrEmpty)
             || j.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False) => "writeJson exige path e valor simples",
         ConflictFileOperation c when string.IsNullOrWhiteSpace(c.Reason) => "conflictFile exige reason",
         _ => null,
     };
 
+    private static bool IsIniEntry(string section, string key, string value) =>
+        IsSingleLine(section) && !section.Contains(']', StringComparison.Ordinal)
+        && IsSingleLine(key) && key.Length > 0 && !key.Contains('=', StringComparison.Ordinal)
+        && IsSingleLine(value);
+
     private static bool IsSingleLine(string text) => !text.Any(char.IsControl);
 
     private static bool IsExe(SafeRelativePath path) => path.Value.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*\\z")] private static partial Regex IdPattern();
+    [GeneratedRegex("^BepInEx/config/[A-Za-z0-9._-]+\\.cfg\\z")] private static partial Regex ModConfigPattern();
     [GeneratedRegex("^[0-9]{1,20}\\z")] private static partial Regex BuildPattern();
     [GeneratedRegex("^[0-9a-f]{64}\\z")] private static partial Regex Sha256Pattern();
 

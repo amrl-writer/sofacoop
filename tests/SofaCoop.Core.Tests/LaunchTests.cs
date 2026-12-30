@@ -9,19 +9,32 @@ public class LaunchTests
     private static readonly InstanceContext Context = new(2, 3, "gamepad1", new ScreenArea(960, 0, 960, 540), "SALA", "id-photon");
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    public void Tela_e_dividida_sem_sobra_nem_sobreposicao(int players)
+    [InlineData(2, SplitLayout.Standard)]
+    [InlineData(2, SplitLayout.Alternate)]
+    [InlineData(3, SplitLayout.Standard)]
+    [InlineData(3, SplitLayout.Alternate)]
+    [InlineData(4, SplitLayout.Standard)]
+    [InlineData(4, SplitLayout.Alternate)]
+    public void Tela_e_dividida_sem_sobra_nem_sobreposicao(int players, SplitLayout layout)
     {
         // Largura e altura ímpares, num segundo monitor à esquerda.
         var screen = new ScreenArea(-1367, 5, 1367, 769);
-        var areas = InstanceLayout.Split(screen, players);
+        var areas = InstanceLayout.Split(screen, players, layout);
+        Assert.Equal((screen.X, screen.Y), (areas[0].X, areas[0].Y));
         Assert.Equal(players, areas.Count);
         Assert.Equal(screen.Width * screen.Height, areas.Sum(a => a.Width * a.Height));
         Assert.All(areas, a => Assert.True(a.X >= screen.X && a.Y >= screen.Y && a.X + a.Width <= screen.X + screen.Width && a.Y + a.Height <= screen.Y + screen.Height));
         foreach (var (a, b) in areas.SelectMany((a, i) => areas.Skip(i + 1).Select(b => (a, b))))
             Assert.False(a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height);
+    }
+
+    [Fact]
+    public void Divisao_escolhida_muda_o_formato_das_partes()
+    {
+        var screen = new ScreenArea(0, 0, 1920, 1080);
+        Assert.Equal([new(0, 0, 1920, 540), new(0, 540, 1920, 540)], InstanceLayout.Split(screen, 2, SplitLayout.Alternate));
+        Assert.Equal([new(0, 0, 960, 1080), new(960, 0, 960, 540), new(960, 540, 960, 540)], InstanceLayout.Split(screen, 3, SplitLayout.Alternate));
+        Assert.Equal(InstanceLayout.Split(screen, 4), InstanceLayout.Split(screen, 4, SplitLayout.Alternate));
     }
 
     [Theory]

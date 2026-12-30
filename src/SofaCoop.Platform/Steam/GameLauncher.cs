@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using SofaCoop.Core.Install;
+using SofaCoop.Core.Launch;
+using SofaCoop.Core.Planning;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Files;
 
@@ -52,6 +54,19 @@ public static class GameLauncher
         if (installed is null || !File.Exists(path)) throw new LaunchException(LaunchFailure.LauncherMissing);
         if (FileHash.Compute(path) != installed.NewSha256) throw new LaunchException(LaunchFailure.LauncherChanged);
         return new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = game.Root };
+    }
+
+    /// <summary>Escreve a divisão da tela na configuração do mod, sem mexer no resto do arquivo.</summary>
+    public static void WriteLayout(LayoutSetting setting, GameFolder game, SplitLayout layout)
+    {
+        var path = game.Resolve(setting.File);
+        var current = File.Exists(path) ? File.ReadAllBytes(path) : [];
+        var value = layout == SplitLayout.Alternate ? setting.Alternate : setting.Standard;
+        var updated = ConfigEditor.Encode(ConfigEditor.SetIni(ConfigEditor.Decode(current), setting.Section, setting.Key, value), current);
+        if (updated.AsSpan().SequenceEqual(current)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path + ".tmp", updated);
+        File.Move(path + ".tmp", path, overwrite: true);
     }
 
     public static void Start(ProcessStartInfo info)

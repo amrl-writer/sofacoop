@@ -26,7 +26,14 @@ public sealed class PadsScreen : Screen
         {
             _players = _players < _status!.Recipe.Players.Max ? _players + 1 : _status.Recipe.Players.Min;
             Changed(nameof(PlayersLabel));
+            Changed(nameof(LayoutLabel));
             Describe(Shell.Pads);
+        });
+        OtherLayout = new ActionCommand(shell, () =>
+        {
+            Shell.Service.Settings.Layouts[_status!.Recipe.Id] = Layout == SplitLayout.Standard ? SplitLayout.Alternate : SplitLayout.Standard;
+            Shell.Service.SaveSettings();
+            Changed(nameof(LayoutLabel));
         });
         Actions = status is null
             ? [new ScreenAction(Texts.GoBack, new ActionCommand(shell, Back), true)]
@@ -47,6 +54,20 @@ public sealed class PadsScreen : Screen
     public string? PlayersLabel => _copies ? Texts.Format(Texts.PlayersCount, _players) : null;
 
     public ActionCommand MorePlayers { get; }
+
+    /// <summary>Só onde o launcher consegue mudar. No PEAK, quem pergunta é o menu do mod; com quatro, é sempre em grade.</summary>
+    public string? LayoutLabel => _status is null || _players > 3 || !(_copies || _status.Recipe.Launch.Layout is not null) ? null
+        : Texts.Format(Texts.LayoutChoice, (_players, Layout) switch
+        {
+            (2, SplitLayout.Alternate) => Texts.LayoutStacked,
+            (2, _) => Texts.LayoutSideBySide,
+            (_, SplitLayout.Alternate) => Texts.LayoutOneLeft,
+            _ => Texts.LayoutOneBelow,
+        });
+
+    public ActionCommand OtherLayout { get; }
+
+    private SplitLayout Layout => Shell.Service.Settings.Layouts.GetValueOrDefault(_status!.Recipe.Id);
 
     public IReadOnlyList<ScreenAction> Actions { get; }
 

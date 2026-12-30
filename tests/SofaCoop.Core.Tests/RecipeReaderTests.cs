@@ -39,6 +39,37 @@ public class RecipeReaderTests
     public void Read_operacao_fora_da_lista_ou_perigosa_recusa(string operation) =>
         Assert.Throws<RecipeException>(() => TestRecipes.WithInstall($"[{operation}]"));
 
+    [Fact]
+    public void Divisao_da_tela_so_vale_ao_abrir_pela_steam()
+    {
+        var json = TestRecipes.Valid();
+        json["launch"] = JsonNode.Parse("""{"kind":"steam","layout":{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b"}}""");
+        Assert.Equal("b", TestRecipes.Read(json).Launch.Layout!.Alternate);
+        json["launch"] = JsonNode.Parse("""{"kind":"modLauncher","path":"a.exe","layout":{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b"}}""");
+        Assert.Throws<RecipeException>(() => TestRecipes.Read(json));
+    }
+
+    [Theory]
+    [InlineData("""{"file":"BepInEx/plugins/mod.dll","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/../../a.cfg","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/pasta/a.cfg","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"doorstop_config.ini","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg.exe","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"C:/Windows/a.cfg","section":"s","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b\n[outra]"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a\nk2 = 1","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k=x","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s]","key":"k","standard":"a","alternate":"b"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a"}""")]
+    [InlineData("""{"file":"BepInEx/config/a.cfg","section":"s","key":"k","standard":"a","alternate":"b","extra":1}""")]
+    public void Divisao_da_tela_nao_escreve_fora_da_configuracao_dos_mods(string layout)
+    {
+        var json = TestRecipes.Valid();
+        json["launch"] = new JsonObject { ["kind"] = "steam", ["layout"] = JsonNode.Parse(layout) };
+        Assert.Throws<RecipeException>(() => TestRecipes.Read(json));
+    }
+
     [Theory]
     [InlineData("schemaVersion", "2")]
     [InlineData("id", "\"Tem Espaço\"")]

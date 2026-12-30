@@ -209,6 +209,19 @@ public sealed class CoopService
         }
 
         var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder);
+        if (status.Recipe.Launch.Layout is { } setting && Settings.Layouts.TryGetValue(status.Recipe.Id, out var layout))
+        {
+            try
+            {
+                GameLauncher.WriteLayout(setting, new GameFolder(status.Game.Folder), layout);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
+            {
+                // A divisão errada não impede de jogar.
+                Log.Write($"{status.Recipe.Id}: divisão da tela não foi gravada ({ex.GetType().Name})");
+            }
+        }
+
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
         var started = DateTime.UtcNow;
         _options.Start(info);
@@ -259,7 +272,7 @@ public sealed class CoopService
         if (!status.Game.FullyInstalled) throw new GameNotReadyException();
         EnsureSteamIsOpen();
         var devices = InstanceArguments.AssignDevices(pads, players).Select(d => d.Device).ToList();
-        var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId);
+        var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, Settings.Layouts.GetValueOrDefault(status.Recipe.Id));
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
         var started = DateTime.UtcNow;
         var closed = await _options.StartCopies(copies).ConfigureAwait(false);

@@ -23,6 +23,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Receita experimental do Gang Beasts com até 8 jogadores na mesma tela.
 - O launcher acompanha o jogo aberto pela Steam, volta quando ele fecha e explica se não abriu, se fechou cedo ou se o mod falhou.
 
+- Escolha da divisão da tela no R.E.P.O. e no Valheim (ADR 0013). No PEAK, a escolha é no menu do mod.
+
 ### Corrigido
 - A falha do mod do PEAK, do R.E.P.O. e do Valheim agora fica no registro e no diagnóstico.
 - Na busca, apertar para cima no primeiro resultado não prende mais o controle.

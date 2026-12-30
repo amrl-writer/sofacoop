@@ -57,8 +57,16 @@ public sealed record LaunchInfo(LaunchKind Kind)
     /// <summary>Argumentos de cada cópia, com os campos de <see cref="Launch.InstanceArguments"/>. Só para <see cref="LaunchKind.MultiInstance"/>.</summary>
     public IReadOnlyList<string> Arguments { get; init; } = [];
 
+    /// <summary>Onde o mod guarda a divisão da tela. Só para <see cref="LaunchKind.Steam"/>.</summary>
+    public LayoutSetting? Layout { get; init; }
+
     public bool NeedsPhotonAppId => Arguments.Any(a => a.Contains("{photonAppId}", StringComparison.Ordinal));
 }
+
+/// <summary>Um valor da configuração do mod, escrito antes de abrir o jogo se a pessoa escolheu a divisão (ADR 0013).</summary>
+/// <param name="Standard">Valor para dois lado a lado.</param>
+/// <param name="Alternate">Valor para um em cima do outro.</param>
+public sealed record LayoutSetting(SafeRelativePath File, string Section, string Key, string Standard, string Alternate);
 
 public sealed record RecipePackage(
     string Id,

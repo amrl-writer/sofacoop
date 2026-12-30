@@ -66,6 +66,11 @@ public static class Texts
     public static string PadsNeedCopies => Get();
     public static string OtherPad => Get();
     public static string PlayersCount => Get();
+    public static string LayoutChoice => Get();
+    public static string LayoutSideBySide => Get();
+    public static string LayoutStacked => Get();
+    public static string LayoutOneBelow => Get();
+    public static string LayoutOneLeft => Get();
     public static string PadSlot => Get();
     public static string PadConnected => Get();
     public static string PadMissing => Get();

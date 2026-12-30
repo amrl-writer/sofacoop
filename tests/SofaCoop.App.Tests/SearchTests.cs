@@ -163,7 +163,7 @@ public class SearchTests
     [AvaloniaFact]
     public void Jogo_de_varias_copias_pede_o_codigo_uma_vez_e_abre_tudo()
     {
-        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--split-p={player}", "--split-d={device}", "--split-id={photonAppId}"] }""");
+        using var couch = new Couch(mode: "dual-instance", launch: """{ "kind": "multiInstance", "arguments": ["--split-p={player}", "--split-d={device}", "--split-id={photonAppId}", "--split-h={height}"] }""");
         couch.Press(PadButtons.A);
         couch.Choose(Texts.InstallCoop);
         couch.Choose(Texts.PlanStart);
@@ -188,6 +188,8 @@ public class SearchTests
         Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2", couch.Expect<PadsScreen>().Assignment);
         couch.Choose(Texts.Format(Texts.PlayersCount, 2));
         Assert.Equal("Jogador 1: Controle 1   Jogador 2: Controle 2   Jogador 3: Controle 3", couch.Expect<PadsScreen>().Assignment);
+        couch.Choose(Texts.Format(Texts.LayoutChoice, Texts.LayoutOneBelow));
+        Assert.Equal(Texts.Format(Texts.LayoutChoice, Texts.LayoutOneLeft), couch.Expect<PadsScreen>().LayoutLabel);
         couch.CheckReadable();
         couch.Capture("20-quem-joga-com-o-que");
         // Com a Steam fechada, o launcher abre a Steam e pede para esperar; nenhuma cópia abre.
@@ -206,7 +208,10 @@ public class SearchTests
         couch.Choose(Texts.TryAgain);
         couch.Expect<GameScreen>();
         Assert.Equal(3, couch.Started.Count);
-        Assert.Equal(["--split-p=3", "--split-d=gamepad2", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList);
+        Assert.Equal(["--split-p=3", "--split-d=gamepad2", "--split-id=1b4e28ba-2fa1-11d2-883f-0016d3cca427"], couch.Started[2].ArgumentList.Take(3));
+        // O primeiro ocupa a altura toda; os outros dois dividem.
+        var heights = couch.Started.Select(s => int.Parse(s.ArgumentList[3]["--split-h=".Length..], System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(heights[0], heights[1] + heights[2]);
         Assert.DoesNotContain("1b4e28ba", couch.Service.BuildDiagnostics(3), StringComparison.Ordinal);
 
         // Quando as cópias fecham, o launcher volta sem ninguém pegar o mouse.

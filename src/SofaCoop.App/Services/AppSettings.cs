@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SofaCoop.Core.Launch;
 
 namespace SofaCoop.App.Services;
 
@@ -8,6 +9,9 @@ public sealed class AppSettings
 
     /// <summary>Pastas apontadas pela pessoa, por App ID.</summary>
     public Dictionary<uint, string> GameFolders { get; init; } = [];
+
+    /// <summary>Divisão da tela escolhida em cada receita. Sem escolha, vale a do mod.</summary>
+    public Dictionary<string, SplitLayout> Layouts { get; init; } = [];
 
     /// <summary>Código gratuito da pessoa na Photon. Identifica o aplicativo dela; não é senha.</summary>
     public string? PhotonAppId { get; set; }
