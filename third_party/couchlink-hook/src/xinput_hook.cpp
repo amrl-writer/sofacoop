@@ -39,6 +39,7 @@ int g_slot_count = 0;
 CRITICAL_SECTION g_lock;
 INIT_ONCE g_once = INIT_ONCE_STATIC_INIT;
 std::set<HMODULE> g_seen;
+std::set<HMODULE> g_settled;  // SofaCoop: seen, and every hook it needs is in place
 std::set<void*> g_targets;
 // Each hooked XInput function and its detour. Steam's overlay (Steam Input) hooks the same functions after us and,
 // with Steam Input on, answers from the controller Steam picks without calling on: so the game's own references to
@@ -386,6 +387,8 @@ void RedirectImportsLocked(HMODULE m) {
         std::wstring dll = Widen(reinterpret_cast<const char*>(base + imp->Name));
         if (!IsXInputName(dll.c_str(), nullptr) || !imp->OriginalFirstThunk) continue;
         HMODULE x = GetModuleHandleW(dll.c_str());
+        // SofaCoop: one that is still starting would make this wait with the lock held. Its turn comes once it is hooked.
+        if (x != SelfModule() && !g_seen.count(x)) continue;
         auto names = reinterpret_cast<IMAGE_THUNK_DATA*>(base + imp->OriginalFirstThunk);
         auto slot = reinterpret_cast<void**>(base + imp->FirstThunk);
         for (; names->u1.AddressOfData; ++names, ++slot) {
@@ -451,14 +454,10 @@ bool HookModuleLocked(HMODULE m, const std::string& name) {
     return any;
 }
 
-void MaybeHookLoaded(HMODULE m) {
+void HookLoaded(HMODULE m) {
     if (!m || (reinterpret_cast<uintptr_t>(m) & 3)) return;  // data file mappings
     if (m == SelfModule()) return;  // a stand-in DLL only jumps to the real one, which is what gets hooked
     wchar_t path[MAX_PATH * 2];
-    {
-        Lock l;
-        if (!g_seen.insert(m).second) return;
-    }
     DWORD n = GetModuleFileNameW(m, path, ARRAYSIZE(path));
     if (n == 0 || n >= ARRAYSIZE(path)) return;
     DInputModuleLoaded(m, path);  // no-op without a keyboard / mouse feed or pad hiding
@@ -481,11 +480,64 @@ void MaybeHookLoaded(HMODULE m) {
     }
 }
 
+void MaybeHookLoaded(HMODULE m) {
+    if (!m) return;
+    {
+        Lock l;
+        if (!g_seen.insert(m).second) return;
+    }
+    HookLoaded(m);
+    Lock l;
+    g_settled.insert(m);
+}
+
 // SofaCoop: a loaded DLL can bring an input DLL along through its import table, and no LoadLibrary call shows that one.
+// Only the watch thread hooks those. Such a DLL may still be starting on another thread, and looking into it waits for
+// that thread: doing so with the lock held, or on a thread of the game, froze the game.
+HANDLE g_watch_wake = nullptr;
+HANDLE g_watch_done = nullptr;
+
+HMODULE NextBroughtAlong() {
+    for (const wchar_t* n : {L"xinput1_1.dll", L"xinput1_2.dll", L"xinput1_3.dll", L"xinput1_4.dll", L"xinput9_1_0.dll", L"dinput8.dll",
+                             L"gameinput.dll"}) {
+        HMODULE m = GetModuleHandleW(n);
+        if (!m || m == SelfModule()) continue;
+        Lock l;
+        if (!g_settled.count(m)) return m;
+    }
+    return nullptr;
+}
+
+DWORD WINAPI WatchThread(LPVOID) {
+    HMODULE last = nullptr;
+    for (;;) {
+        // Steam's overlay may come in later and point the imports at its own hooks again: take them back every 2 s.
+        if (WaitForSingleObject(g_watch_wake, 2000) == WAIT_TIMEOUT) RedirectAllImports();
+        while (HMODULE m = NextBroughtAlong()) {
+            if (m == last) {  // another thread is hooking it right now
+                Sleep(1);
+                last = nullptr;
+                continue;
+            }
+            // Returns once the DLL has started. No lock is held here.
+            GetProcAddress(m, "DllMain");
+            MaybeHookLoaded(m);
+            last = m;
+        }
+        last = nullptr;
+        SetEvent(g_watch_done);
+    }
+}
+
+// Called after each load. The game goes on when the hooks are in, or after half a second if the DLL is still starting.
 void HookBroughtAlong() {
-    for (const wchar_t* n : {L"xinput1_1.dll", L"xinput1_2.dll", L"xinput1_3.dll", L"xinput1_4.dll", L"xinput9_1_0.dll", L"xinputuap.dll",
-                             L"dinput8.dll", L"gameinput.dll"})
-        MaybeHookLoaded(GetModuleHandleW(n));
+    static const auto in_callout = reinterpret_cast<BOOLEAN(NTAPI*)()>(
+        GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlIsThreadWithinLoaderCallout"));
+    if (!g_watch_wake || !NextBroughtAlong()) return;
+    ResetEvent(g_watch_done);
+    SetEvent(g_watch_wake);
+    if (!in_callout || in_callout()) return;
+    for (int i = 0; i < 50 && NextBroughtAlong(); ++i) WaitForSingleObject(g_watch_done, 10);
 }
 
 // A game that looks XInput up by name gets the detour too, so Steam's hook on top cannot answer for it. Our own
@@ -598,17 +650,10 @@ void InstallXInput() {
     if (g_cfg.xinput) {
         InstallHook(kb, "GetProcAddress", reinterpret_cast<void*>(&d_GetProcAddress), reinterpret_cast<void**>(&o_GetProcAddress));
         RedirectAllImports();
-        // Steam's overlay may come in later and point the imports at its own hooks again: take them back every 2 s.
-        HANDLE t = CreateThread(
-            nullptr, 0,
-            [](LPVOID) -> DWORD {
-                for (;;) {
-                    Sleep(2000);
-                    HookBroughtAlong();
-                    RedirectAllImports();
-                }
-            },
-            nullptr, 0, nullptr);
+        g_watch_done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        g_watch_wake = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+        HANDLE t = CreateThread(nullptr, 0, &WatchThread, nullptr, 0, nullptr);
+        if (!t) Note("hook failed: watch thread");
         if (t) CloseHandle(t);
     }
     g_features.xinput = g_cfg.xinput;
