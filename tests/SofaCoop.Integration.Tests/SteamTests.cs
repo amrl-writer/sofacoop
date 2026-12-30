@@ -206,30 +206,27 @@ public sealed class SteamTests : IDisposable
         Assert.False(NamedLock.Release(0, name));
     }
 
-    /// <summary>O iniciador do mod abre o jogo e fecha: quem conta é o jogo.</summary>
+    /// <summary>O iniciador do mod abre o jogo e fecha: quem conta é o jogo, e o da pasta certa.</summary>
     [Fact]
     public async Task Jogo_aberto_pelo_iniciador_do_mod_e_encontrado()
     {
         using var box = new Sandbox();
         var name = "copia" + Guid.NewGuid().ToString("N")[..8];
-        List<GameCopy> copies = [];
-        foreach (var player in new[] { "1", "2" })
-        {
-            var game = Path.GetFullPath(box.At($"{player}/{name}.exe"));
-            Directory.CreateDirectory(Path.GetDirectoryName(game)!);
-            File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), game);
-            copies.Add(new(new("cmd.exe", ["/c", "start", "/b", "", game, "-n", "60", "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true }, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null)) { Executable = game });
-        }
-
-        var wait = TimeSpan.FromMilliseconds(300);
+        var found = new List<System.Diagnostics.Process>();
         try
         {
-            var closed = await InstanceLauncher.OpenAsync(copies, NoProblem, TimeSpan.FromSeconds(4), wait, wait);
-            Assert.False(closed.IsCompleted);
-            var open = System.Diagnostics.Process.GetProcessesByName(name);
-            Assert.Equal(2, open.Length);
-            foreach (var process in open) process.Kill();
-            await closed.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            foreach (var player in new[] { "1", "2" })
+            {
+                var game = Path.GetFullPath(box.At($"{player}/{name}.exe"));
+                Directory.CreateDirectory(Path.GetDirectoryName(game)!);
+                File.Copy(Path.Combine(System.Environment.SystemDirectory, "PING.EXE"), game);
+                var copy = new GameCopy(new("cmd.exe", ["/c", "start", "/b", "", game, "-n", "60", "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true }, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null)) { Executable = game };
+                found.Add(await InstanceLauncher.StartGameAsync(copy, TimeSpan.FromSeconds(60)));
+                Assert.Equal(game, found[^1].MainModule!.FileName, ignoreCase: true);
+            }
+
+            var missing = new GameCopy(new("cmd.exe", ["/c", "exit"]) { UseShellExecute = false, CreateNoWindow = true }, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null)) { Executable = box.At("nada.exe") };
+            Assert.Equal(LaunchFailure.CopyClosed, (await Assert.ThrowsAsync<LaunchException>(() => InstanceLauncher.StartGameAsync(missing, TimeSpan.FromMilliseconds(200)))).Failure);
         }
         finally
         {
@@ -238,6 +235,8 @@ public sealed class SteamTests : IDisposable
                 process.Kill();
                 await process.WaitForExitAsync(TestContext.Current.CancellationToken);
             }
+
+            foreach (var process in found) process.Dispose();
         }
     }
 

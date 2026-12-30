@@ -9,8 +9,8 @@
 | 2. PEAK | Concluída. Receita `experimental` |
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
-| Extra. Catálogo e busca | Concluída: 50.830 jogos, 14 receitas (ADR 0008 a 0010 e 0014) |
-| 5. Souls | Em andamento. Protótipo do Dark Souls III abre duas cópias no Windows, cada uma com seu controle (ADR 0017). Os dois já jogaram no mesmo mundo. Falta levar para o programa |
+| Extra. Catálogo e busca | Concluída: 50.830 jogos, 15 receitas (ADR 0008 a 0010 e 0014) |
+| 5. Souls | Dark Souls III no programa, `experimental`: instala, abre, separa controles e saves, e desfaz (ADR 0019). Falta gente jogando |
 | 6. Lançamento | A fazer |
 
 ## Testado (automático, com jogo falso)
@@ -51,7 +51,10 @@
   - O botão de sair do jogo fica apagado durante a sessão. É preciso desfazê-la antes, com o Rusted Pendant.
   - **Não testado:** a peça de isolamento do programa (ADR 0018) dentro do Dark Souls III, controles de verdade, tela cheia, chefe, fogueira seguinte, sessão longa e mais de 2 jogadores.
 
+- **Dark Souls III pelo programa** (2026-12-30, ADR 0019), pelo mesmo código da tela, com controles simulados: baixar, montar, abrir, isolar, dividir a tela lado a lado e empilhada, escrever o nome só com o controle, saves separados com cópia antes da partida, sessão de coop com senha sorteada, fechar e desfazer. O jogo da Steam ficou igual (89 arquivos).
+
 ## Não testado
+- Dark Souls III: a tela do launcher usada até o fim no jogo real, controles de verdade, tecla e mouse nas pastas novas, partida longa, chefe, e se o aviso do firewall some na segunda vez.
 - **Joy-Con de verdade, de nenhum dos dois Switch.** Os formatos vêm de documentação da comunidade. Também não: o ViGEmBus instalado, o controle virtual dentro de um jogo e o alcance do Bluetooth com quatro Joy-Cons.
 - Tela inicial nova numa TV, com controle de verdade.
 - PEAK com pessoas e controles reais, em tela cheia, e uma partida inteira. Por isso a receita continua `experimental` e `testedGameBuilds` continua vazio.
@@ -87,7 +90,6 @@
 - Isolamento (ADR 0018), testado com um programa falso e a `dinput8.dll`: controle, tecla, movimento e clique só chegam à cópia do dono; cópia que não confirma derruba todas; a DLL sai no fim. **Não testado:** jogo real, teclado, mouse e controle físicos chegando a uma cópia, as DLLs `xinput*` e vibração. O Defender acusou `version.dll` e `winmm.dll`, que saíram do projeto. Se acusar outra, parar e avisar o dono.
 - Revisão independente do isolamento: 12 achados corrigidos ou anotados como limite no ADR 0018. DLL de controle trazida por outra DLL já vem isolada na primeira leitura. A primeira versão dessa correção travava a abertura; a atual abriu 80 cópias falsas seguidas sem travar, inclusive lendo por `xinput1_3`, `1_4` e `9_1_0`. A vibração, a camada da Steam e a queda do launcher foram corrigidas, mas **não testadas**.
 - O dono não tem tempo de testar à mão: medir tudo sozinho, com aparelhos simulados e comparação de imagens.
-- Fase 5: Dark Souls III. Na ordem: trocar o protótipo pela DLL do ADR 0018 e medir de novo; ADR das operações novas (trocar `steam_api64.dll` só na cópia, soltar a trava de instância); receita. O zip do Seamless vem do Nexus e só a pessoa baixa. O nome do personagem exige teclado: o programa precisa preencher.
 - Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.

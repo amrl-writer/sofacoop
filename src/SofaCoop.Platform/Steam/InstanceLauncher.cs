@@ -169,7 +169,7 @@ public static class InstanceLauncher
         }
     }
 
-    private static async Task<Process> StartGameAsync(GameCopy copy, TimeSpan timeout)
+    internal static async Task<Process> StartGameAsync(GameCopy copy, TimeSpan timeout)
     {
         var started = Process.Start(copy.Start) ?? throw new LaunchException(LaunchFailure.CopyClosed);
         if (string.Equals(copy.Executable, copy.Start.FileName, StringComparison.OrdinalIgnoreCase)) return started;
