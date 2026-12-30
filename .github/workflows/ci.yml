@@ -31,6 +31,7 @@ jobs:
           name: isolamento
           path: |
             artifacts/isolamento/x64/test_target.exe
+            artifacts/isolamento/x64/xinputplugin.dll
             artifacts/isolamento/x64/proxy/*.dll
           if-no-files-found: error
           retention-days: 90

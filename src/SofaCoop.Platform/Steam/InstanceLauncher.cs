@@ -126,7 +126,7 @@ public static class InstanceLauncher
     {
         try
         {
-            process.Kill();
+            process.Kill(entireProcessTree: true);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {

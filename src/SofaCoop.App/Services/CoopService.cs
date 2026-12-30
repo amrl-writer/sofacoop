@@ -181,8 +181,29 @@ public sealed class CoopService
             }
         }
 
-        foreach (var recipe in Recipes) FinishOldSession(recipe);
+        foreach (var recipe in Recipes)
+        {
+            CleanOldIsolation(recipe);
+            FinishOldSession(recipe);
+        }
+
         return failure is null ? changed : throw failure;
+    }
+
+    /// <summary>Uma queda de energia deixa a DLL de isolamento na pasta do jogo. Sozinha ela não faz nada.</summary>
+    private void CleanOldIsolation(Recipe recipe)
+    {
+        if (recipe.Launch.Kind != LaunchKind.MultiInstance || GetStatus(recipe).Game is not { } game || !Directory.Exists(game.Folder)) return;
+        var executable = new GameFolder(game.Folder).Resolve(recipe.Game.Executable);
+        if (_options.Environment.IsRunning(executable)) return;
+        try
+        {
+            InstanceLauncher.CleanUp(executable);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"{recipe.Id}: a DLL de isolamento ficou na pasta ({ex.GetType().Name})");
+        }
     }
 
     /// <summary>O launcher fechou antes do jogo na última partida.</summary>
@@ -289,8 +310,9 @@ public sealed class CoopService
     {
         var report = await Task.Run(() =>
         {
-            if (status.Recipe.Launch.Kind == LaunchKind.MultiInstance) InstanceLauncher.CleanUp(new GameFolder(status.Game!.Folder).Resolve(status.Recipe.Game.Executable));
-            return InstallerFor(status.Game!).Uninstall(mode);
+            var done = InstallerFor(status.Game!).Uninstall(mode);
+            CleanOldIsolation(status.Recipe);
+            return done;
         }).ConfigureAwait(false);
         Log.Write($"{status.Recipe.Id}: voltou ao original; mantidos {report.Kept.Count}, guardados {report.SetAside.Count}");
         return report;
@@ -398,25 +420,33 @@ public sealed class CoopService
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices.Select(d => d.Slot is { } slot ? $"controle {slot + 1}" : "teclado"))})");
         var started = DateTime.UtcNow;
         Task closed;
+        CopiesOpen = true;
         try
         {
             closed = await _options.StartCopies(copies, readPads).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
+            CopiesOpen = false;
             Log.Write($"{status.Recipe.Id}: não abriu ({ex.Message})");
             // As cópias já foram encerradas: a partida termina aqui.
             ReturnSaves(status.Recipe, status.Game);
             throw;
         }
 
-        CopiesOpen = true;
         return FinishAsync(status, WaitCopiesAsync(), started);
 
         async Task<PlayEnd> WaitCopiesAsync()
         {
-            await closed.ConfigureAwait(false);
-            CopiesOpen = false;
+            try
+            {
+                await closed.ConfigureAwait(false);
+            }
+            finally
+            {
+                CopiesOpen = false;
+            }
+
             return PlayEnd.Closed;
         }
     }

@@ -5,7 +5,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="../../artifacts/isolamento/test_target.exe" Link="test_target.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../artifacts/isolamento/test_target.exe')" />
+    <None Include="../../artifacts/isolamento/test_target.exe;../../artifacts/isolamento/xinputplugin.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../artifacts/isolamento/test_target.exe')" />
     <ProjectReference Include="../../src/SofaCoop.Platform/SofaCoop.Platform.csproj" />
     <ProjectReference Include="../../src/SofaCoop.Sources/SofaCoop.Sources.csproj" />
   </ItemGroup>

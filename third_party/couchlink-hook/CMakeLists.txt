@@ -117,7 +117,11 @@ foreach(t couchlink_hook ${CL_PROXY_TARGETS})
     RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${dest}"
     PDB_OUTPUT_DIRECTORY "${dest}")
 endforeach()
-foreach(t couchlink_test_target)
+add_library(couchlink_test_plugin SHARED tests/test_plugin.cpp tests/test_plugin.def)
+target_link_libraries(couchlink_test_plugin PRIVATE xinput)
+set_target_properties(couchlink_test_plugin PROPERTIES OUTPUT_NAME xinputplugin)
+
+foreach(t couchlink_test_target couchlink_test_plugin)
   set_target_properties(${t} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${OUT_DIR}"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${OUT_DIR}"

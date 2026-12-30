@@ -101,6 +101,15 @@ bool FakePad(int real, TestPad& t) {
         }
     }
     t = last;
+    // SofaCoop: a launcher that died must not leave a stick held down. The pad rests until it writes again.
+    uint32_t beat = f->host_beat;
+    if (beat && GetTickCount() - beat > 1000 && GetTickCount() - beat < 0x80000000u) {
+        bool present = t.present;
+        uint32_t packet = t.packet;
+        t = TestPad();
+        t.present = present;
+        t.packet = packet + 1;
+    }
     f->game_beat = GetTickCount();
     Bump(C_XI_FEED_READS);
     return t.present;
@@ -472,6 +481,12 @@ void MaybeHookLoaded(HMODULE m) {
     }
 }
 
+// SofaCoop: a loaded DLL can bring an input DLL along through its import table, and no LoadLibrary call shows that one.
+void HookBroughtAlong() {
+    for (const wchar_t* n : {L"xinput1_1.dll", L"xinput1_2.dll", L"xinput1_3.dll", L"xinput1_4.dll", L"xinput9_1_0.dll", L"xinputuap.dll",
+                             L"dinput8.dll", L"gameinput.dll"})
+        MaybeHookLoaded(GetModuleHandleW(n));
+}
 
 // A game that looks XInput up by name gets the detour too, so Steam's hook on top cannot answer for it. Our own
 // lookups (finding what to hook) and Steam's overlay get the real functions.
@@ -524,25 +539,37 @@ bool RefusedOverlay(const C* name) {
 HMODULE WINAPI d_LoadLibraryExW(LPCWSTR n, HANDLE f, DWORD fl) {
     if (RefusedOverlay(n)) return nullptr;
     HMODULE m = o_LoadLibraryExW(n, f, fl);
-    if (m && !(fl & kDataOnly)) MaybeHookLoaded(m);
+    if (m && !(fl & kDataOnly)) {
+        MaybeHookLoaded(m);
+        HookBroughtAlong();
+    }
     return m;
 }
 HMODULE WINAPI d_LoadLibraryExA(LPCSTR n, HANDLE f, DWORD fl) {
     if (RefusedOverlay(n)) return nullptr;
     HMODULE m = o_LoadLibraryExA(n, f, fl);
-    if (m && !(fl & kDataOnly)) MaybeHookLoaded(m);
+    if (m && !(fl & kDataOnly)) {
+        MaybeHookLoaded(m);
+        HookBroughtAlong();
+    }
     return m;
 }
 HMODULE WINAPI d_LoadLibraryW(LPCWSTR n) {
     if (RefusedOverlay(n)) return nullptr;
     HMODULE m = o_LoadLibraryW(n);
-    if (m) MaybeHookLoaded(m);
+    if (m) {
+        MaybeHookLoaded(m);
+        HookBroughtAlong();
+    }
     return m;
 }
 HMODULE WINAPI d_LoadLibraryA(LPCSTR n) {
     if (RefusedOverlay(n)) return nullptr;
     HMODULE m = o_LoadLibraryA(n);
-    if (m) MaybeHookLoaded(m);
+    if (m) {
+        MaybeHookLoaded(m);
+        HookBroughtAlong();
+    }
     return m;
 }
 
@@ -577,6 +604,7 @@ void InstallXInput() {
             [](LPVOID) -> DWORD {
                 for (;;) {
                     Sleep(2000);
+                    HookBroughtAlong();
                     RedirectAllImports();
                 }
             },

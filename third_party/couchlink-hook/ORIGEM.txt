@@ -1,2 +1,3 @@
 https://github.com/cranebeaker/couchlink pasta hook/, commit 468d1dd4ea83b1b90d1883816502ef7962a10bcd (0.1.35). LICENSE veio da raiz do projeto.
 Mudança: saíram as DLLs version e winmm (proxy/version-*, proxy/winmm-*, a lista em CMakeLists.txt e em tools/gen_proxy_defs.py), acusadas pelo Windows Defender. Ver docs/adr/0018.
+Correções nossas, marcadas com "SofaCoop" no código: DLL de controle trazida por outra DLL também é isolada (src/xinput_hook.cpp, com tests/test_plugin.*); controle fica parado se o launcher morre (src/xinput_hook.cpp); falha ao isolar Windows.Gaming.Input vira aviso (src/pads_hook.cpp); nome do produto nas propriedades (src/version.rc.in).

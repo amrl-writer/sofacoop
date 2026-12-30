@@ -20,7 +20,7 @@ BEGIN
             VALUE "InternalName", "@CL_INTERNAL_NAME@\0"
             VALUE "LegalCopyright", "MIT License. Copyright (C) 2026 Co-op Anything.\0"
             VALUE "OriginalFilename", "@CL_ORIGINAL_NAME@\0"
-            VALUE "ProductName", "Couchlink\0"
+            VALUE "ProductName", "SofaCoop\0"
             VALUE "ProductVersion", "0.1.35\0"
         END
     END

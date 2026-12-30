@@ -91,6 +91,21 @@ public sealed partial class IsolationTests : IDisposable
         Assert.Empty(Directory.GetFiles(_box.GamePath, "*.dll").Select(Path.GetFileName).Except(["winhttp.dll"]));
     }
 
+    /// <summary>Alguns jogos leem o controle por um complemento que traz a DLL do Windows junto.</summary>
+    [Fact]
+    public async Task Controle_lido_por_um_complemento_do_jogo_tambem_fica_isolado()
+    {
+        NeedsDll();
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "xinputplugin.dll"), _box.At("xinputplugin.dll"));
+        _pads = [new(0, PadButtons.A, 0, 0) { Id = "um" }, new(1, PadButtons.B, 0, 0) { Id = "dois" }];
+        GameCopy[] copies = [Copy(1, 0, "--poll-xinput --xinput plugin"), Copy(2, 1, "--poll-xinput --xinput plugin")];
+        using var isolation = InputIsolation.TryCreate(copies, () => _pads)!;
+        foreach (var copy in copies) Assert.Null(await OpenAsync(isolation, copy));
+        await Until(1, r => Pad(r, "buttons") == 0x1000);
+        await Until(2, r => Pad(r, "buttons") == 0x2000);
+        Close();
+    }
+
     [Fact]
     public async Task Lancador_abre_confere_e_limpa_no_fim()
     {
@@ -143,6 +158,7 @@ public sealed partial class IsolationTests : IDisposable
     [InlineData("{\"ok\":true,\"hooks\":{\"xinput\":true,\"feed\":true,\"focus\":true,\"kbm\":false,\"pads\":true},\"notes\":[]}", false)]
     [InlineData("{\"ok\":true,\"hooks\":{\"xinput\":true,\"feed\":true,\"focus\":true,\"kbm\":true},\"notes\":[]}", false)]
     [InlineData("{\"ok\":true,\"hooks\":{\"xinput\":true,\"feed\":true,\"focus\":true,\"kbm\":true,\"pads\":true},\"notes\":[\"hook failed: GetCursorPos (x)\"]}", false)]
+    [InlineData("{\"ok\":true,\"hooks\":{\"xinput\":true,\"feed\":true,\"focus\":true,\"kbm\":true,\"pads\":true},\"notes\":[\"xinput: no free slot for x\"]}", false)]
     [InlineData("{\"ok\":false,\"error\":\"x\"}", false)]
     [InlineData("nada", false)]
     [InlineData("[]", false)]
@@ -159,8 +175,12 @@ public sealed partial class IsolationTests : IDisposable
         held.Track(InputEvent.Mouse(0x0001, 0, 0, 0));
         held.Track(InputEvent.Mouse(0x0004, 0, 0, 0));
         held.Track(InputEvent.Mouse(0x0008, 0, 0, 0));
-        held.Track(InputEvent.Mouse(0x0040, 2, 0, 0));
-        Assert.Equal([InputEvent.Key('W', 0x11, InputEvent.Released), InputEvent.Mouse(0x0002, 0, 0, 0), InputEvent.Mouse(0x0080, 2, 0, 0)], held.ReleaseAll());
+        held.Track(InputEvent.Mouse(0x0100, 0, 0, 0));
+        // Soltar o Ctrl da direita não solta o da esquerda.
+        held.Track(InputEvent.Key(0x11, 0x1D, 0));
+        held.Track(InputEvent.Key(0x11, 0x1D, 2));
+        held.Track(InputEvent.Key(0x11, 0x1D, 3));
+        Assert.Equal([InputEvent.Key('W', 0x11, InputEvent.Released), InputEvent.Mouse(0x0002, 0, 0, 0), InputEvent.Mouse(0x0200, 0, 0, 0), InputEvent.Key(0x11, 0x1D, InputEvent.Released)], held.ReleaseAll());
         Assert.True(held.IsEmpty);
     }
 

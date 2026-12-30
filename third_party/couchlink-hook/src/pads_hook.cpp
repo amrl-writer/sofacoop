@@ -252,9 +252,14 @@ namespace {
 void InstallGamingInput() {
     HMODULE c = GetModuleHandleW(L"combase.dll");
     if (!c) c = LoadLibraryW(L"combase.dll");
-    if (!c) return;
+    if (!c) {
+        Note("hook failed: combase.dll");
+        return;
+    }
     p_WindowsGetStringRawBuffer = reinterpret_cast<decltype(p_WindowsGetStringRawBuffer)>(GetProcAddress(c, "WindowsGetStringRawBuffer"));
-    if (p_WindowsGetStringRawBuffer)
+    if (!p_WindowsGetStringRawBuffer)
+        Note("hook failed: WindowsGetStringRawBuffer");
+    else
         InstallHook(c, "RoGetActivationFactory", reinterpret_cast<void*>(&d_RoGetActivationFactory), reinterpret_cast<void**>(&o_RoGetActivationFactory));
 }
 

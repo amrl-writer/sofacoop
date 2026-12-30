@@ -75,8 +75,8 @@ internal sealed partial class InputIsolation : IDisposable
         }
 
         _stop.Dispose();
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
-        RemoveStandIn();
+        TryDelete(() => File.Delete(_standIn));
+        TryDelete(() => Directory.Delete(_folder, recursive: true));
     }
 
     internal static PadReport ToReport(PadState? pad) => pad is null ? default : new(
@@ -106,6 +106,8 @@ internal sealed partial class InputIsolation : IDisposable
                     kbm_feed = seat.Keyboard.Name,
                     fake_cursor = keyboard,
                     own_pads = Array.Empty<string>(),
+                    // Ela lê o teclado do computador na tela que estiver na frente.
+                    no_overlay = true,
                 },
             }));
             copies[i].Start.Environment[ConfigVariable] = config;
@@ -131,11 +133,13 @@ internal sealed partial class InputIsolation : IDisposable
         {
             timer.Wait();
             var pads = owners.Match(_readPads());
+            // Quem navega no launcher com o controle não está jogando.
+            var resting = ProcessInFront() == Environment.ProcessId;
             foreach (var (seat, pad) in _seats.Zip(pads))
             {
                 if (seat.Device.Slot is null) continue;
                 // Controle que caiu vira parado, e não desligado: o jogo não abre aviso, e volta sozinho quando ele volta.
-                seat.Pad.Write(ToReport(pad));
+                seat.Pad.Write(ToReport(resting ? null : pad));
                 if (pad is { PlayStation: false } && seat.Pad.TryReadRumble(out var left, out var right))
                 {
                     XInputReader.Vibrate(pad.Slot, left, right);
@@ -147,25 +151,27 @@ internal sealed partial class InputIsolation : IDisposable
         }
     }
 
-    private bool IsGameInFront()
+    private bool IsGameInFront() => _copies.ContainsKey(ProcessInFront());
+
+    private static uint ProcessInFront()
     {
         _ = GetWindowThreadProcessId(GetForegroundWindow(), out var process);
-        return _copies.ContainsKey(process);
+        return process;
     }
 
-    private void RemoveStandIn()
+    private static void TryDelete(Action delete)
     {
         // O Windows ainda segura o arquivo por um instante depois de o jogo fechar.
         for (var i = 0; ; i++)
         {
             try
             {
-                File.Delete(_standIn);
+                delete();
                 return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Se sobrar, não faz nada sozinha, e "voltar ao original" tira.
+                // Se a DLL sobrar, não faz nada sozinha, e a próxima abertura do launcher tira.
                 if (i == 50) return;
                 Thread.Sleep(100);
             }

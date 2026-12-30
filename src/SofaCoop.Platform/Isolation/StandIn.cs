@@ -11,12 +11,13 @@ namespace SofaCoop.Platform.Isolation;
 internal static class StandIn
 {
     private const string Prefix = "isolamento/";
+    private const string Partial = ".sofacoop-parcial";
 
     /// <summary>Na ordem de escolha. version.dll e winmm.dll serviriam em mais jogos, mas o Defender as acusa (ADR 0018).</summary>
     private static readonly string[] Names = ["xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll", "dinput8.dll"];
 
-    /// <summary>Todas trazem isto na descrição do arquivo.</summary>
-    private static readonly byte[] Mark = Encoding.Unicode.GetBytes("Couchlink input hook");
+    /// <summary>Todas trazem isto nas propriedades do arquivo. As do próprio Couchlink, não.</summary>
+    private static readonly byte[] Mark = Encoding.Unicode.GetBytes("SofaCoop");
 
     /// <summary>Falso num programa compilado sem baixar as DLLs do CI.</summary>
     public static bool Available => typeof(StandIn).Assembly.GetManifestResourceInfo(Prefix + Names[0]) is not null;
@@ -32,11 +33,7 @@ internal static class StandIn
             var path = Path.Combine(folder, name);
             // Um mod pode já usar esse nome. O arquivo dele fica como está.
             if (!loaded.Contains(name) || (File.Exists(path) && !IsOurs(path))) continue;
-            using var source = typeof(StandIn).Assembly.GetManifestResourceStream(Prefix + name)!;
-            // Apagar antes: a pasta pode ter ligações para arquivos do jogo original, e escrever por cima mudaria os dois.
-            File.Delete(path);
-            using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-            source.CopyTo(target);
+            Write(name, path);
             return path;
         }
 
@@ -47,7 +44,28 @@ internal static class StandIn
     public static void RemoveFrom(string folder)
     {
         foreach (var path in Names.Select(n => Path.Combine(folder, n)))
+        {
+            File.Delete(path + Partial);
             if (File.Exists(path) && IsOurs(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>Com outro nome até estar inteira: pela metade, ela impediria o jogo de abrir e ninguém saberia que é nossa.</summary>
+    private static void Write(string name, string path)
+    {
+        var partial = path + Partial;
+        try
+        {
+            File.Delete(partial);
+            using (var source = typeof(StandIn).Assembly.GetManifestResourceStream(Prefix + name)!)
+            using (var target = new FileStream(partial, FileMode.CreateNew, FileAccess.Write))
+                source.CopyTo(target);
+            File.Move(partial, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(partial);
+        }
     }
 
     private static bool IsOurs(string path) => new FileInfo(path).Length < 8 * 1024 * 1024 && File.ReadAllBytes(path).AsSpan().IndexOf(Mark) >= 0;

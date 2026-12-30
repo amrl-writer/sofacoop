@@ -176,10 +176,9 @@ internal sealed partial class RawKeyboard : IDisposable
 /// <summary>Lembra o que está apertado, para soltar tudo de uma vez.</summary>
 internal sealed class HeldInput
 {
-    /// <summary>Cada botão do mouse tem um bit para apertar e, logo acima, um para soltar. 4 e 5 dividem um par, com o número em Data.</summary>
-    private static readonly ushort[] MouseButtons = [0x0001, 0x0004, 0x0010];
-    private const ushort SideDown = 0x0040;
-    private readonly Dictionary<(byte Kind, ushort Code, ushort Data), InputEvent> _held = [];
+    /// <summary>Cada botão do mouse tem um bit para apertar e, logo acima, um para soltar.</summary>
+    private static readonly ushort[] MouseButtons = [0x0001, 0x0004, 0x0010, 0x0040, 0x0100];
+    private readonly Dictionary<(byte Kind, ushort Code, ushort Data, int Side), InputEvent> _held = [];
 
     public bool IsEmpty => _held.Count == 0;
 
@@ -187,14 +186,19 @@ internal sealed class HeldInput
     {
         if (input.Kind == 1)
         {
-            var key = (input.Kind, input.Code, input.Data);
+            // Ctrl da esquerda e da direita só diferem nestes bits.
+            var key = (input.Kind, input.Code, input.Data, input.Flags & 6);
             if ((input.Flags & InputEvent.Released) != 0) _held.Remove(key);
             else _held[key] = input with { Flags = (ushort)(input.Flags | InputEvent.Released) };
             return;
         }
 
-        foreach (var down in MouseButtons) Button(input, down, 0);
-        Button(input, SideDown, input.Data);
+        foreach (var down in MouseButtons)
+        {
+            var up = (ushort)(down << 1);
+            if ((input.Code & up) != 0) _held.Remove((input.Kind, down, 0, 0));
+            if ((input.Code & down) != 0) _held[(input.Kind, down, 0, 0)] = InputEvent.Mouse(up, 0, 0, 0);
+        }
     }
 
     public IReadOnlyList<InputEvent> ReleaseAll()
@@ -202,12 +206,5 @@ internal sealed class HeldInput
         var all = _held.Values.ToList();
         _held.Clear();
         return all;
-    }
-
-    private void Button(in InputEvent input, ushort down, ushort data)
-    {
-        var up = (ushort)(down << 1);
-        if ((input.Code & up) != 0) _held.Remove((input.Kind, down, data));
-        if ((input.Code & down) != 0) _held[(input.Kind, down, data)] = InputEvent.Mouse(up, data, 0, 0);
     }
 }

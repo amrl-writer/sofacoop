@@ -46,7 +46,7 @@ internal static class IsolationCheck
             var hooks = root.GetProperty("hooks");
             if (Array.Find(Needed, n => !hooks.GetProperty(n).GetBoolean()) is { } missing) return $"sem {missing}";
             // Um item pode constar como ativo com uma das partes falhando. A falha só aparece nas anotações.
-            return root.GetProperty("notes").EnumerateArray().Select(n => n.GetString() ?? "").FirstOrDefault(n => n.Contains("failed", StringComparison.OrdinalIgnoreCase));
+            return root.GetProperty("notes").EnumerateArray().Select(n => n.GetString() ?? "").FirstOrDefault(n => n.Contains("failed", StringComparison.OrdinalIgnoreCase) || n.Contains("no free slot", StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
         {
