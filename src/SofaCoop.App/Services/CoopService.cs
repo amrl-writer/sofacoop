@@ -35,6 +35,7 @@ public sealed record CoopServiceOptions(string DataFolder)
     public IReadOnlyList<Recipe> Recipes { get; init; } = Catalog.Load();
     public Func<IReadOnlyList<GameEntry>> Games { get; init; } = Catalog.LoadGames;
     public PackageDownloader Downloader { get; init; } = new();
+    public CoverDownloader Images { get; init; } = new();
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
     public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
@@ -69,6 +70,7 @@ public sealed class CoopService
         Settings = AppSettings.Load(_settingsPath);
         Log = new FileLog(Path.Combine(options.DataFolder, "logs"));
         _known = new Lazy<IReadOnlySet<uint>>(options.Steam.KnownApps);
+        Covers = new CoverStore(options.Steam.SteamFolder, Path.Combine(options.DataFolder, "covers"), options.Images, Log);
         _games = new Lazy<GameCatalog>(() => new GameCatalog(options.Recipes, options.Games(), _known.Value));
     }
 
@@ -84,6 +86,8 @@ public sealed class CoopService
 
     /// <summary>Montado na primeira vez que alguém usa. Seguro entre threads.</summary>
     public GameCatalog Games => _games.Value;
+
+    public CoverStore Covers { get; }
 
     public string? SteamFolder => _options.Steam.SteamFolder;
 

@@ -107,6 +107,9 @@ public class SearchTests
             return [.. search.Results.Select(r => r.Name)];
         }
 
+        couch.Press(PadButtons.RightShoulder);
+        Assert.Equal(Texts.FilterReady, Assert.Single(search.Filters, f => f.Selected).Text);
+        Assert.Equal("Jogo de Teste", Assert.IsType<SearchResult>(couch.Focused.DataContext).Name);
         Assert.Equal(["Jogo de Teste", "Lutas Grátis"], Filter(Texts.FilterReady));
         Assert.Equal(["Jogo de Teste", "Stardew Valley"], Filter(Texts.FilterOwned));
         Assert.DoesNotContain("Valheim", Filter(Texts.FilterSameScreen));

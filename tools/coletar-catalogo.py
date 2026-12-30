@@ -1,6 +1,6 @@
-"""Gera catalog/games.tsv: jogos da Steam com tela compartilhada, ou só com coop online.
+"""Gera catalog/games.tsv: todo jogo da Steam com coop, e os conhecidos sem coop declarado.
 
-Os números vêm da busca da loja, por categoria; os detalhes, da API IStoreBrowseService.
+A lista vem da API IStoreQueryService; as descrições, da API IStoreBrowseService.
 Nenhuma das duas pede chave. Só biblioteca padrão.
 Uso: python tools/coletar-catalogo.py catalog/games.tsv
 """
@@ -10,11 +10,23 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
-SEARCH = "https://store.steampowered.com/search/results/?"
+QUERY = "https://api.steampowered.com/IStoreQueryService/Query/v1/?"
 ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?"
 # Categorias que a própria editora declara na loja.
 SHARED, VERSUS, COOP, ONLINE_COOP = 24, 37, 39, 38
+# "Multijogador", "coop" e "PvP" sem dizer onde, PvP online, MMO, entre plataformas, PvP e coop em rede local.
+# Dark Souls só declara isto.
+MULTIPLAYER = {1, 9, 20, 27, 36, 47, 48, 49}
+# Jogo sem coop declarado só entra se for conhecido: quem procura precisa achar.
+MIN_REVIEWS = 50
+PAGE = 1000
+# Das ordenações testadas, a única que não repetiu jogo entre uma página e outra.
+SORT = 2
+WORKERS = 3
+COVER, HERO = "library_600x900.jpg", "library_hero.jpg"
+IMAGE = re.compile(r"(?:[0-9a-f]{40}/)?[A-Za-z0-9_-]+\.(?:jpg|png)")
 FULL_PAD, PARTIAL_PAD = 28, 18
 # "Só para adultos" e "nudez ou sexo frequente": o programa fica na TV da sala.
 ADULT = {3, 4}
@@ -76,7 +88,7 @@ KNOWN = {
     2001120: "d",  # Split Fiction
     2225070: "d",  # Trackmania
 }
-# Um pedido por vez, com pausa: mais rapido que isso a loja recusa.
+# Poucos pedidos por vez, com pausa, para a loja não recusar.
 PAUSE = 1.6
 
 
@@ -95,17 +107,26 @@ def get(url):
     raise SystemExit("a Steam nao respondeu; nada foi gravado")
 
 
-def search(category, start):
-    query = {"query": "", "start": start, "count": 100, "category1": 998, "category3": category,
-             "sort_by": "Released_DESC", "infinite": 1, "cc": "us", "l": "english", "ignore_preferences": 1}
-    data = get(SEARCH + urllib.parse.urlencode(query))
-    return data["total_count"], {int(n) for n in re.findall(r'data-ds-appid="(\d+)"', data["results_html"])}
+def page(start):
+    body = {"query": {"start": start, "count": PAGE, "sort": SORT, "filters": {"released_only": True, "type_filters": {"include_games": True}}},
+            "context": {"language": "english", "country_code": "US"},
+            "data_request": {"include_categories": True, "include_reviews": True, "include_assets": True}}
+    reply = get(QUERY + urllib.parse.urlencode({"input_json": json.dumps(body)}))["response"]
+    return reply["metadata"]["total_matching_records"], reply.get("store_items", [])
 
 
-def details(ids):
+def descriptions(ids):
     body = {"ids": [{"appid": n} for n in ids], "context": {"language": "english", "country_code": "US"},
-            "data_request": {"include_categories": True, "include_reviews": True, "include_basic_info": True, "include_full_description": True}}
-    return get(ITEMS + urllib.parse.urlencode({"input_json": json.dumps(body)}))["response"].get("store_items", [])
+            "data_request": {"include_basic_info": True, "include_full_description": True}}
+    items = get(ITEMS + urllib.parse.urlencode({"input_json": json.dumps(body)}))["response"].get("store_items", [])
+    return {item["appid"]: item for item in items if "appid" in item}
+
+
+def image(item, usual, *names):
+    """Vazio quando é o nome de sempre, "-" quando não há."""
+    assets = item.get("assets", {})
+    found = next((assets[n] for n in names if IMAGE.fullmatch(assets.get(n, ""))), "-")
+    return "" if found == usual else found
 
 
 def screen(item):
@@ -117,42 +138,61 @@ def screen(item):
 
 
 def row(item):
+    """A linha do jogo, ou nada se ele não entra. A tela dividida é preenchida depois."""
     categories = item.get("categories", {})
     players = set(categories.get("supported_player_categoryids", []))
     pads = set(categories.get("controller_categoryids", []))
+    reviews = item.get("reviews", {}).get("summary_filtered", {})
+    count = reviews.get("review_count", 0)
     name = " ".join(item.get("name", "").split())
     local = players & {SHARED, VERSUS, COOP}
-    if not name or item.get("type") != 0 or not (local or ONLINE_COOP in players) or ADULT & set(item.get("content_descriptorids", [])):
+    coop = local or ONLINE_COOP in players
+    if not name or item.get("type") != 0 or not (coop or count >= MIN_REVIEWS) or ADULT & set(item.get("content_descriptorids", [])):
         return None
     flags = "".join(letter for letter, on in (
-        ("s", local), ("c", COOP in players), ("v", VERSUS in players), ("o", ONLINE_COOP in players),
+        ("s", local), ("c", COOP in players), ("v", VERSUS in players), ("o", ONLINE_COOP in players), ("u", not coop and players & MULTIPLAYER),
         ("f", item.get("is_free")), ("p", FULL_PAD in pads), ("q", PARTIAL_PAD in pads and FULL_PAD not in pads)) if on)
-    if local:
-        flags += KNOWN.get(item["appid"]) or screen(item)
-    reviews = item.get("reviews", {}).get("summary_filtered", {})
-    return item["appid"], flags, reviews.get("review_count", 0), reviews.get("percent_positive", 0), name
+    return [item["appid"], flags, count, reviews.get("percent_positive", 0), name,
+            image(item, COVER, "library_capsule", "hero_capsule", "header"), image(item, HERO, "library_hero")]
 
 
 def main(path):
-    ids = set()
-    for category in (SHARED, ONLINE_COOP):
-        total, found = search(category, 0)
-        for start in range(90, total, 90):
-            found |= search(category, start)[1]
-        print(f"categoria {category}: {len(found)} de {total}", flush=True)
-        if len(found) < total * 0.98:
-            raise SystemExit("coleta incompleta; nada foi gravado")
-        ids |= found
-    ordered = sorted(ids)
-    games = []
-    for start in range(0, len(ordered), 50):
-        games += [line for item in details(ordered[start:start + 50]) if (line := row(item))]
-    games.sort()
+    pool = ThreadPoolExecutor(WORKERS)
+    try:
+        collect(path, pool)
+    finally:
+        # Se a Steam parou de responder, o que está na fila não adianta mais.
+        pool.shutdown(cancel_futures=True)
+
+
+def collect(path, pool):
+    total, items = page(0)
+    seen = {item["appid"]: item for item in items if "appid" in item}
+    games = {n: line for n, item in seen.items() if (line := row(item))}
+    # Uma página a mais: a loja ganha jogos enquanto a coleta roda.
+    for _, items in pool.map(page, range(PAGE, total + PAGE, PAGE)):
+        for item in items:
+            if "appid" in item:
+                seen[item["appid"]] = None
+                if line := row(item):
+                    games[item["appid"]] = line
+        print(f"{len(seen)} de {total}, {len(games)} entram", flush=True)
+    if len(seen) < total * 0.98:
+        raise SystemExit("coleta incompleta; nada foi gravado")
+    local = sorted(n for n, line in games.items() if "s" in line[1])
+    found = {}
+    for part in pool.map(descriptions, (local[start:start + 50] for start in range(0, len(local), 50))):
+        found |= {n: screen(item) for n, item in part.items()}
+        print(f"descrições: {len(found)} de {len(local)}", flush=True)
+    if len(found) < len(local) * 0.98:
+        raise SystemExit("descrições incompletas; nada foi gravado")
+    for n in local:
+        games[n][1] += KNOWN.get(n) or found.get(n, "")
     with open(path, "w", encoding="utf-8", newline="\n") as out:
         out.write(f"# steam {time.strftime('%Y-%m-%d', time.gmtime())}\n")
-        for line in games:
-            out.write("\t".join(map(str, line)) + "\n")
-    print(f"{len(games)} jogos gravados, de {len(ids)} encontrados")
+        for n in sorted(games):
+            out.write("\t".join(map(str, games[n])) + "\n")
+    print(f"{len(games)} jogos gravados, de {len(seen)} na loja")
 
 
 if __name__ == "__main__":

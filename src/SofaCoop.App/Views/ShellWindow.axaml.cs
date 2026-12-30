@@ -24,6 +24,9 @@ public sealed partial class ShellWindow : Window
     private bool _typing;
     private bool _eraseHeld;
 
+    /// <summary>Onde fica o jogo escolhido, a partir da borda da tela.</summary>
+    private const double ShelfStart = 96;
+
     /// <summary>Exigido pelo compilador de XAML.</summary>
     public ShellWindow() => throw new NotSupportedException();
 
@@ -48,6 +51,8 @@ public sealed partial class ShellWindow : Window
         shell.QuitRequested += Close;
         shell.FullScreenChanged += ApplyFullScreen;
         shell.PropertyChanged += (_, _) => Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Loaded);
+        shell.FocusRequested += kind => Dispatcher.UIThread.Post(() => FocusFirst(kind), DispatcherPriority.Loaded);
+        AddHandler(GotFocusEvent, (_, e) => _shell.Current.OnFocus((e.Source as Button)?.DataContext));
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _eraseHeld &= e.Key != Key.Back, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnText, RoutingStrategies.Tunnel);
@@ -124,6 +129,8 @@ public sealed partial class ShellWindow : Window
             Key.Right => NavAction.Right,
             Key.Enter or Key.Space => NavAction.Confirm,
             Key.Escape or Key.Back => NavAction.Back,
+            Key.PageUp => NavAction.PreviousTab,
+            Key.PageDown => NavAction.NextTab,
             _ => null,
         };
         if (e.Key == Key.F11) _shell.SetFullScreen(!_shell.Service.Settings.FullScreen);
@@ -136,6 +143,7 @@ public sealed partial class ShellWindow : Window
     {
         _typing = false;
         if (action == NavAction.Back) _shell.Current.Back();
+        else if (action is NavAction.PreviousTab or NavAction.NextTab) _shell.Current.SwitchTab(action == NavAction.NextTab ? 1 : -1);
         else if (Focused() is not { } focused) FocusDefault();
         else if (action == NavAction.Confirm) focused.Command?.Execute(focused.CommandParameter);
         else if (Nearest(focused, action) is { } next) Focus(next);
@@ -145,6 +153,13 @@ public sealed partial class ShellWindow : Window
 
     /// <summary>As setas da barra de rolagem também são botões, mas não recebem foco: mirar nelas prenderia o controle.</summary>
     private IEnumerable<Button> Buttons() => Stage.GetVisualDescendants().OfType<Button>().Where(b => b.Focusable && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+
+    private void FocusFirst(string kind)
+    {
+        Stage.UpdateLayout();
+        if (Buttons().FirstOrDefault(b => b.Classes.Contains(kind)) is { } button) Focus(button);
+        else FocusDefault();
+    }
 
     private void FocusDefault()
     {
@@ -156,7 +171,9 @@ public sealed partial class ShellWindow : Window
     private static void Focus(Button button)
     {
         button.Focus(NavigationMethod.Directional);
-        button.BringIntoView();
+        // Na tela inicial, a fileira anda e o jogo escolhido fica sempre no mesmo lugar, em cima do nome dele.
+        if (button.Classes.Contains("shelf") && button.FindAncestorOfType<ScrollViewer>() is { } row && button.TranslatePoint(default, (Visual)row.Content!) is { } spot) row.Offset = new Vector(Math.Max(0, spot.X - ShelfStart), 0);
+        else button.BringIntoView();
     }
 
     /// <summary>

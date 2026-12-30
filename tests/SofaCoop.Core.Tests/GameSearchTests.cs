@@ -43,7 +43,7 @@ public class GameSearchTests
     [Fact]
     public void Lista_e_lida_com_todas_as_marcas()
     {
-        var games = GameList.Read(new StringReader("# steam 2026-01-01\n620\tscvofpqdm\t10\t97\tPortal 2\n\n7\t\t0\t0\tNada\n"));
+        var games = GameList.Read(new StringReader("# steam 2026-01-01\n620\tscvofpqdmu\t10\t97\tPortal 2\t\t-\n\n7\t\t0\t0\tNada\t0123456789abcdef0123456789abcdef01234567/library_capsule.jpg\t\n"));
         Assert.Equal(2, games.Count);
         Assert.Equal((620u, "Portal 2", 10, 97), (games[0].AppId, games[0].Name, games[0].Reviews, games[0].Positive));
         Assert.All(Enum.GetValues<GameTraits>().Where(t => t != GameTraits.None), t => Assert.True(games[0].Has(t)));
@@ -52,8 +52,12 @@ public class GameSearchTests
 
     [Theory]
     [InlineData("1\ts\t0\t0")]
-    [InlineData("1\tz\t0\t0\tNome")]
-    [InlineData("-1\ts\t0\t0\tNome")]
+    [InlineData("1\tz\t0\t0\tNome\t\t")]
+    [InlineData("-1\ts\t0\t0\tNome\t\t")]
+    [InlineData("1\ts\t0\t0\tNome\t../../x.jpg\t")]
+    [InlineData("1\ts\t0\t0\tNome\t//outro.site/x.jpg\t")]
+    [InlineData("1\ts\t0\t0\tNome\t\tx.jpg?y=1")]
+    [InlineData("1\ts\t0\t0\tNome\tx.exe\t")]
     public void Lista_estragada_e_recusada(string line) => Assert.Throws<FormatException>(() => GameList.Read(new StringReader(line)));
 
     private static GameSearch<GameEntry> Build(params (string Name, int Reviews)[] games) =>

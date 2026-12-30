@@ -11,7 +11,6 @@
   <data name="TryAgain" xml:space="preserve"><value>Tentar de novo</value></data>
   <data name="CopyDiagnostics" xml:space="preserve"><value>Copiar diagnóstico</value></data>
   <data name="Copied" xml:space="preserve"><value>Copiado. Cole numa mensagem para quem vai ajudar.</value></data>
-  <data name="LibraryTitle" xml:space="preserve"><value>Seus jogos</value></data>
   <data name="LibraryRecovered" xml:space="preserve"><value>Uma instalação tinha parado no meio. Já está resolvido.</value></data>
   <data name="Settings" xml:space="preserve"><value>Configurações</value></data>
   <data name="StatusReady" xml:space="preserve"><value>Coop instalado</value></data>
@@ -79,7 +78,7 @@
   <data name="OpenDataFolder" xml:space="preserve"><value>Abrir a pasta do SofaCoop</value></data>
   <data name="Quit" xml:space="preserve"><value>Fechar o SofaCoop</value></data>
   <data name="AboutVersion" xml:space="preserve"><value>Versão {0}</value></data>
-  <data name="AboutPrivacy" xml:space="preserve"><value>O SofaCoop não envia nada sobre você. O diagnóstico só existe quando você copia.</value></data>
+  <data name="AboutPrivacy" xml:space="preserve"><value>O SofaCoop não envia nada sobre você. As capas vêm do servidor de imagens da Steam, que vê o endereço de internet deste computador e quais capas foram pedidas. O diagnóstico só existe quando você copia.</value></data>
   <data name="ErrorTitle" xml:space="preserve"><value>Não deu certo</value></data>
   <data name="ErrorNext" xml:space="preserve"><value>O que fazer</value></data>
   <data name="Error_GameRunning_What" xml:space="preserve"><value>O jogo está aberto.</value></data>
@@ -161,9 +160,8 @@
   <data name="FilterFree" xml:space="preserve"><value>Grátis</value></data>
   <data name="FilterRecomps" xml:space="preserve"><value>Recomps</value></data>
   <data name="FilterEmulators" xml:space="preserve"><value>Emuladores</value></data>
-  <data name="TagReady" xml:space="preserve"><value>Instala sozinho</value></data>
   <data name="TagInstalled" xml:space="preserve"><value>Instalado</value></data>
-  <data name="TagSameScreen" xml:space="preserve"><value>Local, tipo não informado</value></data>
+  <data name="TagSameScreen" xml:space="preserve"><value>Mesma TV</value></data>
   <data name="TagOnlineOnly" xml:space="preserve"><value>Só online</value></data>
   <data name="InfoSameScreen" xml:space="preserve"><value>Este jogo já vem com modo para jogar na mesma TV. A loja não diz se a tela divide ou se todos ficam juntos.</value></data>
   <data name="InfoOnlineOnly" xml:space="preserve"><value>A loja só informa coop pela internet, e o SofaCoop ainda não tem como dividir a tela dele.</value></data>
@@ -214,8 +212,8 @@
   <data name="Error_CopyClosed_Next" xml:space="preserve"><value>Confira se a Steam está aberta e na sua conta e tente de novo. Se repetir, copie o diagnóstico e avise.</value></data>
   <data name="ScreenSplit" xml:space="preserve"><value>Tela dividida</value></data>
   <data name="ScreenTogether" xml:space="preserve"><value>Mesma tela</value></data>
-  <data name="ScreenWindows" xml:space="preserve"><value>Uma janela por pessoa</value></data>
-  <data name="ScreenVaries" xml:space="preserve"><value>Tela depende do jogo</value></data>
+  <data name="ScreenWindows" xml:space="preserve"><value>Várias janelas</value></data>
+  <data name="ScreenVaries" xml:space="preserve"><value>Varia por jogo</value></data>
   <data name="ScreenSplitLong" xml:space="preserve"><value>Tela dividida: cada um vê o seu pedaço</value></data>
   <data name="ScreenTogetherLong" xml:space="preserve"><value>Mesma tela: todos juntos na mesma imagem</value></data>
   <data name="ScreenWindowsLong" xml:space="preserve"><value>Tela dividida: uma janela do jogo por pessoa</value></data>
@@ -227,4 +225,19 @@
   <data name="PlayClosedEarly" xml:space="preserve"><value>O jogo fechou logo depois de abrir. Tente de novo. Se repetir, copie o diagnóstico em Configurações.</value></data>
   <data name="PlayModBroken" xml:space="preserve"><value>O mod não combina com esta versão do jogo. É comum depois de uma atualização. Procure um mod mais novo ou volte ao original.</value></data>
   <data name="PlayModMissing" xml:space="preserve"><value>O jogo abriu sem o mod. Costuma ser o antivírus. Volte ao original e instale de novo.</value></data>
+  <data name="TabCoop" xml:space="preserve"><value>Coop pronto</value></data>
+  <data name="TabOwned" xml:space="preserve"><value>Minha Steam</value></data>
+  <data name="TabPopular" xml:space="preserve"><value>Populares</value></data>
+  <data name="TabPrograms" xml:space="preserve"><value>Clássicos e grátis</value></data>
+  <data name="ScreenUnknown" xml:space="preserve"><value>Mesma TV, tipo não informado</value></data>
+  <data name="StatusNative" xml:space="preserve"><value>Já vem com coop ou disputa local</value></data>
+  <data name="TagSolo" xml:space="preserve"><value>Sem multijogador</value></data>
+  <data name="InfoOnlinePlay" xml:space="preserve"><value>A loja informa multijogador, mas não na mesma TV, e o SofaCoop ainda não tem como dividir a tela dele.</value></data>
+  <data name="InfoSolo" xml:space="preserve"><value>A loja não informa nenhum modo para jogar com mais gente.</value></data>
+  <data name="FactOnline" xml:space="preserve"><value>Multijogador</value></data>
+  <data name="LabelPlayers" xml:space="preserve"><value>Jogadores</value></data>
+  <data name="LabelScreen" xml:space="preserve"><value>Tela</value></data>
+  <data name="LabelStatus" xml:space="preserve"><value>Situação</value></data>
+  <data name="HintTabs" xml:space="preserve"><value>Trocar lista</value></data>
+  <data name="TagOnline" xml:space="preserve"><value>Multijogador</value></data>
 </root>

@@ -25,16 +25,20 @@ public enum CatalogFilter
 public sealed class GameCatalog
 {
     private readonly GameSearch<CatalogItem> _search;
+    private readonly Dictionary<uint, GameEntry> _byId;
 
     public GameCatalog(IReadOnlyList<Recipe> recipes, IReadOnlyList<GameEntry> games, IReadOnlySet<uint> owned)
     {
-        var byId = games.ToDictionary(g => g.AppId);
+        var byId = _byId = games.ToDictionary(g => g.AppId);
         var items = recipes.Select(r => new CatalogItem(r.Game.Name, r.Game.SteamAppId, r, byId.GetValueOrDefault(r.Game.SteamAppId), owned.Contains(r.Game.SteamAppId))).ToList();
         var covered = recipes.Select(r => r.Game.SteamAppId).ToHashSet();
         items.AddRange(games.Where(g => !covered.Contains(g.AppId)).Select(g => new CatalogItem(g.Name, g.AppId, null, g, owned.Contains(g.AppId))));
         // Primeiro o que o launcher resolve sozinho, depois o que a pessoa já tem, depois o mais conhecido.
-        _search = new GameSearch<CatalogItem>(items, i => i.Name, i => (i.Recipe is null ? 0 : 1e10) + (i.Owned ? 1e9 : 0) + (i.Entry?.Reviews ?? 0));
+        _search = new GameSearch<CatalogItem>(items, i => i.Name, i => (i.Recipe is null ? 0 : 1e10) + (i.Owned ? 1e9 : 0) + Fame(i.Entry));
     }
+
+    /// <summary>O que a lista da Steam diz do jogo. Nulo se ele não está nela.</summary>
+    public GameEntry? Entry(uint appId) => _byId.GetValueOrDefault(appId);
 
     public (IReadOnlyList<CatalogItem> Best, int Total) Find(string query, CatalogFilter filter, int limit) => _search.Find(query, limit, filter switch
     {
@@ -48,4 +52,11 @@ public sealed class GameCatalog
         CatalogFilter.Emulators => i => i.Recipe?.Category == RecipeCategory.Emulator,
         _ => null,
     });
+
+    /// <summary>Os mais conhecidos que já vêm com modo na mesma TV, sem contar os que têm receita.</summary>
+    public IReadOnlyList<CatalogItem> LocalGames(bool owned, int limit) =>
+        _search.Find("", limit, i => i.Recipe is null && i.Owned == owned && i.Entry!.Has(GameTraits.Local)).Best;
+
+    /// <summary>Entre dois parecidos em fama, vem antes o que dá para jogar junto.</summary>
+    private static double Fame(GameEntry? entry) => entry is null ? 0 : (double)entry.Reviews * (entry.Has(GameTraits.Local) ? 3 : entry.Has(GameTraits.OnlineCoop) ? 2 : 1);
 }

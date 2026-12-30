@@ -12,12 +12,26 @@ public static class Texts
 
     public static string AppName => Get();
     public static string Confirm => Get();
+    public static string TabCoop => Get();
+    public static string TabOwned => Get();
+    public static string TabPopular => Get();
+    public static string TabPrograms => Get();
+    public static string ScreenUnknown => Get();
+    public static string StatusNative => Get();
+    public static string TagSolo => Get();
+    public static string TagOnline => Get();
+    public static string InfoOnlinePlay => Get();
+    public static string InfoSolo => Get();
+    public static string FactOnline => Get();
+    public static string LabelPlayers => Get();
+    public static string LabelScreen => Get();
+    public static string LabelStatus => Get();
+    public static string HintTabs => Get();
     public static string GoBack => Get();
     public static string Cancel => Get();
     public static string TryAgain => Get();
     public static string CopyDiagnostics => Get();
     public static string Copied => Get();
-    public static string LibraryTitle => Get();
     public static string LibraryRecovered => Get();
     public static string Settings => Get();
     public static string StatusReady => Get();
@@ -102,7 +116,6 @@ public static class Texts
     public static string FilterFree => Get();
     public static string FilterRecomps => Get();
     public static string FilterEmulators => Get();
-    public static string TagReady => Get();
     public static string TagInstalled => Get();
     public static string TagSameScreen => Get();
     public static string TagOnlineOnly => Get();
@@ -162,6 +175,9 @@ public static class Texts
     public static string PlayModMissing => Get();
 
     public static string Format(string text, params object[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
+
+    public static string PlayerCount(PlayerRange players) =>
+        players.Min == players.Max ? Format(PlayersExact, players.Max) : Format(Players, players.Min, players.Max);
 
     public static string Category(RecipeCategory category) => category switch
     {

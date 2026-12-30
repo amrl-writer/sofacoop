@@ -82,6 +82,11 @@ internal sealed class Couch : IDisposable
             Recipes = [recipe, free],
             Games = () => Games,
             Downloader = new PackageDownloader(new FakeInternet(internet ?? (r => r.RequestUri!.Host == "github.com" ? program : zip))),
+            Images = new CoverDownloader(new FakeInternet(r =>
+            {
+                ImagesAsked.Enqueue(r.RequestUri!.AbsoluteUri);
+                return Image;
+            })),
             Environment = Box.Environment,
             Start = Started.Add,
             Watch = (_, _) => GameEnd.Task.IsCompleted ? NextGame().Task : GameEnd.Task,
@@ -116,9 +121,13 @@ internal sealed class Couch : IDisposable
     ];
 
     public Sandbox Box { get; } = new();
+
+    /// <summary>O que o servidor de imagens responde. Nulo é "não existe".</summary>
+    public byte[]? Image { get; set; }
+    public System.Collections.Concurrent.ConcurrentQueue<string> ImagesAsked { get; } = [];
     public CoopService Service { get; }
-    public Shell Shell { get; }
-    public ShellWindow Window { get; }
+    public Shell Shell { get; private set; }
+    public ShellWindow Window { get; private set; }
     public List<ProcessStartInfo> Started { get; } = [];
     public string? Clipboard { get; set; }
     public string GamePath => Path.Combine(_steam, "steamapps", "common", "Jogo");
@@ -130,6 +139,18 @@ internal sealed class Couch : IDisposable
             $$"""
             "AppState" { "StateFlags" "4" "installdir" "Jogo" "buildid" "{{build}}" }
             """);
+
+    /// <summary>Troca o launcher inteiro por outro, com o mesmo controle de mentira.</summary>
+    public void UseReal(Shell shell)
+    {
+        Window.Close();
+        Shell = shell;
+        Window = new ShellWindow(shell, _pads) { WindowState = WindowState.Normal, Width = 1920, Height = 1080 };
+        Window.StopTimer();
+        Window.Show();
+        Settle();
+        Window.Poll(_now);
+    }
 
     public void Connect(int count) => _pads.Count = count;
 
@@ -197,7 +218,8 @@ internal sealed class Couch : IDisposable
 
     public void Capture(string name)
     {
-        Settle();
+        // Espera o fundo terminar de trocar.
+        for (var end = Stopwatch.StartNew(); end.ElapsedMilliseconds < 450; Thread.Sleep(15)) Settle();
         var folder = Environment.GetEnvironmentVariable("SOFACOOP_CAPTURAS");
         using var frame = Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("sem quadro");
         Assert.Equal(1920, frame.PixelSize.Width);

@@ -9,7 +9,7 @@
 | 2. PEAK | Concluída. Receita `experimental` |
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
-| Extra. Catálogo e busca | Concluída: 18.786 jogos, 14 receitas (ADR 0008 a 0010) |
+| Extra. Catálogo e busca | Concluída: 50.830 jogos, 14 receitas (ADR 0008 a 0010 e 0014) |
 | 5. Souls | A fazer. Candidato: Dark Souls III. Precisa do jogo instalado para o protótipo |
 | 6. Lançamento | A fazer |
 
@@ -27,7 +27,7 @@
 - Os 10 programas avulsos instalados pelo launcher abriram janela e responderam por 6 s neste PC (2026-12-29). Cemu e ares também foram removidos na mesma rodada.
 - **Falhas ao abrir**: jogo que não abre, fecha cedo, já está aberto, Steam sem conta, mod incompatível e mod que não carregou. Cada uma com a sua mensagem (jogo falso).
 - **Carregadores de verdade** (2026-12-29): os pacotes do PEAK e do Gang Beasts rodaram dentro de outro jogo em Unity, pelo launcher. Os dois carregadores funcionam neste PC, o antivírus não bloqueou, e o launcher percebeu que o mod não era daquele jogo.
-- **Tipo de tela**: nas 14 receitas. Na busca, 1.208 dos 9.405 jogos locais têm o tipo; nos outros aparece "tipo não informado".
+- **Tipo de tela**: nas 14 receitas. Na busca, 1.229 dos 10.031 jogos locais têm o tipo; nos outros aparece "tipo não informado".
 - **PEAK de verdade** (2026-12-30, versão 3.2.0, build 27441198, RTX 4050 Laptop, janela 1280x720), pelo teste automático do mod com controles simulados, instalado pelo código do launcher:
   - 2 jogadores: 25 de 25 passos, mais escalada (21) e perigos (26, dos quais 2 pulados pelo mod). Média de 42 quadros por segundo na ilha.
   - 3 jogadores: 29 de 29, média de 21 quadros por segundo.
@@ -36,7 +36,10 @@
   - Pela Steam de verdade: abriu em DX12 sem perguntar nada, o mod carregou e o launcher percebeu o fechamento.
   - Voltar ao original deixou a pasta do jogo idêntica.
 
+- **Tela inicial nova e capas** (2026-12-30): com a Steam deste PC e as imagens de verdade, em 1080p, com controle simulado. Capa que não existe, resposta que não é imagem e volta de uma tela de erro têm teste.
+
 ## Não testado
+- Tela inicial nova numa TV, com controle de verdade.
 - PEAK com pessoas e controles reais, em tela cheia, e uma partida inteira. Por isso a receita continua `experimental` e `testedGameBuilds` continua vazio.
 - Gang Beasts **de verdade**: não está instalado.
 - Gang Beasts com mais de 4 controles. O autor do mod diz ter testado com 8 de Xbox. O MelonLoader foi testado num jogo Mono; o Gang Beasts é IL2CPP e faz downloads na primeira abertura.

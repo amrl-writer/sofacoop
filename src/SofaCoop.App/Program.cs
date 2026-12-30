@@ -12,6 +12,8 @@ internal static class Program
         var service = new CoopService(new CoopServiceOptions(data));
         AppDomain.CurrentDomain.UnhandledException += (_, e) => service.Log.Write($"falha fatal: {e.ExceptionObject}");
         service.Log.Write($"SofaCoop {CoopService.Version} aberto");
+        // A tela inicial precisa da lista: ela carrega enquanto o Windows prepara a janela.
+        _ = Task.Run(() => service.Games);
         return AppBuilder.Configure(() => new App(service)).UsePlatformDetect().WithInterFont().StartWithClassicDesktopLifetime(args);
     }
 }

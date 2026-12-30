@@ -38,9 +38,12 @@ public class CatalogTests
     {
         using var reader = File.OpenText(Path.Combine(Catalog, "games.tsv"));
         var games = GameList.Read(reader);
-        Assert.True(games.Count > 10_000, $"só {games.Count} jogos");
+        Assert.True(games.Count > 25_000, $"só {games.Count} jogos");
         Assert.Equal(games.Count, games.Select(g => g.AppId).Distinct().Count());
-        Assert.All(games, g => Assert.True(g.Has(GameTraits.Local | GameTraits.OnlineCoop) && g.Name.Length > 0, g.Name));
+        Assert.All(games, g => Assert.True((g.Has(GameTraits.Local | GameTraits.OnlineCoop) || g.Reviews >= 50) && g.Name.Length > 0, g.Name));
+        // Sem coop declarado na loja: quem procura precisa achar do mesmo jeito.
+        foreach (var name in new[] { "DARK SOULS™ III", "DARK SOULS™: REMASTERED", "DARK SOULS™ II", "ELDEN RING", "Hollow Knight" }) Assert.Contains(games, g => g.Name == name);
+        Assert.True(games.Count(g => g.Cover is null) < games.Count / 100, "faltam capas demais");
     }
 
     private static Task<JsonSchema> LoadSchema() =>

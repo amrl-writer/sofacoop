@@ -11,7 +11,10 @@ namespace SofaCoop.App.Screens;
 public sealed record KeyCap(string Text, ICommand Press, bool Start);
 
 /// <param name="Last">O jogo que a pessoa acabou de abrir, para o foco voltar para ele.</param>
-public sealed record SearchResult(string Name, string Tag, bool Ready, ICommand Open, bool Last);
+public sealed record SearchResult(string Name, string Tag, bool Ready, GameArt Art, ICommand Open, bool Last)
+{
+    public override string ToString() => Name;
+}
 
 public sealed class FilterOption(string text, CatalogFilter filter, ICommand choose) : INotifyPropertyChanged
 {
@@ -42,6 +45,7 @@ public sealed class SearchScreen : Screen
     private const int MaxResults = 40;
     private const int MaxQuery = 40;
     private CatalogFilter _filter;
+    private CancellationTokenSource _images = new();
     private uint _lastOpened;
     private string? _lastRecipe;
 
@@ -80,7 +84,16 @@ public sealed class SearchScreen : Screen
 
     public IReadOnlyList<SearchResult> Results { get; private set; } = [];
 
+    public override bool HasTabs => true;
+
     public override void Back() => Shell.LeaveSearch();
+
+    public override void SwitchTab(int step)
+    {
+        var index = Filters.TakeWhile(f => !f.Selected).Count();
+        Select(Filters[(index + step + Filters.Count) % Filters.Count].Filter);
+        Shell.RequestFocus("poster");
+    }
 
     public void Type(string text)
     {
@@ -102,6 +115,9 @@ public sealed class SearchScreen : Screen
     public void Refresh()
     {
         var (best, total) = Shell.Service.Games.Find(Query, _filter, MaxResults);
+        // As capas da busca anterior que ainda não chegaram já não interessam.
+        _images.Cancel();
+        _images = CancellationTokenSource.CreateLinkedTokenSource(Leaving);
         Results = best.Select(ToResult).ToList();
         Count = total == 0 ? Texts.SearchNothing : Texts.Format(Texts.SearchCount, total);
         foreach (var name in new[] { nameof(Results), nameof(Count), nameof(Shown), nameof(IsEmpty) }) Changed(name);
@@ -116,14 +132,15 @@ public sealed class SearchScreen : Screen
 
     private SearchResult ToResult(CatalogItem item)
     {
-        var installed = item.Recipe is not null && Shell.Service.GetStatus(item.Recipe).Installed is not null;
         var tag = item.Recipe is { } recipe
-            ? recipe.Status == RecipeStatus.Broken ? Texts.StatusBlocked : $"{Texts.Screen(recipe.PlayersSee)} · {(installed ? Texts.TagInstalled : Texts.TagReady)}"
+            ? recipe.Status == RecipeStatus.Broken ? Texts.StatusBlocked : Texts.Screen(recipe.PlayersSee)
             : item.Entry!.Has(GameTraits.Split) ? Texts.ScreenSplit
             : item.Entry.Has(GameTraits.Together) ? Texts.ScreenTogether
-            : item.Entry.Has(GameTraits.Local) ? Texts.TagSameScreen : Texts.TagOnlineOnly;
+            : item.Entry.Has(GameTraits.Local) ? Texts.TagSameScreen
+            : item.Entry.Has(GameTraits.OnlineCoop) ? Texts.TagOnlineOnly : item.Entry.Has(GameTraits.Multiplayer) ? Texts.TagOnline : Texts.TagSolo;
         var last = item.Recipe is null ? _lastRecipe is null && item.AppId == _lastOpened : item.Recipe.Id == _lastRecipe;
-        return new SearchResult(item.Name, tag, item.Recipe is { Status: not RecipeStatus.Broken }, new ActionCommand(Shell, () =>
+        return new SearchResult(item.Name, tag, item.Recipe is { Status: not RecipeStatus.Broken },
+            new GameArt(Shell.Service.Covers, item.Name, item.AppId, item.Entry, item.Recipe?.Category, _images.Token), new ActionCommand(Shell, () =>
         {
             (_lastOpened, _lastRecipe) = (item.AppId, item.Recipe?.Id);
             Shell.Go(item.Recipe is null ? new GameInfoScreen(Shell, item) : new GameScreen(Shell, item.Recipe));

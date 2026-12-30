@@ -40,6 +40,8 @@ public enum NavAction
     Right,
     Confirm,
     Back,
+    PreviousTab,
+    NextTab,
 }
 
 /// <summary>Transforma o estado dos controles em ações, com repetição ao segurar uma direção.</summary>
@@ -66,6 +68,8 @@ public sealed class PadNavigator
 
         if (pressed.HasFlag(PadButtons.A)) return NavAction.Confirm;
         if (pressed.HasFlag(PadButtons.B)) return NavAction.Back;
+        if (pressed.HasFlag(PadButtons.LeftShoulder)) return NavAction.PreviousTab;
+        if (pressed.HasFlag(PadButtons.RightShoulder)) return NavAction.NextTab;
         if ((pressed & Directions) != 0)
         {
             _repeatAt = now + FirstRepeat;

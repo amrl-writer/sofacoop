@@ -54,7 +54,8 @@ public sealed class GameSearch<T>
     private static int Score(Item item, string text, string[] words)
     {
         if (item.Text == text || item.Compact == text) return 5;
-        if (item.Text.StartsWith(text, StringComparison.Ordinal)) return 4;
+        // "darksouls" também é o começo de "dark souls iii".
+        if (item.Text.StartsWith(text, StringComparison.Ordinal) || item.Compact.StartsWith(text, StringComparison.Ordinal)) return 4;
         if (words.All(w => item.Words.Any(x => x.StartsWith(w, StringComparison.Ordinal)))) return 3;
         if (item.Initials.Length > 2 && item.Initials == text) return 2;
         return words.All(w => item.Text.Contains(w, StringComparison.Ordinal)) || item.Compact.Contains(text, StringComparison.Ordinal) ? 1 : 0;

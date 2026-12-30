@@ -4,6 +4,8 @@
     <!-- Sala escura, luz de abajur no que importa. Os quatro tons de jogador vêm do ícone. -->
     <SolidColorBrush x:Key="Night" Color="#12131C" />
     <SolidColorBrush x:Key="Panel" Color="#1F2232" />
+    <!-- O mesmo tom do painel, deixando passar um pouco da arte de trás. -->
+    <SolidColorBrush x:Key="Glass" Color="#D9232637" />
     <SolidColorBrush x:Key="PanelUp" Color="#2C3046" />
     <SolidColorBrush x:Key="Ink" Color="#F5F1E8" />
     <SolidColorBrush x:Key="Quiet" Color="#B4B7C9" />
@@ -21,6 +23,7 @@
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="64" />
     <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-1" />
     <Setter Property="LineHeight" Value="84" />
   </Style>
   <Style Selector="TextBlock.lead">
@@ -37,8 +40,22 @@
     <Setter Property="Foreground" Value="{StaticResource Mint}" />
   </Style>
 
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="Foreground" Value="{StaticResource Quiet}" />
+  </Style>
+  <Style Selector="TextBlock.value">
+    <Setter Property="FontSize" Value="32" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.sheet">
+    <Setter Property="Background" Value="{StaticResource Glass}" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="Padding" Value="36,32" />
+  </Style>
+
   <Style Selector="Button">
-    <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Setter Property="Background" Value="{StaticResource Glass}" />
     <Setter Property="Foreground" Value="{StaticResource Ink}" />
     <Setter Property="FontSize" Value="32" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -84,9 +101,30 @@
     <Setter Property="Padding" Value="19,10" />
     <Setter Property="FontSize" Value="26" />
   </Style>
-  <Style Selector="Button.row">
-    <Setter Property="Padding" Value="28,14" />
+  <Style Selector="Button.poster">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0,0,0,6" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="24,10" />
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="CornerRadius" Value="24" />
+  </Style>
+  <Style Selector="Button.tab.selected">
+    <Setter Property="Background" Value="#33FFFFFF" />
+  </Style>
+  <!-- O jogo escolhido cresce para cima, sem empurrar os vizinhos. -->
+  <Style Selector="Button.shelf">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="Button.shelf /template/ Border#Ring">
+    <Setter Property="RenderTransformOrigin" Value="50%,100%" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" /></Transitions>
+    </Setter>
   </Style>
   <Style Selector="Button:pointerover /template/ Border#Face">
     <Setter Property="Background" Value="{StaticResource PanelUp}" />
@@ -96,5 +134,9 @@
   </Style>
   <Style Selector="Button:focus /template/ Border#Ring">
     <Setter Property="BorderBrush" Value="{StaticResource Ink}" />
+  </Style>
+  <Style Selector="Button.shelf:focus /template/ Border#Ring">
+    <Setter Property="RenderTransform" Value="scale(1.13)" />
+    <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />
   </Style>
 </Styles>

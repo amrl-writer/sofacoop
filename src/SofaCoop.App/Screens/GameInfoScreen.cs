@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia.Media.Imaging;
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
 using SofaCoop.Core.Games;
@@ -14,11 +13,12 @@ public sealed class GameInfoScreen : Screen
     public GameInfoScreen(Shell shell, CatalogItem item) : base(shell)
     {
         _item = item;
-        Cover = LibraryScreen.LoadCover(shell, item.AppId);
+        Art = new GameArt(shell.Service.Covers, item.Name, item.AppId, item.Entry, cancellation: Leaving);
+        SetBackdrop(Art);
         var entry = item.Entry!;
         var local = entry.Has(GameTraits.Local);
         Good = !local ? null : entry.Has(GameTraits.Split) ? Texts.InfoSplit : entry.Has(GameTraits.Together) ? Texts.InfoTogether : Texts.InfoSameScreen;
-        Warning = local ? null : Texts.InfoOnlineOnly;
+        Warning = local ? null : entry.Has(GameTraits.OnlineCoop) ? Texts.InfoOnlineOnly : entry.Has(GameTraits.Multiplayer) ? Texts.InfoOnlinePlay : Texts.InfoSolo;
         Facts = Describe(entry).ToList();
 
         var id = item.AppId.ToString(CultureInfo.InvariantCulture);
@@ -40,7 +40,7 @@ public sealed class GameInfoScreen : Screen
 
     public override string Title => _item.Name;
 
-    public Bitmap? Cover { get; }
+    public GameArt Art { get; }
 
     public string? Good { get; }
 
@@ -55,6 +55,7 @@ public sealed class GameInfoScreen : Screen
         if (entry.Has(GameTraits.LocalCoop)) yield return Texts.FactLocalCoop;
         if (entry.Has(GameTraits.LocalVersus)) yield return Texts.FactLocalVersus;
         if (entry.Has(GameTraits.OnlineCoop)) yield return Texts.FactOnlineCoop;
+        if (entry.Has(GameTraits.Multiplayer)) yield return Texts.FactOnline;
         yield return entry.Has(GameTraits.FullPad) ? Texts.FactFullPad : entry.Has(GameTraits.PartialPad) ? Texts.FactPartialPad : Texts.FactNoPad;
         if (entry.Has(GameTraits.Free)) yield return Texts.FactFree;
         if (entry.Reviews > 0) yield return Texts.Format(Texts.FactReviews, entry.Positive, entry.Reviews);

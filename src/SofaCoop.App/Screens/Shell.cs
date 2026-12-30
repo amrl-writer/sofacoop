@@ -22,7 +22,16 @@ public sealed class Shell : INotifyPropertyChanged
 
     public event Action? FullScreenChanged;
 
+    /// <summary>Uma lista mudou por inteiro: o foco vai para o primeiro botão desta classe.</summary>
+    public event Action<string>? FocusRequested;
+
     public CoopService Service { get; }
+
+    /// <summary>A lista aberta na tela inicial.</summary>
+    public int LastTab { get; set; }
+
+    /// <summary>O jogo aberto por último na tela inicial.</summary>
+    public string? LastCard { get; set; }
 
     public Screen Current { get; private set; }
 
@@ -64,8 +73,13 @@ public sealed class Shell : INotifyPropertyChanged
         }
     }
 
+    public void RequestFocus(string kind) => FocusRequested?.Invoke(kind);
+
     public void Go(Screen screen)
     {
+        // A busca continua viva por trás do jogo aberto nela.
+        // E a tela de erro volta para a tela de onde veio.
+        if (Current != screen && Current != _search && screen is not ErrorScreen) Current.Close();
         Current = screen;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
     }
@@ -81,6 +95,7 @@ public sealed class Shell : INotifyPropertyChanged
 
     public void LeaveSearch()
     {
+        _search?.Close();
         _search = null;
         Home();
     }

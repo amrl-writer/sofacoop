@@ -1,5 +1,4 @@
 using System.Windows.Input;
-using Avalonia.Media.Imaging;
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
 using SofaCoop.Core.Launch;
@@ -24,8 +23,10 @@ public sealed class GameScreen : Screen
         _played = played;
         _status = shell.Service.GetStatus(recipe);
         Notice = notice;
-        Cover = LibraryScreen.LoadCover(shell, recipe.Game.SteamAppId);
-        Players = recipe.Players.Min == recipe.Players.Max ? Texts.Format(Texts.PlayersExact, recipe.Players.Max) : Texts.Format(Texts.Players, recipe.Players.Min, recipe.Players.Max);
+        Art = new GameArt(shell.Service.Covers, recipe.Game.Name, recipe.Game.SteamAppId, shell.Service.Games.Entry(recipe.Game.SteamAppId), recipe.Category, Leaving);
+        SetBackdrop(Art);
+        Players = Texts.PlayerCount(recipe.Players);
+        Seats = Enumerable.Range(0, recipe.Players.Max).ToList();
         View = Texts.ScreenLong(recipe.PlayersSee);
         Warning = FindTrouble() ?? FindWarning();
         Actions = BuildActions().ToList();
@@ -36,7 +37,9 @@ public sealed class GameScreen : Screen
 
     public string? Notice { get; }
 
-    public Bitmap? Cover { get; }
+    public GameArt Art { get; }
+
+    public IReadOnlyList<int> Seats { get; }
 
     public string Players { get; }
 
