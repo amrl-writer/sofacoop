@@ -13,7 +13,30 @@ env:
   DOTNET_NOLOGO: 1
   AVALONIA_TELEMETRY_OPTOUT: 1
 jobs:
+  isolamento:
+    # Imagem fixa: o projeto do Couchlink pede o Visual Studio 2022.
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: DLL que separa controle, mouse e teclado de cada cópia (ADR 0018)
+        shell: pwsh
+        run: |
+          ./third_party/couchlink-hook/build.ps1 -Arch x64 -OutDir artifacts/isolamento
+          Get-ChildItem artifacts/isolamento/x64 -Recurse -File | Get-FileHash | Format-Table Hash, Path -AutoSize | Out-String -Width 200
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: isolamento
+          path: |
+            artifacts/isolamento/x64/test_target.exe
+            artifacts/isolamento/x64/proxy/*.dll
+          if-no-files-found: error
+          retention-days: 90
+
   build:
+    needs: isolamento
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -23,6 +46,10 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: isolamento
+          path: artifacts/isolamento
       - name: Restaurar com versões travadas
         run: dotnet restore --locked-mode
       - name: Formatação

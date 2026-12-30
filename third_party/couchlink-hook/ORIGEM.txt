@@ -1,0 +1,1 @@
+https://github.com/cranebeaker/couchlink pasta hook/, commit 468d1dd4ea83b1b90d1883816502ef7962a10bcd (0.1.35). Sem mudanças; LICENSE veio da raiz do projeto.
