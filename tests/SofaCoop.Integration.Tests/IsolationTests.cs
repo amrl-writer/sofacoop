@@ -98,11 +98,12 @@ public sealed partial class IsolationTests : IDisposable
         NeedsDll();
         File.Copy(Path.Combine(AppContext.BaseDirectory, "xinputplugin.dll"), _box.At("xinputplugin.dll"));
         _pads = [new(0, PadButtons.A, 0, 0) { Id = "um" }, new(1, PadButtons.B, 0, 0) { Id = "dois" }];
-        GameCopy[] copies = [Copy(1, 0, "--poll-xinput --xinput plugin"), Copy(2, 1, "--poll-xinput --xinput plugin")];
+        GameCopy[] copies = [Copy(1, 0, "--xinput plugin"), Copy(2, 1, "--xinput plugin")];
         using var isolation = InputIsolation.TryCreate(copies, () => _pads)!;
         foreach (var copy in copies) Assert.Null(await OpenAsync(isolation, copy));
-        await Until(1, r => Pad(r, "buttons") == 0x1000);
-        await Until(2, r => Pad(r, "buttons") == 0x2000);
+        // É a primeira leitura do jogo: o isolamento já tem de estar pronto.
+        Assert.Equal(0x1000, Result(1).GetProperty("xinput").GetProperty("pads")[0].GetProperty("buttons").GetInt32());
+        Assert.Equal(0x2000, Result(2).GetProperty("xinput").GetProperty("pads")[0].GetProperty("buttons").GetInt32());
         Close();
     }
 
