@@ -88,25 +88,33 @@ public sealed class PadsScreen : Screen
     private async Task OpenAsync()
     {
         var opening = new GameScreen(Shell, _status!.Recipe, Texts.Format(Texts.GameOpening, _status.Recipe.Game.Name));
+        Task<PlayResult> playing;
         if (_copies)
         {
             var (pads, screen) = (Shell.Pads, Shell.FindScreen());
             Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, Texts.ProgressOpeningHint));
-            var closed = await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
-            // Em tela cheia, o launcher poderia ficar por cima de uma das cópias.
-            Shell.Minimize();
-            _ = ReturnAsync(closed, opening);
+            playing = await Shell.Service.PlayCopiesAsync(_status!, pads, _players, screen);
         }
-        else Shell.Service.Play(_status!);
+        else playing = Shell.Service.Play(_status!);
+
+        // Em tela cheia, o launcher ficaria por cima de uma das cópias, ou de uma pergunta da Steam.
+        Shell.Minimize();
         Shell.Go(opening);
+        _ = ReturnAsync(playing, opening);
     }
 
     /// <summary>Quem está no sofá não deve precisar do mouse para voltar ao launcher.</summary>
-    private async Task ReturnAsync(Task closed, Screen opening)
+    private async Task ReturnAsync(Task<PlayResult> playing, Screen opening)
     {
-        await closed;
-        // O aviso de que o jogo está abrindo já não vale.
-        if (Shell.Current == opening) Shell.Go(new GameScreen(Shell, _status!.Recipe));
-        Shell.Restore();
+        try
+        {
+            var result = await playing;
+            // O aviso de que o jogo está abrindo já não vale.
+            if (Shell.Current == opening) Shell.Go(new GameScreen(Shell, _status!.Recipe, played: result));
+        }
+        finally
+        {
+            Shell.Restore();
+        }
     }
 }

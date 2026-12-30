@@ -7,6 +7,7 @@
     "executable": "ares.exe"
   },
   "mode": "standalone",
+  "screen": "varies",
   "category": "emulator",
   "players": {
     "min": 2,

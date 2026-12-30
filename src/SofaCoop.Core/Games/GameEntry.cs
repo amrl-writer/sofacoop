@@ -15,6 +15,12 @@ public enum GameTraits
     Free = 16,
     FullPad = 32,
     PartialPad = 64,
+
+    /// <summary>A descrição da loja fala em tela dividida.</summary>
+    Split = 128,
+
+    /// <summary>A descrição da loja fala em todos na mesma tela.</summary>
+    Together = 256,
 }
 
 /// <param name="Reviews">Quantidade de análises na Steam. Serve para ordenar.</param>
@@ -55,6 +61,8 @@ public static class GameList
         'f' => GameTraits.Free,
         'p' => GameTraits.FullPad,
         'q' => GameTraits.PartialPad,
+        'd' => GameTraits.Split,
+        'm' => GameTraits.Together,
         _ => throw new FormatException($"marca desconhecida: {letter}"),
     };
 }

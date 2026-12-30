@@ -23,6 +23,19 @@ public sealed record Recipe(
     /// <summary>Obrigatória, e só permitida, em <see cref="CoopMode.Standalone"/>.</summary>
     public RecipeCategory? Category { get; init; }
 
+    /// <summary>Obrigatória, e só permitida, em <see cref="CoopMode.Standalone"/>. Nos mods, quem diz é o <see cref="Mode"/>.</summary>
+    public ScreenKind? Screen { get; init; }
+
+    /// <summary>Como a tela fica para quem joga.</summary>
+    [JsonIgnore]
+    public ScreenKind PlayersSee => Mode switch
+    {
+        CoopMode.NativeSplitscreen => ScreenKind.Split,
+        CoopMode.SharedScreen => ScreenKind.Together,
+        CoopMode.DualInstance => ScreenKind.Windows,
+        _ => Screen ?? ScreenKind.Varies,
+    };
+
     /// <summary>Verificações e backups feitos antes de qualquer pacote.</summary>
     public IReadOnlyList<RecipeOperation> Prepare { get; init; } = [];
 
@@ -61,8 +74,23 @@ public enum CoopMode
     [JsonStringEnumMemberName("native-splitscreen")] NativeSplitscreen,
     [JsonStringEnumMemberName("dual-instance")] DualInstance,
 
+    /// <summary>O mod põe mais gente na mesma imagem, sem dividir.</summary>
+    [JsonStringEnumMemberName("shared-screen")] SharedScreen,
+
     /// <summary>Programa completo, instalado numa pasta do próprio launcher.</summary>
     [JsonStringEnumMemberName("standalone")] Standalone,
+}
+
+public enum ScreenKind
+{
+    [JsonStringEnumMemberName("split")] Split,
+    [JsonStringEnumMemberName("together")] Together,
+
+    /// <summary>Uma cópia do jogo por pessoa, lado a lado.</summary>
+    [JsonStringEnumMemberName("windows")] Windows,
+
+    /// <summary>Emulador: cada jogo é de um jeito.</summary>
+    [JsonStringEnumMemberName("varies")] Varies,
 }
 
 public enum RecipeCategory

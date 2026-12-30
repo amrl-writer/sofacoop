@@ -45,10 +45,13 @@ public class RealPackageTests
         if (standalone) Assert.Equal(box.At(recipe.Game.Executable.Value), GameLauncher.Prepare(recipe, new GameFolder(box.GamePath), box.Installer().Installed!, null).FileName);
         else
         {
-            // Todo mod do catálogo é plugin do BepInEx: sem estes dois arquivos o jogo abre sem mod.
-            Assert.True(File.Exists(box.At("winhttp.dll")));
-            Assert.True(File.Exists(box.At("BepInEx/core/BepInEx.Preloader.dll")));
-            Assert.NotEmpty(Directory.GetFiles(box.At("BepInEx/plugins"), "*.dll", SearchOption.AllDirectories));
+            // Sem o carregador e um mod na pasta certa, o jogo abre sem mod.
+            var melon = Directory.Exists(box.At("MelonLoader"));
+            Assert.True(File.Exists(box.At(melon ? "version.dll" : "winhttp.dll")));
+            Assert.True(File.Exists(box.At(melon ? "MelonLoader/net6/MelonLoader.dll" : "BepInEx/core/BepInEx.Preloader.dll")));
+            Assert.NotEmpty(Directory.GetFiles(box.At(melon ? "Mods" : "BepInEx/plugins"), "*.dll", SearchOption.AllDirectories));
+            // Sem isto, o registro não mostra quando o mod falha.
+            if (!melon) Assert.Contains("WriteUnityLog = true", await File.ReadAllTextAsync(box.At("BepInEx/config/BepInEx.cfg"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
         }
 
         Assert.Empty(box.Installer().FindChanges());

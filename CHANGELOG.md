@@ -19,8 +19,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 - Busca rápida em 18.786 jogos da Steam, com filtros, pelo teclado ou só com controle.
 - Receitas experimentais de R.E.P.O. (uma cópia por jogador) e Valheim.
 - Instalação de recomps, emuladores e um jogo de luta grátis, da página oficial.
+- Todo jogo mostra se é tela dividida, mesma tela ou uma janela por pessoa, com filtros na busca.
+- Receita experimental do Gang Beasts com até 8 jogadores na mesma tela.
+- O launcher acompanha o jogo aberto pela Steam, volta quando ele fecha e explica se não abriu, se fechou cedo ou se o mod falhou.
 
 ### Corrigido
+- A falha do mod do PEAK, do R.E.P.O. e do Valheim agora fica no registro e no diagnóstico.
+- Na busca, apertar para cima no primeiro resultado não prende mais o controle.
+- O launcher em tela cheia não esconde mais as perguntas da Steam ao abrir um jogo.
 - DualSense e DualShock 4 navegam no launcher e são distribuídos entre os jogadores.
 - O backup inclui os saves que a Steam guarda para a nuvem (Valheim).
 - Uma cópia do jogo que fecha sozinha é percebida na hora.

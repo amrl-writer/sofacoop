@@ -24,6 +24,9 @@ public sealed record GameStatus(Recipe Recipe, InstalledGame? Game, InstallRecor
 
 public sealed class GameNotReadyException() : Exception("O jogo está baixando ou atualizando na Steam.");
 
+/// <param name="Mod">O que o registro do mod conta sobre esta partida.</param>
+public sealed record PlayResult(PlayEnd End, ModHealth Mod);
+
 /// <summary>O que muda entre o programa de verdade e os testes.</summary>
 public sealed record CoopServiceOptions(string DataFolder)
 {
@@ -34,11 +37,19 @@ public sealed record CoopServiceOptions(string DataFolder)
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
     public Func<IReadOnlyList<ProcessStartInfo>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
+
+    /// <summary>Recebe a pergunta "o jogo está aberto?" e termina quando ele fechar.</summary>
+    public Func<Func<bool>, Task<PlayEnd>> Watch { get; init; } = isRunning => new GameWatcher(isRunning).WaitAsync();
 }
 
 public sealed class CoopService
 {
     private const int LogTailLines = 150;
+    private const int MaxProblemLines = 20;
+
+    /// <summary>Onde cada carregador de mods escreve o que aconteceu.</summary>
+    private static readonly string[] ModLogs = ["BepInEx/LogOutput.log", "MelonLoader/Latest.log"];
+
     private readonly CoopServiceOptions _options;
     private readonly string _settingsPath;
     private readonly Lazy<GameCatalog> _games;
@@ -178,31 +189,83 @@ public sealed class CoopService
         return report;
     }
 
-    public void Play(GameStatus status)
+    /// <returns>Uma tarefa que termina quando o jogo fechar, ou quando ele não abrir no prazo.</returns>
+    public Task<PlayResult> Play(GameStatus status)
     {
+        var executable = new GameFolder(status.Game!.Folder).Resolve(status.Recipe.Game.Executable);
+        if (_options.Environment.IsRunning(executable)) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        if (status.Recipe.Launch.Kind == LaunchKind.Steam)
+        {
+            if (!status.Game.FullyInstalled) throw new GameNotReadyException();
+            // Fechada, ela abre junto com o jogo. Aberta e sem conta, o pedido de abrir se perde.
+            if (IsSteamOpen() && !_options.Environment.IsSteamSignedIn) EnsureSteamIsOpen();
+        }
+
         var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder);
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
+        var started = DateTime.UtcNow;
         _options.Start(info);
+        return FinishAsync(status, _options.Watch(() => _options.Environment.IsRunning(executable)), started);
+    }
+
+    private async Task<PlayResult> FinishAsync(GameStatus status, Task<PlayEnd> end, DateTime started)
+    {
+        var how = await end.ConfigureAwait(false);
+        var result = new PlayResult(how, how == PlayEnd.NeverOpened ? ModHealth.Unknown : CheckMod(status, started));
+        Log.Write($"{status.Recipe.Id}: {result.End}, mod {result.Mod}");
+        return result;
+    }
+
+    private static ModHealth CheckMod(GameStatus status, DateTime started)
+    {
+        foreach (var name in ModLogs)
+        {
+            var folder = name[..(name.IndexOf('/', StringComparison.Ordinal) + 1)];
+            if (!status.Installed!.Files.Any(f => f.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))) continue;
+            var path = Path.Combine(status.Game!.Folder, name);
+            try
+            {
+                // Registro de uma partida antiga não conta.
+                return !File.Exists(path) || File.GetLastWriteTimeUtc(path) < started ? ModHealth.NotLoaded : ModLog.Check(ReadShared(path));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return ModHealth.Unknown;
+            }
+        }
+
+        return ModHealth.Unknown;
     }
 
     /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
-    public Task<Task> PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
+    public async Task<Task<PlayResult>> PlayCopiesAsync(GameStatus status, IReadOnlyList<PadState> pads, int players, ScreenArea screen)
     {
         var folder = new GameFolder(status.Game!.Folder);
         if (_options.Environment.IsRunning(folder.Resolve(status.Recipe.Game.Executable))) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        if (!status.Game.FullyInstalled) throw new GameNotReadyException();
         EnsureSteamIsOpen();
         var devices = InstanceArguments.AssignDevices(pads, players).Select(d => d.Device).ToList();
         var copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices)})");
-        return _options.StartCopies(copies);
+        var started = DateTime.UtcNow;
+        var closed = await _options.StartCopies(copies).ConfigureAwait(false);
+        return FinishAsync(status, WaitCopiesAsync(closed), started);
+
+        static async Task<PlayEnd> WaitCopiesAsync(Task closed)
+        {
+            await closed.ConfigureAwait(false);
+            return PlayEnd.Closed;
+        }
     }
+
+    private bool IsSteamOpen() => SteamFolder is not null && _options.Environment.IsRunning(Path.Combine(SteamFolder, "steam.exe"));
 
     /// <summary>As cópias abrem direto pelo executável, e sem a Steam aberta elas fecham sozinhas.</summary>
     private void EnsureSteamIsOpen()
     {
         var steam = SteamFolder is null ? null : Path.Combine(SteamFolder, "steam.exe");
         if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
-        var open = _options.Environment.IsRunning(steam);
+        var open = IsSteamOpen();
         if (open && _options.Environment.IsSteamSignedIn) return;
         // Já aberta, isto só traz a janela dela para a frente.
         _options.Start(new ProcessStartInfo(steam) { UseShellExecute = false });
@@ -233,7 +296,7 @@ public sealed class CoopService
                 text.AppendLine(CultureInfo.InvariantCulture, $"instalado em {record.InstalledAt:u}, build {record.GameBuild ?? "?"}, {record.Files.Count} arquivos");
                 foreach (var file in InstallerFor(game).FindChanges()) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
                 var logs = Path.Combine(game.Folder, "BepInEx");
-                AppendTail(text, Path.Combine(logs, "LogOutput.log"));
+                foreach (var log in ModLogs) AppendTail(text, Path.Combine(game.Folder, log));
                 // Com várias cópias, cada jogador tem o próprio registro.
                 if (Directory.Exists(logs))
                     foreach (var log in Directory.EnumerateFiles(logs, "SplitScreen_P?.log").Order(StringComparer.Ordinal)) AppendTail(text, log);
@@ -254,16 +317,24 @@ public sealed class CoopService
     {
         if (!File.Exists(path)) return;
         text.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"--- {Path.GetFileName(path)}");
-        // O jogo aberto mantém o registro dele aberto para escrita.
-        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
         var tail = new Queue<string>();
-        while (reader.ReadLine() is { } line)
+        var problems = 0;
+        foreach (var line in ReadShared(path))
         {
             tail.Enqueue(line);
-            if (tail.Count > LogTailLines) tail.Dequeue();
+            if (tail.Count <= LogTailLines) continue;
+            // A falha do mod acontece ao abrir: numa partida longa, ela ficaria fora do final.
+            if (tail.Dequeue() is var old && ModLog.IsProblem(old) && problems++ < MaxProblemLines) text.AppendLine(old);
         }
 
         foreach (var line in tail) text.AppendLine(line);
+    }
+
+    /// <summary>O jogo aberto mantém o registro dele aberto para escrita.</summary>
+    private static IEnumerable<string> ReadShared(string path)
+    {
+        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        while (reader.ReadLine() is { } line) yield return line;
     }
 
     private async Task<string> FetchAsync(RecipePackage package, IProgress<double> progress, CancellationToken cancellation)

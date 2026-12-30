@@ -143,7 +143,8 @@ public sealed partial class ShellWindow : Window
 
     private Button? Focused() => Buttons().FirstOrDefault(b => b.IsFocused);
 
-    private IEnumerable<Button> Buttons() => Stage.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+    /// <summary>As setas da barra de rolagem também são botões, mas não recebem foco: mirar nelas prenderia o controle.</summary>
+    private IEnumerable<Button> Buttons() => Stage.GetVisualDescendants().OfType<Button>().Where(b => b.Focusable && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
 
     private void FocusDefault()
     {

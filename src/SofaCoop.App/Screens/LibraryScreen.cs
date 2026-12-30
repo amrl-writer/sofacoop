@@ -6,7 +6,7 @@ using SofaCoop.Core.Recipes;
 
 namespace SofaCoop.App.Screens;
 
-public sealed record GameCard(string Name, string Status, bool Ready, Bitmap? Cover, ICommand Open);
+public sealed record GameCard(string Name, string Status, string View, bool Ready, Bitmap? Cover, ICommand Open);
 
 public sealed class LibraryScreen : Screen
 {
@@ -17,7 +17,7 @@ public sealed class LibraryScreen : Screen
         Games = shell.Service.Recipes.Select(shell.Service.GetStatus).OrderBy(s => Rank(shell, s)).Select(status =>
         {
             var recipe = status.Recipe;
-            return new GameCard(recipe.Game.Name, Describe(status), status.Installed is not null, LoadCover(shell, recipe.Game.SteamAppId),
+            return new GameCard(recipe.Game.Name, Describe(status), Texts.Screen(recipe.PlayersSee), status.Installed is not null, LoadCover(shell, recipe.Game.SteamAppId),
                 new ActionCommand(shell, () => shell.Go(new GameScreen(shell, recipe))));
         }).ToList();
         Search = new ActionCommand(shell, shell.OpenSearch);

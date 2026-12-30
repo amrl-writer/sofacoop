@@ -2,9 +2,11 @@ using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using SofaCoop.App.Localization;
 using SofaCoop.App.Services;
+using SofaCoop.Core.Launch;
 using SofaCoop.Core.Planning;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Platform.Install;
+using SofaCoop.Platform.Steam;
 
 namespace SofaCoop.App.Screens;
 
@@ -14,14 +16,18 @@ public sealed record ScreenAction(string Text, ICommand Command, bool Primary);
 public sealed class GameScreen : Screen
 {
     private readonly GameStatus _status;
+    private readonly PlayResult? _played;
 
-    public GameScreen(Shell shell, Recipe recipe, string? notice = null) : base(shell)
+    /// <param name="played">Como terminou a partida que acabou de fechar.</param>
+    public GameScreen(Shell shell, Recipe recipe, string? notice = null, PlayResult? played = null) : base(shell)
     {
+        _played = played;
         _status = shell.Service.GetStatus(recipe);
         Notice = notice;
         Cover = LibraryScreen.LoadCover(shell, recipe.Game.SteamAppId);
         Players = recipe.Players.Min == recipe.Players.Max ? Texts.Format(Texts.PlayersExact, recipe.Players.Max) : Texts.Format(Texts.Players, recipe.Players.Min, recipe.Players.Max);
-        Warning = FindWarning();
+        View = Texts.ScreenLong(recipe.PlayersSee);
+        Warning = FindTrouble() ?? FindWarning();
         Actions = BuildActions().ToList();
         Steps = _status.Installed is null ? [] : recipe.HowToPlay.Select((text, i) => $"{i + 1}. {text}").ToList();
     }
@@ -34,6 +40,9 @@ public sealed class GameScreen : Screen
 
     public string Players { get; }
 
+    /// <summary>Tela dividida, todos na mesma tela ou uma janela por pessoa.</summary>
+    public string View { get; }
+
     public string? Warning { get; }
 
     public IReadOnlyList<ScreenAction> Actions { get; }
@@ -43,6 +52,16 @@ public sealed class GameScreen : Screen
     public bool HasSteps => Steps.Count > 0;
 
     private bool Standalone => _status.Recipe.Mode == CoopMode.Standalone;
+
+    /// <summary>O que deu errado na partida que acabou de fechar. Programa avulso não tem mod, e fechar logo é normal.</summary>
+    private string? FindTrouble() => Standalone || _status.Installed is null ? null : _played switch
+    {
+        { End: PlayEnd.NeverOpened } => Texts.PlayNeverOpened,
+        { Mod: ModHealth.Broken } => Texts.PlayModBroken,
+        { Mod: ModHealth.NotLoaded } => Texts.PlayModMissing,
+        { End: PlayEnd.ClosedEarly } => Texts.PlayClosedEarly,
+        _ => null,
+    };
 
     private string? FindWarning() =>
         _status.Recipe.Status == RecipeStatus.Broken ? _status.Recipe.StatusReason
@@ -64,7 +83,7 @@ public sealed class GameScreen : Screen
             var blocked = recipe.Status == RecipeStatus.Broken;
             var changed = _status.Build == BuildCompatibility.Changed;
             if (!blocked) yield return Action(changed ? Texts.PlayAnyway : Standalone ? Texts.OpenProgram : Texts.PlayCoop, Play, primary: true);
-            if (changed && !blocked) yield return new ScreenAction(Texts.LookForUpdate, new ActionCommand(Shell, OpenModPage), false);
+            if ((changed || _played?.Mod == ModHealth.Broken) && !blocked) yield return new ScreenAction(Texts.LookForUpdate, new ActionCommand(Shell, OpenModPage), false);
             yield return new ScreenAction(Standalone ? Texts.RemoveProgram : Texts.Restore, new ActionCommand(Shell, RestoreAsync), blocked);
         }
         else if (recipe.Status != RecipeStatus.Broken)

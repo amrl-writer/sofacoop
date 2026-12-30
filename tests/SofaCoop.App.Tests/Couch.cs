@@ -26,6 +26,9 @@ internal sealed class Couch : IDisposable
     private readonly FakePads _pads = new();
 
     public TaskCompletionSource CopiesClosed { get; } = new();
+
+    /// <summary>O teste decide como a partida termina.</summary>
+    public TaskCompletionSource<PlayEnd> GameEnd { get; } = new();
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
@@ -60,7 +63,7 @@ internal sealed class Couch : IDisposable
         var free = RecipeReader.Read(Encoding.UTF8.GetBytes($$"""
             {
               "schemaVersion": 1, "id": "lutas", "game": { "name": "Lutas Grátis", "steamAppId": 0, "executable": "Lutas.exe" },
-              "mode": "standalone", "category": "free", "players": { "min": 2, "max": 2 }, "testedGameBuilds": [], "status": "experimental",
+              "mode": "standalone", "screen": "together", "category": "free", "players": { "min": 2, "max": 2 }, "testedGameBuilds": [], "status": "experimental",
               "launch": { "kind": "modLauncher", "path": "Lutas.exe" }, "howToPlay": ["Escolha o modo para dois."],
               "packages": [{
                 "id": "programa", "source": "github", "ref": "autora/lutas/v1/lutas.zip", "author": "autora",
@@ -78,6 +81,7 @@ internal sealed class Couch : IDisposable
             Downloader = new PackageDownloader(new FakeInternet(internet ?? (r => r.RequestUri!.Host == "github.com" ? program : zip))),
             Environment = Box.Environment,
             Start = Started.Add,
+            Watch = _ => GameEnd.Task,
             StartCopies = copies =>
             {
                 Started.AddRange(copies);

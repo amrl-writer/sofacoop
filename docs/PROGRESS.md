@@ -9,14 +9,14 @@
 | 2. PEAK | Concluída. Receita `experimental` |
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
-| Extra. Catálogo e busca | Concluída: 18.786 jogos, 13 receitas (ADR 0008 a 0010) |
+| Extra. Catálogo e busca | Concluída: 18.786 jogos, 14 receitas (ADR 0008 a 0010) |
 | 5. Souls | A fazer. Candidato: Dark Souls III. Precisa do jogo instalado para o protótipo |
 | 6. Lançamento | A fazer |
 
 ## Testado (automático, com jogo falso)
 - Instalar e voltar deixa a pasta idêntica: conteúdo, datas, atributos e pastas.
 - Queda de energia simulada em cada operação da instalação, da volta e da recuperação.
-- **Pacotes reais das 13 receitas**: baixar, instalar e desfazer numa pasta que imita o jogo (`SOFACOOP_TESTES_DE_REDE=1`).
+- **Pacotes reais das 14 receitas**: baixar, instalar e desfazer numa pasta que imita o jogo (`SOFACOOP_TESTES_DE_REDE=1`).
 - **Catálogo**: 20 jogos sorteados conferidos numa segunda fonte da Steam, todos iguais. Pior busca na lista inteira: 7,7 ms nesta máquina.
 - **Busca**: teclado do computador, teclado na tela só com controle, filtros e volta ao mesmo lugar.
 - **Várias cópias**: processos de verdade abertos com os argumentos certos, mas de um programa do Windows, não do R.E.P.O.
@@ -25,8 +25,13 @@
 - Detecção da Steam com bibliotecas falsas.
 - Zips maliciosos, junctions, hash errado, redirecionamento indevido e antivírus apagando DLL.
 - Os 10 programas avulsos instalados pelo launcher abriram janela e responderam por 6 s neste PC (2026-12-29). Cemu e ares também foram removidos na mesma rodada.
+- **Falhas ao abrir**: jogo que não abre, fecha cedo, já está aberto, Steam sem conta, mod incompatível e mod que não carregou. Cada uma com a sua mensagem (jogo falso).
+- **Carregadores de verdade** (2026-12-29): os pacotes do PEAK e do Gang Beasts rodaram dentro de outro jogo em Unity, pelo launcher. Os dois carregadores funcionam neste PC, o antivírus não bloqueou, e o launcher percebeu que o mod não era daquele jogo.
+- **Tipo de tela**: nas 14 receitas. Na busca, 1.208 dos 9.405 jogos locais têm o tipo; nos outros aparece "tipo não informado".
 
 ## Não testado
+- PEAK e Gang Beasts **de verdade**: nenhum está instalado. O mod do PEAK é anterior à versão 3.2.0 do jogo (2026-12-18) e pode não combinar.
+- Gang Beasts com mais de 4 controles. O autor do mod diz ter testado com 8 de Xbox. O MelonLoader foi testado num jogo Mono; o Gang Beasts é IL2CPP e faz downloads na primeira abertura.
 - Jogar em dois nos recomps e emuladores. Eles só foram abertos, sem ROM e sem controle.
 - Remover o programa logo depois de fechar: na rodada de 2026-12-29, 8 dos 10 foram recusados com `GameRunning`. A verificação foi refeita e agora espera até 3 s o programa terminar de fechar, mas a rodada com os programas de verdade ainda não foi repetida, e o erro não se repetiu com processos de teste.
 - Controle de PlayStation na mão. A leitura tem teste com relatórios montados, não com o aparelho. No R.E.P.O., o da janela sem foco pode parar.
@@ -47,6 +52,8 @@
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
+- PEAK instalado: rodar o teste automático do próprio mod, sem controles. Argumentos `-splitscreen-autotest -players 2`; o resultado sai em `LocalLow/LandCrab/PEAK/splitscreen-test.json`.
+- Pratfall continua só online: não há mod local. Duas cópias só dá para tentar com o jogo instalado.
 - Dono: roteiros de R.E.P.O., PEAK e Valheim em `docs/TESTE_NO_PC.md`.
 - Repetir `RealProgramTests` (`SOFACOOP_TESTES_DE_ABRIR=1`, abre janelas na tela) para confirmar a remoção logo depois de fechar.
 - Zelda: Breath of the Wild em tela dividida (`Jaumjvrs/SavageWind-Coop` 0.7.9 com `Revivedx/SavageWindRecomp` 0.7.3-beta.1). Só vale com a cópia do jogo do próprio dono. Wind Waker (`synvdev/WindWakerCOOP`) fica de fora: é online, e no mesmo PC não separa dois controles iguais.

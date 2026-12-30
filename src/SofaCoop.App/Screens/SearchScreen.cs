@@ -54,7 +54,7 @@ public sealed class SearchScreen : Screen
         Filters = new (string Text, CatalogFilter Filter)[]
         {
             (Texts.FilterAll, CatalogFilter.All), (Texts.FilterReady, CatalogFilter.Ready), (Texts.FilterOwned, CatalogFilter.Owned),
-            (Texts.FilterSameScreen, CatalogFilter.SameScreen), (Texts.FilterFree, CatalogFilter.Free),
+            (Texts.FilterSameScreen, CatalogFilter.SameScreen), (Texts.ScreenSplit, CatalogFilter.Split), (Texts.ScreenTogether, CatalogFilter.Together), (Texts.FilterFree, CatalogFilter.Free),
             (Texts.FilterRecomps, CatalogFilter.Recomps), (Texts.FilterEmulators, CatalogFilter.Emulators),
         }.Select(f => new FilterOption(f.Text, f.Filter, new ActionCommand(shell, () => Select(f.Filter)))).ToList();
         Select(CatalogFilter.All);
@@ -118,8 +118,10 @@ public sealed class SearchScreen : Screen
     {
         var installed = item.Recipe is not null && Shell.Service.GetStatus(item.Recipe).Installed is not null;
         var tag = item.Recipe is { } recipe
-            ? recipe.Status == RecipeStatus.Broken ? Texts.StatusBlocked : installed ? Texts.TagInstalled : Texts.TagReady
-            : item.Entry!.Has(GameTraits.Local) ? Texts.TagSameScreen : Texts.TagOnlineOnly;
+            ? recipe.Status == RecipeStatus.Broken ? Texts.StatusBlocked : $"{Texts.Screen(recipe.PlayersSee)} · {(installed ? Texts.TagInstalled : Texts.TagReady)}"
+            : item.Entry!.Has(GameTraits.Split) ? Texts.ScreenSplit
+            : item.Entry.Has(GameTraits.Together) ? Texts.ScreenTogether
+            : item.Entry.Has(GameTraits.Local) ? Texts.TagSameScreen : Texts.TagOnlineOnly;
         var last = item.Recipe is null ? _lastRecipe is null && item.AppId == _lastOpened : item.Recipe.Id == _lastRecipe;
         return new SearchResult(item.Name, tag, item.Recipe is { Status: not RecipeStatus.Broken }, new ActionCommand(Shell, () =>
         {

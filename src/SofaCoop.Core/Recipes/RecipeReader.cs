@@ -51,6 +51,7 @@ public static partial class RecipeReader
         var standalone = r.Mode == CoopMode.Standalone;
         if (r.Game.SteamAppId == 0 != standalone) yield return "game.steamAppId deve ser zero só em standalone";
         if (r.Category is null == standalone) yield return "category é obrigatória em standalone e proibida fora dele";
+        if (r.Screen is null == standalone) yield return "screen é obrigatória em standalone e proibida fora dele";
         if (standalone && r.Status != RecipeStatus.Broken && (r.Launch.Kind != LaunchKind.ModLauncher || r.Launch.Path != r.Game.Executable))
             yield return "standalone abre o próprio game.executable, por modLauncher";
         if ((r.Launch.Kind == LaunchKind.MultiInstance) != (r.Launch.Arguments.Count > 0)) yield return "launch.arguments só vale para multiInstance, e é obrigatório nele";

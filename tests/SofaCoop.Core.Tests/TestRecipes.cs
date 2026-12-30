@@ -38,6 +38,7 @@ internal static class TestRecipes
         json["game"]!["steamAppId"] = 0;
         json["mode"] = "standalone";
         json["category"] = "free";
+        json["screen"] = "together";
         json["launch"] = JsonNode.Parse("""{"kind":"modLauncher","path":"Jogo.exe"}""");
         return json;
     }

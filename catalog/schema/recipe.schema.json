@@ -18,7 +18,8 @@
         "executable": { "type": "string", "pattern": "\\.exe$" }
       }
     },
-    "mode": { "enum": ["native-splitscreen", "dual-instance", "standalone"] },
+    "mode": { "enum": ["native-splitscreen", "dual-instance", "shared-screen", "standalone"] },
+    "screen": { "enum": ["split", "together", "windows", "varies"] },
     "category": { "enum": ["recomp", "emulator", "free"] },
     "players": {
       "type": "object",

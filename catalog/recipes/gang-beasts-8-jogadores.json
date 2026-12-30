@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "gang-beasts-8-jogadores",
+  "game": { "name": "Gang Beasts", "steamAppId": 285900, "executable": "Gang Beasts.exe" },
+  "mode": "shared-screen",
+  "players": { "min": 2, "max": 8 },
+  "testedGameBuilds": [],
+  "status": "experimental",
+  "launch": { "kind": "steam" },
+  "howToPlay": [
+    "Na Steam, em Gang Beasts > Propriedades > Controle, desative a Entrada Steam. Só precisa uma vez.",
+    "A primeira abertura demora alguns minutos e usa a internet. Espere.",
+    "Escolha jogo local. Os controles 1 a 4 entram como sempre.",
+    "Do controle 5 em diante, um de cada vez: aperte A para ligar e A de novo para entrar.",
+    "Use controles de Xbox."
+  ],
+  "prepare": [
+    { "op": "requireFile", "path": "GameAssembly.dll" },
+    {
+      "op": "conflictFile",
+      "path": "Mods/EightBox.dll",
+      "reason": "O mod já foi copiado à mão. Apague o arquivo Mods/EightBox.dll e volte aqui."
+    },
+    {
+      "op": "conflictFile",
+      "path": "MelonLoader/net6/MelonLoader.dll",
+      "reason": "O MelonLoader já foi instalado por outro programa. Desinstale por lá e volte aqui."
+    }
+  ],
+  "packages": [
+    {
+      "id": "melonloader",
+      "source": "thunderstore",
+      "ref": "LavaGang/MelonLoader/0.7.3",
+      "author": "LavaGang",
+      "sha256": "ed2ebd00106ebc8f5e07def04a02f26bece12613deafb87379d3199db22c9b35",
+      "sizeBytes": 20179248,
+      "install": [
+        { "op": "copy", "from": "version.dll", "to": "version.dll" },
+        { "op": "extract", "from": "MelonLoader", "to": "MelonLoader" },
+        { "op": "copy", "from": "MelonLoader/Documentation/LICENSE.md", "to": "Plugins/MelonLoader-LICENSE.md" },
+        { "op": "copy", "from": "MelonLoader/Documentation/LICENSE.md", "to": "UserLibs/MelonLoader-LICENSE.md" },
+        { "op": "writeIni", "file": "UserData/Loader.cfg", "section": "loader", "key": "debug_mode", "value": "false" },
+        { "op": "writeIni", "file": "UserData/Loader.cfg", "section": "console", "key": "hide_console", "value": "true" }
+      ]
+    },
+    {
+      "id": "eightbox",
+      "source": "thunderstore",
+      "ref": "KillerTank/EightBox/1.0.0",
+      "author": "KillerTank",
+      "sha256": "37ba9aa7cf21b19b6f7e04f831fa821898add6594c8b107f92e10688677360c7",
+      "sizeBytes": 21283,
+      "install": [{ "op": "copy", "from": "EightBox.dll", "to": "Mods/EightBox.dll" }]
+    }
+  ]
+}

@@ -81,7 +81,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.chip">
-    <Setter Property="Padding" Value="24,10" />
+    <Setter Property="Padding" Value="19,10" />
     <Setter Property="FontSize" Value="26" />
   </Style>
   <Style Selector="Button.row">

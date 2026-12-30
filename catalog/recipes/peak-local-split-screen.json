@@ -8,6 +8,7 @@
   "status": "experimental",
   "launch": { "kind": "steam" },
   "howToPlay": [
+    "Se a Steam perguntar, escolha DX12.",
     "No menu do PEAK, escolha \"Split the screen\".",
     "Cada pessoa aperta A no próprio controle.",
     "Com todos dentro, o jogador 1 aperta Start.",
@@ -35,7 +36,10 @@
       "author": "BepInEx",
       "sha256": "a71432613ab0b2f560046bc341d949c9d853b4f5d5223ab5e7f2ef1f113522e7",
       "sizeBytes": 670172,
-      "install": [{ "op": "extract", "from": "BepInExPack_PEAK", "to": "." }]
+      "install": [
+        { "op": "extract", "from": "BepInExPack_PEAK", "to": "." },
+        { "op": "writeIni", "file": "BepInEx/config/BepInEx.cfg", "section": "Logging.Disk", "key": "WriteUnityLog", "value": "true" }
+      ]
     },
     {
       "id": "local-split-screen",

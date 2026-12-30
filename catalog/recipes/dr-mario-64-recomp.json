@@ -7,6 +7,7 @@
     "executable": "drmario64_recomp.exe"
   },
   "mode": "standalone",
+  "screen": "together",
   "category": "recomp",
   "players": {
     "min": 2,

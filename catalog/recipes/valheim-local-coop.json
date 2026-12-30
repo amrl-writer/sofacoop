@@ -52,7 +52,8 @@
           "op": "extract",
           "from": "BepInExPack_Valheim",
           "to": "."
-        }
+        },
+        { "op": "writeIni", "file": "BepInEx/config/BepInEx.cfg", "section": "Logging.Disk", "key": "WriteUnityLog", "value": "true" }
       ]
     },
     {

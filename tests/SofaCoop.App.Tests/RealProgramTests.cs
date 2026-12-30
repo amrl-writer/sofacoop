@@ -34,7 +34,7 @@ public class RealProgramTests
         var service = new CoopService(new CoopServiceOptions(data) { Start = info => process = Process.Start(info) });
         var recipe = service.Recipes.Single(r => r.Id == id);
         await service.InstallAsync(service.GetStatus(recipe), new Progress<InstallProgress>(), TestContext.Current.CancellationToken);
-        service.Play(service.GetStatus(recipe));
+        _ = service.Play(service.GetStatus(recipe));
         try
         {
             var limit = Stopwatch.StartNew();

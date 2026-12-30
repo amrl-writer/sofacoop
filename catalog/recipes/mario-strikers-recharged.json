@@ -7,6 +7,7 @@
     "executable": "recharged.exe"
   },
   "mode": "standalone",
+  "screen": "together",
   "category": "recomp",
   "players": {
     "min": 2,

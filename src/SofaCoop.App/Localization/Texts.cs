@@ -140,6 +140,21 @@ public static class Texts
     public static string PhotonSaved => Get();
     public static string PhotonChange => Get();
 
+    public static string ScreenSplit => Get();
+    public static string ScreenTogether => Get();
+    public static string ScreenWindows => Get();
+    public static string ScreenVaries => Get();
+    public static string ScreenSplitLong => Get();
+    public static string ScreenTogetherLong => Get();
+    public static string ScreenWindowsLong => Get();
+    public static string ScreenVariesLong => Get();
+    public static string InfoSplit => Get();
+    public static string InfoTogether => Get();
+    public static string PlayNeverOpened => Get();
+    public static string PlayClosedEarly => Get();
+    public static string PlayModBroken => Get();
+    public static string PlayModMissing => Get();
+
     public static string Format(string text, params object[] values) => string.Format(CultureInfo.CurrentCulture, text, values);
 
     public static string Category(RecipeCategory category) => category switch
@@ -147,6 +162,22 @@ public static class Texts
         RecipeCategory.Recomp => CategoryRecomp,
         RecipeCategory.Emulator => CategoryEmulator,
         _ => CategoryFree,
+    };
+
+    public static string Screen(ScreenKind kind) => kind switch
+    {
+        ScreenKind.Split => ScreenSplit,
+        ScreenKind.Together => ScreenTogether,
+        ScreenKind.Windows => ScreenWindows,
+        _ => ScreenVaries,
+    };
+
+    public static string ScreenLong(ScreenKind kind) => kind switch
+    {
+        ScreenKind.Split => ScreenSplitLong,
+        ScreenKind.Together => ScreenTogetherLong,
+        ScreenKind.Windows => ScreenWindowsLong,
+        _ => ScreenVariesLong,
     };
 
     public static (string What, string Next) Error(string kind) => (Get($"Error_{kind}_What"), Get($"Error_{kind}_Next"));

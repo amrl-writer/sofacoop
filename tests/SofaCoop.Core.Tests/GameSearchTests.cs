@@ -43,7 +43,7 @@ public class GameSearchTests
     [Fact]
     public void Lista_e_lida_com_todas_as_marcas()
     {
-        var games = GameList.Read(new StringReader("# steam 2026-01-01\n620\tscvofpq\t10\t97\tPortal 2\n\n7\t\t0\t0\tNada\n"));
+        var games = GameList.Read(new StringReader("# steam 2026-01-01\n620\tscvofpqdm\t10\t97\tPortal 2\n\n7\t\t0\t0\tNada\n"));
         Assert.Equal(2, games.Count);
         Assert.Equal((620u, "Portal 2", 10, 97), (games[0].AppId, games[0].Name, games[0].Reviews, games[0].Positive));
         Assert.All(Enum.GetValues<GameTraits>().Where(t => t != GameTraits.None), t => Assert.True(games[0].Has(t)));

@@ -17,7 +17,7 @@ public sealed class GameInfoScreen : Screen
         Cover = LibraryScreen.LoadCover(shell, item.AppId);
         var entry = item.Entry!;
         var local = entry.Has(GameTraits.Local);
-        Good = local ? Texts.InfoSameScreen : null;
+        Good = !local ? null : entry.Has(GameTraits.Split) ? Texts.InfoSplit : entry.Has(GameTraits.Together) ? Texts.InfoTogether : Texts.InfoSameScreen;
         Warning = local ? null : Texts.InfoOnlineOnly;
         Facts = Describe(entry).ToList();
 
