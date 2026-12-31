@@ -70,12 +70,19 @@ public sealed partial class GameCopies
             if (ReadMarker() is not { } marker || marker.Program != Program || marker.Source != DescribeSource()) return false;
             return Enumerable.Range(1, _recipe.Players.Max).All(player =>
             {
+                if (!Directory.Exists(FolderOf(player))) return false;
                 var folder = new GameFolder(FolderOf(player));
                 // Configuração muda de propósito. O que roda, não.
                 return folder.FileExists(_recipe.Game.Executable) && marker.Record.Files.All(f => FileHash.ComputeIfExists(folder.Resolve(SafeRelativePath.Parse(f.Path))) is { } hash && (hash == f.NewSha256 || !IsCode(f.Path)));
             });
         }
     }
+
+    /// <summary>
+    /// O jogo da Steam não é mais o de quando as pastas foram montadas. Logo depois de uma partida, ou a Steam atualizou,
+    /// ou o jogo escreveu num arquivo grande, que é o mesmo nas duas pastas.
+    /// </summary>
+    public bool OriginalChanged => ReadMarker() is { } marker && marker.Source != DescribeSource();
 
     /// <summary>Os saves de cada jogador, como <see cref="EnvironmentFor"/> os enxerga.</summary>
     public static IReadOnlyList<BackupPathOperation> SavesOf(Recipe recipe, IReadOnlyList<BackupPathOperation> saves) => recipe.Launch.Copies is null ? saves :
@@ -89,6 +96,7 @@ public sealed partial class GameCopies
     public void Build(IReadOnlyDictionary<string, IPackageContents> packages, IProgress<double>? progress = null)
     {
         if (IsRunning) throw new InstallException(InstallFailure.GameRunning);
+        using var _ = Lock();
         var building = Root + ".montando";
         try
         {
@@ -131,8 +139,12 @@ public sealed partial class GameCopies
         if (IsRunning) throw new InstallException(InstallFailure.GameRunning);
         try
         {
-            CleanUp();
-            Discard(Root);
+            using (Lock())
+            {
+                DeleteRests();
+                Discard(Root);
+            }
+
             if (Path.GetDirectoryName(Root) is { } parent && Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
         }
         catch (Exception ex) when (Installer.Translate(ex) is { } failure)
@@ -143,6 +155,31 @@ public sealed partial class GameCopies
 
     /// <summary>Sobra de uma montagem ou remoção interrompida.</summary>
     public void CleanUp()
+    {
+        if (!Directory.Exists(Path.GetDirectoryName(Root))) return;
+        using var _ = Lock();
+        DeleteRests();
+    }
+
+    /// <summary>Duas janelas do launcher não podem montar e limpar ao mesmo tempo.</summary>
+    private FileStream Lock()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Root)!);
+        try
+        {
+            return new FileStream(Root + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException ex)
+        {
+            throw new InstallException(InstallFailure.Busy, inner: ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new InstallException(InstallFailure.NoPermission, ex.Message, ex);
+        }
+    }
+
+    private void DeleteRests()
     {
         foreach (var rest in new[] { Root + ".montando", Root + ".saindo" }) DeleteTree(rest);
     }
@@ -213,7 +250,8 @@ public sealed partial class GameCopies
         foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos())
         {
             if (GameFolder.IsLink(entry.FullName)) throw new UnsafeLinkException(entry.FullName);
-            if (entry is FileInfo file) yield return file;
+            // A listagem da pasta não mostra na hora o que foi escrito por outro link do mesmo arquivo: pergunta a cada um.
+            if (entry is FileInfo file) yield return new FileInfo(file.FullName);
             else
                 foreach (var inside in Files(entry.FullName)) yield return inside;
         }
@@ -234,7 +272,7 @@ public sealed partial class GameCopies
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             if (Links(file))
             {
-                if (!CreateHardLink(target, file.FullName, 0)) throw new InstallException(InstallFailure.NoHardLinks, new Win32Exception().Message);
+                if (!CreateHardLink(target, file.FullName, 0)) throw LinkError(new Win32Exception());
                 continue;
             }
 
@@ -242,6 +280,14 @@ public sealed partial class GameCopies
             File.SetAttributes(target, FileAttributes.Normal);
         }
     }
+
+    /// <summary>1, 17 e 50: o disco não sabe fazer link, ou a pasta está em outro disco.</summary>
+    private static Exception LinkError(Win32Exception error) => error.NativeErrorCode switch
+    {
+        1 or 17 or 50 => new InstallException(InstallFailure.NoHardLinks, error.Message),
+        5 => new UnauthorizedAccessException(error.Message),
+        _ => new IOException(error.Message),
+    };
 
     private List<FileRecord> Install(GameFolder folder, IReadOnlyDictionary<string, IPackageContents> packages)
     {
@@ -269,7 +315,7 @@ public sealed partial class GameCopies
     }
 
     /// <summary>Perde o nome antes de ser apagada: pasta pela metade não pode parecer pronta.</summary>
-    private static void Discard(string folder)
+    private void Discard(string folder)
     {
         if (!Directory.Exists(folder)) return;
         var leaving = folder.EndsWith(".montando", StringComparison.Ordinal) ? folder : folder + ".saindo";
@@ -282,7 +328,7 @@ public sealed partial class GameCopies
         DeleteTree(leaving);
     }
 
-    private static void TryDiscard(string folder)
+    private void TryDiscard(string folder)
     {
         try
         {
@@ -295,9 +341,28 @@ public sealed partial class GameCopies
     }
 
     /// <summary>Não entra em atalho de pasta, e apagar um link físico não apaga o original.</summary>
-    private static void DeleteTree(string folder)
+    private void DeleteTree(string folder)
     {
-        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        if (!Directory.Exists(folder)) return;
+        foreach (var file in Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+        {
+            if (!File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly)) continue;
+            // A marca é do arquivo, não do link: tirar aqui tira do original, que recebe de volta.
+            var inGame = Path.GetRelativePath(folder, file).Split(Path.DirectorySeparatorChar, 2);
+            var original = inGame.Length == 2 ? Path.Combine(_game.Root, inGame[1]) : file;
+            var marked = original != file && File.Exists(original) && File.GetAttributes(original).HasFlag(FileAttributes.ReadOnly);
+            File.SetAttributes(file, FileAttributes.Normal);
+            try
+            {
+                File.Delete(file);
+            }
+            finally
+            {
+                if (marked) File.SetAttributes(original, File.GetAttributes(original) | FileAttributes.ReadOnly);
+            }
+        }
+
+        Directory.Delete(folder, recursive: true);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]

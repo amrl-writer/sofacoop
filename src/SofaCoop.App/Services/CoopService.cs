@@ -35,7 +35,8 @@ public sealed class GameNotReadyException() : Exception("O jogo está baixando o
 /// <param name="Mod">O que o registro do mod conta sobre esta partida.</param>
 /// <param name="KeepWaiting">Para continuar esperando um jogo que não abriu no prazo.</param>
 /// <param name="SavesReturned">Quantos saves o jogo apagou e o launcher pôs de volta.</param>
-public sealed record PlayResult(PlayEnd End, ModHealth Mod, Func<Task<PlayResult>>? KeepWaiting = null, int SavesReturned = 0);
+/// <param name="OriginalChanged">Com uma pasta por pessoa, o jogo da Steam não devia mudar durante a partida.</param>
+public sealed record PlayResult(PlayEnd End, ModHealth Mod, Func<Task<PlayResult>>? KeepWaiting = null, int SavesReturned = 0, bool OriginalChanged = false);
 
 /// <summary>O que muda entre o programa de verdade e os testes.</summary>
 public sealed record CoopServiceOptions(string DataFolder)
@@ -207,7 +208,7 @@ public sealed class CoopService
         {
             CopiesOf(recipe, game)!.CleanUp();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InstallException)
         {
             Log.Write($"{recipe.Id}: sobra de uma montagem ficou no disco ({ex.GetType().Name})");
         }
@@ -298,7 +299,7 @@ public sealed class CoopService
     public async Task InstallAsync(GameStatus status, IProgress<InstallProgress> progress, CancellationToken cancellation)
     {
         CheckBeforeDownload(status);
-        if (FindManual(status.Recipe) is { } manual) throw new ManualDownloadException(manual);
+        if (await Task.Run(() => FindManual(status.Recipe), cancellation).ConfigureAwait(false) is { } manual) throw new ManualDownloadException(manual);
         var recipe = status.Recipe;
         Log.Write($"{recipe.Id}: instalando, build {status.Game!.Build ?? "?"}");
         var packages = new Dictionary<string, IPackageContents>();
@@ -428,18 +429,31 @@ public sealed class CoopService
         // Sem abrir, nada mudou. Se ele abrir depois do prazo, quem continua esperando trata do fim.
         var result = how == PlayEnd.NeverOpened
             ? new PlayResult(how, ModHealth.Unknown, keepWaiting)
-            : new PlayResult(how, CheckMod(status, started), SavesReturned: await Task.Run(() => ReturnSaves(status.Recipe, status.Game!)).ConfigureAwait(false));
+            : new PlayResult(how, CheckMod(status, started), SavesReturned: await Task.Run(() => ReturnSaves(status.Recipe, status.Game!)).ConfigureAwait(false), OriginalChanged: await Task.Run(() => OriginalChanged(status)).ConfigureAwait(false));
+        if (result.OriginalChanged) Log.Write($"{status.Recipe.Id}: o jogo da Steam mudou durante a partida");
         Log.Write($"{status.Recipe.Id}: {result.End}, mod {result.Mod}");
         return result;
     }
 
-    private static ModHealth CheckMod(GameStatus status, DateTime started)
+    private bool OriginalChanged(GameStatus status)
+    {
+        try
+        {
+            return CopiesOf(status.Recipe, status.Game!) is { OriginalChanged: true };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnsafeLinkException)
+        {
+            return false;
+        }
+    }
+
+    private ModHealth CheckMod(GameStatus status, DateTime started)
     {
         foreach (var name in ModLogs)
         {
             var folder = name[..(name.IndexOf('/', StringComparison.Ordinal) + 1)];
             if (!status.Installed!.Files.Any(f => f.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))) continue;
-            var path = Path.Combine(status.Game!.Folder, name);
+            var path = Path.Combine(CopiesOf(status.Recipe, status.Game!)?.FolderOf(1) ?? status.Game!.Folder, name);
             try
             {
                 // Registro de uma partida antiga não conta.
@@ -549,9 +563,11 @@ public sealed class CoopService
                 text.AppendLine(CultureInfo.InvariantCulture, $"pasta {game.Folder}; build {game.Build ?? "?"}; completo {game.FullyInstalled}; compatibilidade {status.Build}");
                 if (status.Installed is not { } record) continue;
                 text.AppendLine(CultureInfo.InvariantCulture, $"instalado em {record.InstalledAt:u}, build {record.GameBuild ?? "?"}, {record.Files.Count} arquivos");
-                foreach (var file in InstallerFor(game).FindChanges()) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
+                var own = CopiesOf(recipe, game);
+                foreach (var file in own is null ? InstallerFor(game).FindChanges() : []) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
                 var logs = Path.Combine(game.Folder, "BepInEx");
-                foreach (var log in ModLogs) AppendTail(text, Path.Combine(game.Folder, log));
+                foreach (var place in own is null ? [game.Folder] : Enumerable.Range(1, recipe.Players.Max).Select(own.FolderOf))
+                    foreach (var log in ModLogs) AppendTail(text, Path.Combine(place, log));
                 // Com várias cópias, cada jogador tem o próprio registro.
                 if (Directory.Exists(logs))
                     foreach (var log in Directory.EnumerateFiles(logs, "SplitScreen_P?.log").Order(StringComparer.Ordinal)) AppendTail(text, log);
@@ -598,6 +614,13 @@ public sealed class CoopService
     /// <remarks>Procura também na pasta de downloads dela, pelo conteúdo: o nome do arquivo não importa.</remarks>
     public RecipePackage? FindManual(Recipe recipe) => recipe.Packages.FirstOrDefault(package =>
         PackageReference.TryParse(package.Source, package.Ref, out var reference) && reference.DownloadUri is null && !IsHere(package));
+
+    /// <summary>A pessoa baixou o mod certo, mas não a versão conferida. O Nexus põe o número do mod no nome do arquivo.</summary>
+    public bool HasOtherVersion(RecipePackage package)
+    {
+        if (_options.DownloadsFolder() is not { } folder || !Directory.Exists(folder)) return false;
+        return Directory.EnumerateFiles(folder, $"*-{package.Ref.Split('/')[1]}-*").Any(f => Path.GetExtension(f).ToUpperInvariant() is ".ZIP" or ".7Z" or ".RAR");
+    }
 
     private bool IsHere(RecipePackage package)
     {

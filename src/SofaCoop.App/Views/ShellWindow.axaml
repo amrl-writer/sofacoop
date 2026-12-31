@@ -211,6 +211,7 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="lead" /></DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock Classes="lead warn" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <ItemsControl ItemsSource="{Binding Actions}" Margin="-10,12,0,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         </ItemsControl>

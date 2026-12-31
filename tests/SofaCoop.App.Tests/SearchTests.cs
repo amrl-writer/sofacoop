@@ -193,9 +193,19 @@ public class SearchTests
         Directory.CreateDirectory(couch.Downloads);
         File.WriteAllBytes(Path.Combine(couch.Downloads, "errado.zip"), new byte[couch.ModPackage.Length]);
         Assert.NotNull(couch.Service.FindManual(couch.Service.Recipes[0]));
+        // Versão que não é a conferida: a tela diz, em vez de esperar para sempre.
+        File.WriteAllText(Path.Combine(couch.Downloads, "Mod-12-9-9-1.zip"), "versão nova");
+        couch.WaitUntil(() => couch.Shell.Current is ManualDownloadScreen { Problem: not null });
+        couch.CheckReadable();
+        couch.Capture("23-nexus-versao-errada");
         var restored = false;
         couch.Shell.Restore = () => restored = true;
+        // Falhou depois do download: tentar de novo repete a instalação.
+        couch.Box.Environment.Free = 1;
         File.WriteAllBytes(Path.Combine(couch.Downloads, "Mod (1).zip"), couch.ModPackage);
+        couch.WaitUntil(() => couch.Shell.Current is ErrorScreen e && e.What == Texts.Error("NotEnoughSpace").What);
+        couch.Box.Environment.Free = long.MaxValue;
+        couch.Choose(Texts.TryAgain);
         couch.WaitUntil(() => couch.Shell.Current is GameScreen g && g.Notice == Texts.InstalledNow);
         Assert.True(restored);
         Assert.Equal(before, FlowTests.Snapshot(couch.GamePath));
@@ -204,11 +214,17 @@ public class SearchTests
         File.WriteAllText(Path.Combine(couch.GamePath, "novo.pak"), "novo");
         couch.Box.Environment.OnlyRunning = "steam.exe";
         couch.Connect(2);
+        // E o arquivo do mod sumiu do computador: pede de novo e segue até abrir.
+        var kept = Path.Combine(couch.Downloads, "Mod (1).zip");
+        var away = Path.Combine(couch.GamePath, "..", "guardado.zip");
+        File.Move(kept, away);
+        foreach (var file in Directory.GetFiles(Path.Combine(couch.Box.StatePath, "dados", "downloads"))) File.Delete(file);
         couch.Choose(Texts.PlayCoop);
         couch.Expect<PadsScreen>();
         couch.Choose(Texts.OpenGame);
-        couch.Expect<GameScreen>();
-        Assert.Equal(2, couch.Started.Count);
+        couch.Expect<ManualDownloadScreen>();
+        File.Move(away, kept);
+        couch.WaitUntil(() => couch.Shell.Current is GameScreen && couch.Started.Count == 2);
         var folders = couch.Started.Select(s => Path.GetDirectoryName(s.FileName)!).ToList();
         Assert.Equal(["1", "2"], folders.Select(Path.GetFileName));
         Assert.All(folders, f => Assert.True(File.Exists(Path.Combine(f, "novo.pak"))));

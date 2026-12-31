@@ -108,7 +108,16 @@ public sealed class PadsScreen : Screen
         var screen = Shell.FindScreen();
         // Copiar os saves pode demorar.
         if (_copies || CoopService.SavesOf(_status.Recipe).Count > 0) Shell.Go(new ProgressScreen(Shell, Texts.ProgressOpening, null, _copies ? Texts.ProgressOpeningHint : null));
-        playing = _copies ? await Shell.Service.PlayCopiesAsync(_status!, Shell.ReadPads, _players, screen) : await Shell.Service.PlayAsync(_status!);
+        try
+        {
+            playing = _copies ? await Shell.Service.PlayCopiesAsync(_status!, Shell.ReadPads, _players, screen) : await Shell.Service.PlayAsync(_status!);
+        }
+        catch (ManualDownloadException ex)
+        {
+            // As pastas precisam ser montadas de novo e o mod mudou, ou o arquivo guardado sumiu.
+            Shell.Go(new ManualDownloadScreen(Shell, _status!, ex.Package, this, OpenAsync));
+            return;
+        }
 
         var turn = Shell.StartPlaying();
         // Em tela cheia, o launcher ficaria por cima de uma das cópias, ou de uma pergunta da Steam.

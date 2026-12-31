@@ -105,6 +105,61 @@ public sealed class GameCopiesTests : IDisposable
     }
 
     [Fact]
+    public void Pasta_de_um_jogador_apagada_a_mao_e_montada_de_novo()
+    {
+        var copies = Copies;
+        copies.Build(_packages);
+        Directory.Delete(copies.FolderOf(2), recursive: true);
+        Assert.False(copies.IsCurrent);
+        copies.Build(_packages);
+        Assert.True(copies.IsCurrent);
+    }
+
+    [Fact]
+    public void Duas_janelas_do_launcher_nao_mexem_ao_mesmo_tempo()
+    {
+        var copies = Copies;
+        var refused = 0;
+        copies.Build(_packages, new Now(() =>
+        {
+            Assert.Equal(InstallFailure.Busy, Assert.Throws<InstallException>(Copies.CleanUp).Failure);
+            Assert.Equal(InstallFailure.Busy, Assert.Throws<InstallException>(() => Copies.Build(_packages)).Failure);
+            refused++;
+        }));
+        Assert.Equal(2, refused);
+        Assert.True(copies.IsCurrent);
+    }
+
+    /// <summary>A marca de só leitura é do arquivo, e o link é o mesmo arquivo.</summary>
+    [Fact]
+    public void So_leitura_posto_depois_nao_impede_de_tirar_e_fica_no_original()
+    {
+        var copies = Copies;
+        copies.Build(_packages);
+        File.SetAttributes(_box.At("dados/grande.pak"), FileAttributes.ReadOnly);
+        copies.Build(_packages);
+        copies.Remove();
+        Assert.False(Directory.Exists(copies.Root));
+        Assert.True(File.GetAttributes(_box.At("dados/grande.pak")).HasFlag(FileAttributes.ReadOnly));
+    }
+
+    /// <summary>O launcher não impede o jogo de escrever num arquivo grande, mas percebe e avisa.</summary>
+    [Fact]
+    public void Jogo_que_escreve_num_arquivo_ligado_e_percebido()
+    {
+        var copies = Copies;
+        copies.Build(_packages);
+        Assert.False(copies.OriginalChanged);
+        File.AppendAllText(Path.Combine(copies.FolderOf(1), "dados", "grande.pak"), "x");
+        Assert.True(copies.OriginalChanged);
+    }
+
+    private sealed class Now(Action action) : IProgress<double>
+    {
+        public void Report(double value) => action();
+    }
+
+    [Fact]
     public void Falha_no_meio_nao_deixa_pasta_com_cara_de_pronta()
     {
         var copies = Copies;

@@ -54,6 +54,21 @@ public class CopySetupTests
         Assert.Throws<RecipeException>(() => Read(copies.ToJsonString()));
     }
 
+    /// <summary>Na pasta do jogo, a cópia de segurança seria a do jogo normal.</summary>
+    [Theory]
+    [InlineData("game", false)]
+    [InlineData("documents", false)]
+    [InlineData("steamCloud", false)]
+    [InlineData("roamingAppData", true)]
+    public void Save_protegido_tem_de_ser_o_da_copia(string root, bool valid)
+    {
+        var json = TestRecipes.Valid();
+        json["mode"] = "dual-instance";
+        json["launch"] = JsonNode.Parse($$"""{ "kind": "multiInstance", "inputIsolatedOn": "2026-12-30", "copies": {{Good}} }""");
+        json["prepare"] = JsonNode.Parse($$"""[{ "op": "backupPath", "root": "{{root}}", "path": "Jogo" }]""");
+        Assert.Equal(valid, Record.Exception(() => TestRecipes.Read(json)) is null);
+    }
+
     [Fact]
     public void So_vale_para_varias_copias() => Assert.Throws<RecipeException>(() => Read(Good, "steam"));
 

@@ -44,7 +44,7 @@ public sealed class PlanScreen : Screen
     {
         if (await Task.Run(() => Shell.Service.FindManual(_status.Recipe)) is { } manual)
         {
-            Shell.Go(new ManualDownloadScreen(Shell, _status, manual, InstallAsync));
+            Shell.Go(new ManualDownloadScreen(Shell, _status, manual, this, InstallAsync));
             return;
         }
 

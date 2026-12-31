@@ -66,6 +66,7 @@ public sealed class GameScreen : Screen
         { End: PlayEnd.NeverOpened } when Standalone => Texts.PlayProgramNeverOpened,
         _ when Standalone => null,
         { End: PlayEnd.NeverOpened } => Texts.PlayNeverOpened,
+        { OriginalChanged: true } => Texts.PlayOriginalChanged,
         { Mod: ModHealth.Broken } => Texts.PlayModBroken,
         { Mod: ModHealth.NotLoaded } => Texts.PlayModMissing,
         { End: PlayEnd.ClosedEarly } => Texts.PlayClosedEarly,

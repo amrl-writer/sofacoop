@@ -29,7 +29,7 @@ public static partial class InstanceArguments
         "player", "players", "device", "x", "y", "width", "height", "room", "photonAppId",
     };
 
-    /// <summary>Número de conta de mentira, para as cópias se verem como pessoas diferentes. Longe da faixa das contas de verdade.</summary>
+    /// <summary>Número de conta de mentira, para as cópias se verem como pessoas diferentes. Só o emulador dentro das cópias usa; nunca chega à Steam.</summary>
     private const long FirstSteamId = 76561198100000000;
 
     private static readonly HashSet<string> TextFields = new(StringComparer.Ordinal) { "player", "players", "room", "steamId" };

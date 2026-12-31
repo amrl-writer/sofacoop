@@ -197,6 +197,8 @@
   <data name="ProgressOpeningHint" xml:space="preserve"><value>Não mexa até todas aparecerem.</value></data>
   <data name="ManualTitle" xml:space="preserve"><value>Falta um clique seu</value></data>
   <data name="ManualWhy" xml:space="preserve"><value>O mod é de {0} e fica no Nexus Mods. O site só deixa baixar quem entra na própria conta. É grátis, e só na primeira vez.</value></data>
+  <data name="ManualOther" xml:space="preserve"><value>Chegou um arquivo deste mod, mas não é a versão que o SofaCoop conferiu. Na página, veja também Old files.</value></data>
+  <data name="PlayOriginalChanged" xml:space="preserve"><value>Os arquivos do jogo da Steam mudaram durante a partida. Se não foi uma atualização, abra as Propriedades do jogo na Steam e verifique a integridade dos arquivos.</value></data>
   <data name="ManualOpen" xml:space="preserve"><value>Abrir a página do mod</value></data>
   <data name="ManualStep1" xml:space="preserve"><value>1. Abra a página e entre na sua conta do Nexus.</value></data>
   <data name="ManualStep2" xml:space="preserve"><value>2. Em Files, escolha Manual download e depois Slow download.</value></data>

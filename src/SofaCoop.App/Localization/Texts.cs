@@ -163,6 +163,8 @@ public static class Texts
     public static string ProgressOpeningHint => Get();
     public static string ManualTitle => Get();
     public static string ManualWhy => Get();
+    public static string ManualOther => Get();
+    public static string PlayOriginalChanged => Get();
     public static string ManualOpen => Get();
     public static string ManualStep1 => Get();
     public static string ManualStep2 => Get();

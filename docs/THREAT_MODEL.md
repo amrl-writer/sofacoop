@@ -31,7 +31,7 @@
 | 21 | Joy-Con de outra pessoa entrar sozinho | Novo só com a tela aberta e SYNC; conhecido só pelo endereço dele | `JoyConTests` | Testado com controle falso |
 | 22 | Cópia do jogo aberta sem isolamento, com o aparelho de um mexendo na tela do outro | Pergunta a cada cópia, e tudo fecha sem um sim completo (ADR 0018) | `IsolationTests` | Testado com programa falso |
 | 23 | DLL de isolamento trocada ou adulterada | Compilada no nosso CI de um commit fixo, embutida no programa; na pasta do jogo só durante a partida | `IsolationTests` | Parcial: a DLL na pasta não é travada |
-| 24 | Receita usando a pasta por pessoa para mexer no jogo de verdade ou em outra pasta | Links apagados antes de gravar; só configuração, por `SafeRelativePath`; campos de lista fechada (ADR 0019) | `GameCopiesTests`, `CopySetupTests` | Testado, também no Dark Souls III |
+| 24 | Receita usando a pasta por pessoa para mexer no jogo de verdade ou em outra pasta | Links apagados antes de gravar; jogo da Steam conferido depois da partida, porque o próprio jogo pode escrever num link; só configuração, por `SafeRelativePath`; campos de lista fechada (ADR 0019) | `GameCopiesTests`, `CopySetupTests` | Testado, também no Dark Souls III |
 | 25 | Trava de outro programa ser solta | Só no processo que o launcher abriu, e só com o nome da receita | `SteamTests` | Testado |
 
 **Risco aceito:** entre conferir que não há link e gravar, outro programa da mesma pessoa poderia criar um. Quem já roda com os poderes dela não ganha nada com isso.

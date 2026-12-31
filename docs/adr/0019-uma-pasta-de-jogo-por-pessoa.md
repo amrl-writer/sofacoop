@@ -25,7 +25,7 @@ As pastas são descartáveis. São montadas ao lado e só depois trocadas de lug
 ## Segurança
 
 - `steam_api*` e `steamclient*` só podem ser trocados nessas pastas. No jogo da pessoa continua proibido, e o executável não pode ser trocado em lugar nenhum. O DRM não é tocado: ele confere a posse com a Steam de verdade, que precisa estar aberta e com a conta que tem o jogo.
-- Os textos aceitam só `{player}`, `{players}`, `{room}` e `{steamId}`. Este é um número inventado, `76561198100000000` mais o jogador. A senha da sala é sorteada a cada partida.
+- Os textos aceitam só `{player}`, `{players}`, `{room}` e `{steamId}`. Este é `76561198100000000` mais o jogador: um número de mentira, que só o emulador dentro das cópias usa e que nunca chega à Steam. A senha da sala é sorteada a cada partida.
 - Junction ou link dentro do jogo é recusado. Disco sem link físico também, com mensagem.
 
 ## Pacotes
@@ -51,6 +51,8 @@ Tecla, clique e mouse foram medidos no mesmo dia, com a mesma DLL e o mesmo cód
 
 ## Limites
 
+- O launcher nunca escreve num link, mas o jogo e o mod poderiam: um arquivo grande é o mesmo nas duas pastas, e mudaria o da Steam. O Dark Souls III não faz isso. O launcher confere o jogo da Steam depois de cada partida e, se mudou, avisa para verificar a integridade.
+- No Nexus só vale a versão conferida. Se a pessoa baixar outra, a tela avisa.
 - Na primeira partida o Windows pergunta se libera a rede para o jogo. Pode cancelar: a sessão de coop funcionou com ela bloqueada. O launcher não responde nem cria regra, porque isso exige administrador e é escolha da pessoa.
 - Mudança feita nos gráficos dentro do jogo se perde: o arquivo é reescrito a cada partida.
 - Jogo que acha a pasta de saves sem passar por essas variáveis não pode usar isto.

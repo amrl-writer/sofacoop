@@ -60,6 +60,9 @@ public static partial class RecipeReader
         {
             if (r.Launch.Kind != LaunchKind.MultiInstance) yield return "launch.copies só vale para multiInstance";
             foreach (var problem in copies.FindProblems()) yield return problem;
+            // Nas outras, a cópia de segurança seria a do jogo normal, e o save do coop ficaria sem nenhuma.
+            if (r.Prepare.Concat(r.Packages.SelectMany(p => p.Install)).OfType<BackupPathOperation>().Any(b => b.Root is not (BackupRoot.RoamingAppData or BackupRoot.LocalAppData or BackupRoot.LocalLowAppData)))
+                yield return "com copies, backupPath só vale para as pastas AppData";
         }
 
         if (r.Launch.Kind == LaunchKind.MultiInstance && (r.Mode != CoopMode.DualInstance || r.Players.Max > InstanceLayout.MaxInstances))
