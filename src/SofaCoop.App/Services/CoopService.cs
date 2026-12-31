@@ -285,7 +285,7 @@ public sealed class CoopService
         try
         {
             var returned = InstallerFor(game, recipe).EndSession(SavesOf(recipe), everything);
-            if (returned > 0) Log.Write($"{recipe.Id}: {returned} saves apagados pelo jogo voltaram");
+            if (returned > 0) Log.Write($"{recipe.Id}: {returned} arquivos de save voltaram");
             return returned;
         }
         catch (Exception ex) when (ex is InstallException or UnsafePathException)

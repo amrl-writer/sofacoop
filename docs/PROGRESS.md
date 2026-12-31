@@ -55,8 +55,8 @@
 - **Dark Souls III pelo programa** (2026-12-30, ADR 0019), pelo mesmo código da tela, com controles simulados: baixar, montar, abrir, isolar, dividir a tela lado a lado e empilhada, escrever o nome só com o controle, saves separados com cópia antes da partida, sessão de coop com senha sorteada, fechar e desfazer. O jogo da Steam ficou igual (89 arquivos, lidos um a um). Aberto de novo depois das correções da revisão: janelas no lugar e sem borda.
 
 - **Teste automático antes da primeira partida** (2026-12-30, ADR 0020), pelo mesmo código da tela, neste PC:
-  - PEAK: o mod se testou no jogo real e o launcher aprovou em 153 s, da abertura ao fechamento.
-  - Dark Souls III: aprovado três vezes seguidas com o método final. Em cada uma, 12 apertos: de 40 a 42 pontos mudaram na tela de quem apertou e nenhum na do outro.
+  - PEAK: o mod se testou no jogo real e o launcher aprovou nas duas rodadas (153 s e 89 s, da abertura ao fechamento). O PEAK deixa seis arquivos de teste do mod na pasta de saves.
+  - Dark Souls III: aprovado três vezes com o método final, em até 2min45. Em cada uma, 12 apertos: de 40 a 42 pontos mudaram na tela de quem apertou e nenhum na do outro.
   - **Prova contrária**, no Dark Souls III: com as duas cópias ligadas de propósito ao controle 1, as duas telas mudaram (40 e 42), o launcher reprovou e desinstalou.
   - Nos dois jogos, a pasta da Steam ficou igual depois de desfazer, e os saves também.
   - O próprio teste revelou três defeitos, corrigidos: desfazer logo depois de fechar falhava porque o Windows ainda segurava a pasta; item de menu que pisca parecia vazamento; e a abertura podia comer um botão e levar o teste a "sair do jogo".
