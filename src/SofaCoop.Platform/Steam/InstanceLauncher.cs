@@ -110,6 +110,7 @@ public static class InstanceLauncher
         var opened = new List<Process>();
         var areas = copies.Select(c => c.Area).OfType<ScreenArea>().ToList();
         Backdrop? backdrop = null;
+        var placing = new Task<nint>?[copies.Count];
         try
         {
             foreach (var copy in copies)
@@ -154,11 +155,14 @@ public static class InstanceLauncher
 
         void Place()
         {
-            foreach (var (process, copy) in opened.Zip(copies))
+            for (var i = 0; i < opened.Count; i++)
             {
-                if (copy.Area is not { } area || WindowPlacer.Place(process, InstanceLayout.Fit(area, copy.Aspect)) is not (not 0 and var window)) continue;
+                // Um jogo carregando demora a responder. Espera por ele fora daqui, para um jogo travado não prender o launcher.
+                if (copies[i].Area is not { } area || placing[i] is { IsCompleted: false }) continue;
                 // Só agora, para não esconder o aviso de que o jogo está abrindo. As próximas janelas nascem por cima.
-                backdrop ??= new Backdrop(Backdrop.Around(areas), window);
+                if (placing[i] is { IsCompletedSuccessfully: true, Result: not 0 and var window }) backdrop ??= new Backdrop(Backdrop.Around(areas), window);
+                var (id, place) = (opened[i].Id, InstanceLayout.Fit(area, copies[i].Aspect));
+                placing[i] = Task.Run(() => WindowPlacer.Place(id, place));
             }
         }
 

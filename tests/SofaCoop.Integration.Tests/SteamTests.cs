@@ -206,6 +206,40 @@ public sealed class SteamTests : IDisposable
         Assert.False(NamedLock.Release(0, name));
     }
 
+    /// <summary>Mudar uma janela espera ela responder. Um jogo travado não pode prender o launcher.</summary>
+    [Fact]
+    public async Task Janela_travada_nao_prende_a_abertura()
+    {
+        // Fora da tela, sem tirar o foco de ninguém, e nunca responde.
+        const string Script = """
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -Namespace T -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("kernel32.dll")] public static extern void Sleep(int ms);'
+            $f = New-Object Windows.Forms.Form -Property @{ StartPosition = 'Manual'; Left = -20000; Top = -20000 }
+            [void][T.W]::ShowWindow($f.Handle, 4)
+            # Start-Sleep continuaria respondendo às mensagens da janela.
+            [T.W]::Sleep(90000)
+            """;
+        var start = new System.Diagnostics.ProcessStartInfo("powershell.exe", ["-NoProfile", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(Script))]) { UseShellExecute = false, CreateNoWindow = true };
+        var copy = new GameCopy(start, new Core.Launch.PlayerDevice(Core.Launch.PlayerDevice.Keyboard, null)) { Executable = "powershell.exe", Area = new(-20000, -20000, 300, 200) };
+        System.Diagnostics.Process? opened = null;
+        try
+        {
+            var opening = Task.Run(() => InstanceLauncher.OpenAsync([copy], p =>
+            {
+                opened = System.Diagnostics.Process.GetProcessById(p.Id);
+                return Task.FromResult<string?>(null);
+            }, TimeSpan.FromSeconds(40), TimeSpan.Zero, TimeSpan.FromSeconds(1)));
+            await opening.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+            opened!.Refresh();
+            Assert.NotEqual(0, opened.MainWindowHandle);
+        }
+        finally
+        {
+            opened?.Kill();
+            opened?.Dispose();
+        }
+    }
+
     /// <summary>O iniciador do mod abre o jogo e fecha: quem conta é o jogo, e o da pasta certa.</summary>
     [Fact]
     public async Task Jogo_aberto_pelo_iniciador_do_mod_e_encontrado()

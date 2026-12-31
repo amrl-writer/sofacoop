@@ -15,26 +15,26 @@ internal static partial class WindowPlacer
     private const uint NoActivate = 0x10;
     private const uint FrameChanged = 0x20;
     private const uint Async = 0x4000;
-    private const uint AbortIfHung = 2;
 
-    /// <summary>Chamar várias vezes enquanto o jogo abre: ele ainda muda o próprio tamanho.</summary>
+    /// <summary>
+    /// Chamar várias vezes enquanto o jogo abre: ele ainda muda o próprio tamanho.
+    /// Mudar o estilo espera a janela responder, sem prazo: quem chama não pode esperar por isto.
+    /// </summary>
     /// <returns>A janela, ou zero enquanto ela não existe.</returns>
-    public static nint Place(Process copy, ScreenArea area)
+    public static nint Place(int processId, ScreenArea area)
     {
         nint window;
         try
         {
-            copy.Refresh();
+            using var copy = Process.GetProcessById(processId);
             window = copy.MainWindowHandle;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
             return 0;
         }
 
         if (window == 0 || !GetWindowRect(window, out var now)) return 0;
-        // Mudar o estilo espera a janela responder, sem prazo. Jogo travado ao abrir prenderia o launcher.
-        if (SendMessageTimeout(window, 0, 0, 0, AbortIfHung, 200, out _) == 0) return 0;
         var style = (uint)GetWindowLong(window, StyleIndex);
         var bare = (style & ~Border) | Popup;
         if (style == bare && now == new Rect(area.X, area.Y, area.X + area.Width, area.Y + area.Height)) return window;
@@ -50,10 +50,6 @@ internal static partial class WindowPlacer
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetWindowRect(nint window, out Rect rect);
-
-    [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial nint SendMessageTimeout(nint window, uint message, nint w, nint l, uint flags, uint milliseconds, out nint result);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

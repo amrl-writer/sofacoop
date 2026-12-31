@@ -51,7 +51,7 @@
   - O botão de sair do jogo fica apagado durante a sessão. É preciso desfazê-la antes, com o Rusted Pendant.
   - **Não testado:** a peça de isolamento do programa (ADR 0018) dentro do Dark Souls III, controles de verdade, tela cheia, chefe, fogueira seguinte, sessão longa e mais de 2 jogadores.
 
-- **Dark Souls III pelo programa** (2026-12-30, ADR 0019), pelo mesmo código da tela, com controles simulados: baixar, montar, abrir, isolar, dividir a tela lado a lado e empilhada, escrever o nome só com o controle, saves separados com cópia antes da partida, sessão de coop com senha sorteada, fechar e desfazer. O jogo da Steam ficou igual (89 arquivos).
+- **Dark Souls III pelo programa** (2026-12-30, ADR 0019), pelo mesmo código da tela, com controles simulados: baixar, montar, abrir, isolar, dividir a tela lado a lado e empilhada, escrever o nome só com o controle, saves separados com cópia antes da partida, sessão de coop com senha sorteada, fechar e desfazer. O jogo da Steam ficou igual (89 arquivos, lidos um a um). Aberto de novo depois das correções da revisão: janelas no lugar e sem borda.
 
 ## Não testado
 - Dark Souls III: a tela do launcher usada até o fim no jogo real, controles de verdade, tecla e mouse nas pastas novas, partida longa, chefe, e se o aviso do firewall some na segunda vez.
