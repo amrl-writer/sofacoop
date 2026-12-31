@@ -81,6 +81,19 @@ public sealed class GameCopiesTests : IDisposable
         Assert.Equal(_before, _box.Snapshot());
     }
 
+    /// <summary>O jogo abre em outra pasta: um caminho relativo o faria ignorar a configuração e brigar pela tela cheia.</summary>
+    [Fact]
+    public void Pasta_de_dados_relativa_chega_inteira_ao_jogo()
+    {
+        var relative = Path.GetRelativePath(Environment.CurrentDirectory, Users);
+        Assert.SkipWhen(Path.IsPathRooted(relative), "pasta temporária em outro disco");
+        var copies = new GameCopies(_recipe, new InstalledGame(999, _box.GamePath, "1", true), relative, _box.Environment);
+        copies.Build(_packages);
+        var start = copies.Prepare(new InstanceContext(1, 2, "kbm", default, "sala", null));
+        Assert.Equal(Copies.UserOf(1), start.Environment["USERPROFILE"]);
+        Assert.StartsWith(Users, start.Environment["APPDATA"], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Jogo_atualizado_ou_mod_mexido_pede_para_montar_de_novo()
     {

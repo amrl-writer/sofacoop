@@ -41,7 +41,7 @@ public static partial class InstanceArguments
     public static string ExpandText(string text, InstanceContext context) => FieldPattern().Replace(text, match => Value(match.Groups[1].Value, context));
 
     public static bool IsValid(string argument) =>
-        argument.Length is > 0 and <= 200
+        argument is { Length: > 0 and <= 200 }
         && !argument.Any(char.IsControl)
         && FieldPattern().Matches(argument).All(m => Fields.Contains(m.Groups[1].Value))
         && ShapePattern().IsMatch(argument)
@@ -83,7 +83,7 @@ public static partial class InstanceArguments
     /// Opções de janela da Unity, opções do mod e valores simples. Fica de fora tudo que faria outro
     /// programa executar código ou gravar arquivo, como -c e -logFile. Mod novo exige mudar aqui.
     /// </summary>
-    [GeneratedRegex("^(-popupwindow|-screen-(fullscreen|width|height)|--split-[a-z]+(=[^\\\\/:]*)?|[0-9]{1,5}|\\{[A-Za-z]+\\})\\z")]
+    [GeneratedRegex("^(-popupwindow|-screen-(fullscreen|width|height)|-splitscreen-autotest|-players|-airport-only|--split-[a-z]+(=[^\\\\/:]*)?|[0-9]{1,5}|\\{[A-Za-z]+\\})\\z")]
     private static partial Regex ShapePattern();
 
     [GeneratedRegex("\\{([A-Za-z]+)\\}")] private static partial Regex FieldPattern();

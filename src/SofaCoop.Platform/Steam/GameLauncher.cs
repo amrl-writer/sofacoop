@@ -41,7 +41,8 @@ public sealed class LaunchException(LaunchFailure failure, string? reason = null
 public static class GameLauncher
 {
     /// <summary>Argumentos vão em lista, nunca concatenados, e nada passa por um shell.</summary>
-    public static ProcessStartInfo Prepare(Recipe recipe, GameFolder game, InstallRecord record, string? steamFolder)
+    /// <param name="extra">Argumentos do jogo, só quando quem abre é a Steam.</param>
+    public static ProcessStartInfo Prepare(Recipe recipe, GameFolder game, InstallRecord record, string? steamFolder, IReadOnlyList<string>? extra = null)
     {
         if (recipe.Launch.Kind == LaunchKind.Steam)
         {
@@ -49,7 +50,7 @@ public static class GameLauncher
             if (!File.Exists(steam)) throw new LaunchException(LaunchFailure.SteamNotFound);
             // Sem a DLL do mod, o jogo abriria normal, sem coop e sem aviso.
             if (!record.Files.All(f => File.Exists(Path.Combine(game.Root, f.Path)))) throw new LaunchException(LaunchFailure.LauncherMissing);
-            return new ProcessStartInfo(steam, ["-applaunch", recipe.Game.SteamAppId.ToString(CultureInfo.InvariantCulture)]) { UseShellExecute = false };
+            return new ProcessStartInfo(steam, ["-applaunch", recipe.Game.SteamAppId.ToString(CultureInfo.InvariantCulture), .. extra ?? []]) { UseShellExecute = false };
         }
 
         var relative = recipe.Launch.Path!;
@@ -80,6 +81,19 @@ public static class GameLauncher
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path + ".tmp", updated);
         File.Move(path + ".tmp", path, overwrite: true);
+    }
+
+    /// <summary>Encerra o jogo deste caminho exato. Só para o teste automático, que confere antes que ele estava fechado.</summary>
+    public static void Close(string executable)
+    {
+        while (InstanceLauncher.FindRunning(executable) is { } game)
+        {
+            using (game)
+            {
+                InstanceLauncher.TryKill(game);
+                if (!game.WaitForExit(TimeSpan.FromSeconds(10))) return;
+            }
+        }
     }
 
     public static void Start(ProcessStartInfo info)

@@ -33,6 +33,13 @@
   <data name="RestoredClean" xml:space="preserve"><value>O jogo voltou ao original.</value></data>
   <data name="RestoredKept" xml:space="preserve"><value>Feito. {0} arquivo(s) que você preferiu manter ficaram onde estavam.</value></data>
   <data name="RestoredAside" xml:space="preserve"><value>Feito. {0} arquivo(s) alterado(s) ficaram guardados. Para ver, abra a pasta do SofaCoop em Configurações.</value></data>
+  <data name="SelfTestTitle" xml:space="preserve"><value>Testando o coop neste computador</value></data>
+  <data name="SelfTestHint" xml:space="preserve"><value>O jogo abre e os botões são apertados sozinhos. Leva alguns minutos. Se a Steam ou o Windows perguntar algo, responda; fora isso, não mexa.</value></data>
+  <data name="SelfTestPassed" xml:space="preserve"><value>Pronto. O teste com controles simulados passou: cada um só mexe no próprio jogador.</value></data>
+  <data name="SelfTestLeaked" xml:space="preserve"><value>O teste reprovou: o controle de um mexeu na tela do outro. O SofaCoop desfez a instalação.</value></data>
+  <data name="SelfTestModFailed" xml:space="preserve"><value>O teste reprovou: o mod não funcionou neste computador. O SofaCoop desfez a instalação.</value></data>
+  <data name="SelfTestUnclear" xml:space="preserve"><value>O teste não conseguiu confirmar o coop aqui. Dá para jogar, mas confira se cada controle só mexe na própria tela.</value></data>
+  <data name="ExperimentalTested" xml:space="preserve"><value>Testado neste computador pelo SofaCoop. Falta alguém confirmar uma partida inteira.</value></data>
   <data name="InstalledNow" xml:space="preserve"><value>Pronto. Está instalado.</value></data>
   <data name="PlanTitle" xml:space="preserve"><value>O que vai ser feito</value></data>
   <data name="PlanDownload" xml:space="preserve"><value>Baixar da origem</value></data>

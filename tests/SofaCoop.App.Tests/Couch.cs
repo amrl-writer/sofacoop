@@ -13,6 +13,7 @@ using SofaCoop.App.Views;
 using SofaCoop.Core;
 using SofaCoop.Core.Games;
 using SofaCoop.Core.JoyCons;
+using SofaCoop.Core.Launch;
 using SofaCoop.Core.Recipes;
 using SofaCoop.Integration.Tests;
 using SofaCoop.Platform.Files;
@@ -36,7 +37,7 @@ internal sealed class Couch : IDisposable
     private readonly string _steam;
     private TimeSpan _now = TimeSpan.FromSeconds(1);
 
-    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "", string launch = """{ "kind": "steam" }""", string mode = "native-splitscreen", string source = "\"thunderstore\", \"ref\": \"AutorDoMod/Tela_Dividida_Local/1.0.0\"", int maxPlayers = 4)
+    public Couch(Func<HttpRequestMessage, byte[]?>? internet = null, bool gameInSteam = true, string build = "100", string extraRecipeField = "", string launch = """{ "kind": "steam" }""", string mode = "native-splitscreen", string source = "\"thunderstore\", \"ref\": \"AutorDoMod/Tela_Dividida_Local/1.0.0\"", int maxPlayers = 4, TimeSpan? modTest = null)
     {
         _steam = Path.Combine(Box.StatePath, "Steam");
         Box.Environment.UserFolder = Box.UserPath;
@@ -95,6 +96,17 @@ internal sealed class Couch : IDisposable
             InstallPadDriver = file => InstallDriver(file),
             Start = Started.Add,
             Watch = (_, _) => GameEnd.Task.IsCompleted ? NextGame().Task : GameEnd.Task,
+            TestCopies = (copies, _, _) =>
+            {
+                Tested.AddRange(copies.Select(c => c.Start));
+                return TestCopies(copies);
+            },
+            ModTestTimeout = modTest ?? TimeSpan.FromMinutes(1),
+            Close = path =>
+            {
+                Closed.Add(path);
+                GameEnd.SetResult(PlayEnd.Closed);
+            },
             StartCopies = (copies, _) =>
             {
                 Started.AddRange(copies.Select(c => c.Start));
@@ -144,6 +156,15 @@ internal sealed class Couch : IDisposable
     public Shell Shell { get; private set; }
     public ShellWindow Window { get; private set; }
     public List<ProcessStartInfo> Started { get; } = [];
+
+    /// <summary>As cópias que o teste automático abriu.</summary>
+    public List<ProcessStartInfo> Tested { get; } = [];
+
+    /// <summary>O que o teste automático acha nas cópias.</summary>
+    public Func<IReadOnlyList<GameCopy>, Task<SelfTestEnd>> TestCopies { get; set; } = _ => Task.FromResult(SelfTestEnd.Passed);
+
+    /// <summary>Jogos que o launcher teve de encerrar.</summary>
+    public List<string> Closed { get; } = [];
     public string? Clipboard { get; set; }
     public string GamePath => Path.Combine(_steam, "steamapps", "common", "Jogo");
 

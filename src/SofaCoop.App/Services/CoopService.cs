@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using SofaCoop.Core;
 using SofaCoop.Core.Games;
@@ -49,6 +50,14 @@ public sealed record CoopServiceOptions(string DataFolder)
     public InstallEnvironment Environment { get; init; } = new();
     public Action<ProcessStartInfo> Start { get; init; } = GameLauncher.Start;
     public Func<IReadOnlyList<GameCopy>, Func<IReadOnlyList<PadState>>, Task<Task>> StartCopies { get; init; } = InstanceLauncher.StartAsync;
+
+    public Func<IReadOnlyList<GameCopy>, SelfTest, Action<string>, Task<SelfTestEnd>> TestCopies { get; init; } = InstanceLauncher.TestAsync;
+
+    /// <summary>Encerra o jogo que o teste automático abriu e que não fechou sozinho.</summary>
+    public Action<string> Close { get; init; } = GameLauncher.Close;
+
+    /// <summary>Quanto o teste que vem no mod pode demorar.</summary>
+    public TimeSpan ModTestTimeout { get; init; } = TimeSpan.FromMinutes(10);
 
     /// <summary>Só o programa de verdade mexe com o Bluetooth.</summary>
     public Func<CoopService, IJoyConHub> JoyCons { get; init; } = _ => new NoJoyCons();
@@ -245,7 +254,7 @@ public sealed class CoopService
     private string UsersFolder => Path.Combine(_options.DataFolder, "jogadores");
 
     /// <summary>Nulo quando o mod vai na própria pasta do jogo.</summary>
-    private GameCopies? CopiesOf(Recipe recipe, InstalledGame game) => recipe.Launch.Copies is null ? null : new GameCopies(recipe, game, UsersFolder, _options.Environment);
+    private GameCopies? CopiesOf(Recipe recipe, InstalledGame game, string? users = null) => recipe.Launch.Copies is null ? null : new GameCopies(recipe, game, users ?? UsersFolder, _options.Environment);
 
     /// <summary>O jogo, ou qualquer cópia dele.</summary>
     private bool IsRunning(Recipe recipe, InstalledGame game) =>
@@ -271,11 +280,11 @@ public sealed class CoopService
         Log.Write($"{status.Recipe.Id}: saves guardados antes de abrir; de volta da partida anterior {returned}");
     }
 
-    private int ReturnSaves(Recipe recipe, InstalledGame game)
+    private int ReturnSaves(Recipe recipe, InstalledGame game, bool everything = false)
     {
         try
         {
-            var returned = InstallerFor(game, recipe).EndSession(SavesOf(recipe));
+            var returned = InstallerFor(game, recipe).EndSession(SavesOf(recipe), everything);
             if (returned > 0) Log.Write($"{recipe.Id}: {returned} saves apagados pelo jogo voltaram");
             return returned;
         }
@@ -386,6 +395,19 @@ public sealed class CoopService
     /// <returns>Uma tarefa que termina quando o jogo fechar, ou quando ele não abrir no prazo.</returns>
     public async Task<Task<PlayResult>> PlayAsync(GameStatus status)
     {
+        var (executable, started) = await OpenAsync(status).ConfigureAwait(true);
+        return Follow();
+
+        Task<PlayResult> Follow()
+        {
+            var program = status.Recipe.Mode == CoopMode.Standalone;
+            var end = _options.Watch(() => _options.Environment.IsRunning(executable), program ? ProgramTimeout : SteamTimeout);
+            return FinishAsync(status, end, started, program ? null : Follow);
+        }
+    }
+
+    private async Task<(string Executable, DateTime Started)> OpenAsync(GameStatus status, IReadOnlyList<string>? extra = null)
+    {
         var executable = new GameFolder(status.Game!.Folder).Resolve(status.Recipe.Game.Executable);
         if (_options.Environment.IsRunning(executable)) throw new LaunchException(LaunchFailure.AlreadyOpen);
         if (status.Recipe.Launch.Kind == LaunchKind.Steam)
@@ -395,7 +417,7 @@ public sealed class CoopService
             if (IsSteamOpen() && !_options.Environment.IsSteamSignedIn) EnsureSteamIsOpen();
         }
 
-        var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder);
+        var info = GameLauncher.Prepare(status.Recipe, new GameFolder(status.Game!.Folder), status.Installed!, _options.Steam.SteamFolder, extra);
         if (status.Recipe.Launch.Layout is { } setting && Settings.Layouts.TryGetValue(status.Recipe.Id, out var layout))
         {
             try
@@ -413,14 +435,131 @@ public sealed class CoopService
         Log.Write($"{status.Recipe.Id}: abrindo {Path.GetFileName(info.FileName)}");
         var started = DateTime.UtcNow;
         _options.Start(info);
-        return Follow();
+        return (executable, started);
+    }
 
-        Task<PlayResult> Follow()
+    /// <summary>O que o teste automático achou neste computador, com esta versão do jogo, do mod e do launcher. Nulo se não rodou.</summary>
+    public SelfTestEnd? FindSelfTest(GameStatus status) =>
+        Settings.SelfTests.GetValueOrDefault(status.Recipe.Id) is { } saved && saved.Split(' ') is [var end, var tested] && tested == DescribeTested(status) && Enum.TryParse<SelfTestEnd>(end, out var result) ? result : null;
+
+    /// <summary>Há um teste para rodar antes de jogar.</summary>
+    public bool NeedsSelfTest(GameStatus status) => status is { Recipe.Launch.SelfTest: not null, Installed: not null, Game: not null } && !_couldNotTest.Contains(status.Recipe.Id) && FindSelfTest(status) is null;
+
+    /// <summary>O jogo não abriu no teste. Até o launcher fechar, a pessoa pode tentar jogar direto.</summary>
+    private readonly HashSet<string> _couldNotTest = [];
+
+    private static string DescribeTested(GameStatus status)
+    {
+        var (recipe, test) = (status.Recipe, status.Recipe.Launch.SelfTest);
+        // Jogo em pasta apontada à mão não tem número de versão.
+        var executable = new FileInfo(new GameFolder(status.Game!.Folder).Resolve(recipe.Game.Executable));
+        var parts = recipe.Packages.Select(p => p.Sha256).Concat(test is null ? [] : test.Arguments.Concat(test.Expect).Concat(test.Probe.Select(b => b.ToString())).Append($"{test.Wake}"));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{Version}|{status.Game!.Build}|{(executable.Exists ? executable.LastWriteTimeUtc.Ticks : 0)}|{string.Join('|', parts)}")));
+    }
+
+    /// <summary>Abre o jogo, testa o coop sem ninguém mexer, fecha e, se reprovou, volta ao original (ADR 0020).</summary>
+    /// <returns>Nulo quando o jogo não abriu no prazo: não diz nada sobre o mod.</returns>
+    public async Task<SelfTestEnd?> SelfTestAsync(GameStatus status, ScreenArea screen)
+    {
+        var recipe = status.Recipe;
+        Log.Write($"{recipe.Id}: teste automático");
+        var end = recipe.Launch.Kind == LaunchKind.MultiInstance ? await TestCopiesAsync(status, screen).ConfigureAwait(true) : await TestModAsync(status).ConfigureAwait(true);
+        Log.Write($"{recipe.Id}: teste automático terminou em {end?.ToString() ?? "não abriu"}");
+        if (end is null)
         {
-            var program = status.Recipe.Mode == CoopMode.Standalone;
-            var end = _options.Watch(() => _options.Environment.IsRunning(executable), program ? ProgramTimeout : SteamTimeout);
-            return FinishAsync(status, end, started, program ? null : Follow);
+            _couldNotTest.Add(recipe.Id);
+            return null;
         }
+
+        if (end is SelfTestEnd.Passed or SelfTestEnd.Unclear) Settings.SelfTests[recipe.Id] = $"{end} {DescribeTested(status)}";
+        else
+        {
+            Settings.SelfTests.Remove(recipe.Id);
+            if (end != SelfTestEnd.GameChanged) await RestoreAsync(status, RestoreMode.SetAsideChanged).ConfigureAwait(true);
+        }
+
+        SaveSettings();
+        return end;
+    }
+
+    private async Task<SelfTestEnd?> TestCopiesAsync(GameStatus status, ScreenArea screen)
+    {
+        // Pastas de usuário só do teste: ele aperta botões sem saber o que há na tela, e não pode chegar perto de um save.
+        var users = Path.Combine(_options.DataFolder, "teste");
+        await Task.Run(() => DeleteTestUsers(users)).ConfigureAwait(false);
+        try
+        {
+            var pads = Enumerable.Range(0, status.Recipe.Players.Min).Select(i => new PadState(i, PadButtons.None, 0, 0)).ToList();
+            var copies = await PrepareCopiesAsync(status, InstanceArguments.AssignDevices(pads, pads.Count), screen, users).ConfigureAwait(false);
+            CopiesOpen = true;
+            var end = await _options.TestCopies(copies, status.Recipe.Launch.SelfTest!, Log.Write).ConfigureAwait(false);
+            if (!await Task.Run(() => OriginalChanged(status)).ConfigureAwait(false)) return end;
+            Log.Write($"{status.Recipe.Id}: o jogo da Steam mudou durante o teste");
+            return end == SelfTestEnd.Leaked ? end : SelfTestEnd.GameChanged;
+        }
+        finally
+        {
+            CopiesOpen = false;
+            DeleteTestUsers(users);
+        }
+    }
+
+    private void DeleteTestUsers(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A placa de vídeo ainda segura o cache dela. O próximo teste apaga.
+            Log.Write($"a pasta do teste ficou ({ex.GetType().Name})");
+        }
+    }
+
+    private async Task<SelfTestEnd?> TestModAsync(GameStatus status)
+    {
+        var test = status.Recipe.Launch.SelfTest!;
+        var (executable, started) = await OpenAsync(status, test.Arguments).ConfigureAwait(false);
+        var watching = _options.Watch(() => _options.Environment.IsRunning(executable), SteamTimeout);
+        try
+        {
+            if (await watching.WaitAsync(_options.ModTestTimeout).ConfigureAwait(false) == PlayEnd.NeverOpened) return null;
+        }
+        catch (TimeoutException)
+        {
+            Log.Write($"{status.Recipe.Id}: o teste do mod não terminou no prazo");
+            await Task.Run(() => _options.Close(executable)).ConfigureAwait(false);
+            try
+            {
+                await watching.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // Não deu para encerrar: só a pessoa fecha. Os saves ficam guardados até lá.
+                throw new LaunchException(LaunchFailure.AlreadyOpen);
+            }
+        }
+
+        // Este teste usa o save de verdade. Ninguém jogou, então o de antes volta inteiro.
+        await Task.Run(() => ReturnSaves(status.Recipe, status.Game!, everything: true)).ConfigureAwait(false);
+        // O carregador escreve assim que o jogo abre. Sem registro novo, ele não carregou.
+        if (FindModLog(status) is not { } path || !File.Exists(path) || File.GetLastWriteTimeUtc(path) < started) return SelfTestEnd.ModFailed;
+        List<string> lines;
+        try
+        {
+            lines = [.. ReadShared(path)];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SelfTestEnd.Unclear;
+        }
+
+        var missing = test.Expect.Where(e => !lines.Any(l => l.Contains(e, StringComparison.Ordinal))).ToList();
+        foreach (var text in missing) Log.Write($"{status.Recipe.Id}: o teste do mod não disse \"{text}\"");
+        if (missing.Count == 0) return SelfTestEnd.Passed;
+        // O último texto é o do fim do teste. Sem ele, o jogo foi fechado antes ou demorou: não é culpa do mod.
+        return !missing.Contains(test.Expect[^1]) || ModLog.Check(lines) == ModHealth.Broken ? SelfTestEnd.ModFailed : SelfTestEnd.Unclear;
     }
 
     private async Task<PlayResult> FinishAsync(GameStatus status, Task<PlayEnd> end, DateTime started, Func<Task<PlayResult>>? keepWaiting = null)
@@ -449,47 +588,30 @@ public sealed class CoopService
 
     private ModHealth CheckMod(GameStatus status, DateTime started)
     {
-        foreach (var name in ModLogs)
+        if (FindModLog(status) is not { } path) return ModHealth.Unknown;
+        try
         {
-            var folder = name[..(name.IndexOf('/', StringComparison.Ordinal) + 1)];
-            if (!status.Installed!.Files.Any(f => f.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))) continue;
-            var path = Path.Combine(CopiesOf(status.Recipe, status.Game!)?.FolderOf(1) ?? status.Game!.Folder, name);
-            try
-            {
-                // Registro de uma partida antiga não conta.
-                return !File.Exists(path) || File.GetLastWriteTimeUtc(path) < started ? ModHealth.NotLoaded : ModLog.Check(ReadShared(path));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return ModHealth.Unknown;
-            }
+            // Registro de uma partida antiga não conta.
+            return !File.Exists(path) || File.GetLastWriteTimeUtc(path) < started ? ModHealth.NotLoaded : ModLog.Check(ReadShared(path));
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ModHealth.Unknown;
+        }
+    }
 
-        return ModHealth.Unknown;
+    /// <summary>Onde o carregador que esta receita instalou escreve. Nulo quando ela não instala nenhum.</summary>
+    private string? FindModLog(GameStatus status)
+    {
+        var name = Array.Find(ModLogs, n => status.Installed!.Files.Any(f => f.Path.StartsWith(n[..(n.IndexOf('/', StringComparison.Ordinal) + 1)], StringComparison.OrdinalIgnoreCase)));
+        return name is null ? null : Path.Combine(CopiesOf(status.Recipe, status.Game!)?.FolderOf(1) ?? status.Game!.Folder, name);
     }
 
     /// <returns>Uma tarefa que termina quando todas as cópias fecharem.</returns>
     public async Task<Task<PlayResult>> PlayCopiesAsync(GameStatus status, Func<IReadOnlyList<PadState>> readPads, int players, ScreenArea screen)
     {
-        var folder = new GameFolder(status.Game!.Folder);
-        if (IsRunning(status.Recipe, status.Game)) throw new LaunchException(LaunchFailure.AlreadyOpen);
-        if (!status.Game.FullyInstalled) throw new GameNotReadyException();
-        EnsureSteamIsOpen();
         var devices = InstanceArguments.AssignDevices(readPads(), players);
-        var layout = Settings.Layouts.GetValueOrDefault(status.Recipe.Id);
-        IReadOnlyList<GameCopy> copies;
-        if (CopiesOf(status.Recipe, status.Game) is { } own)
-        {
-            if (!await Task.Run(() => own.IsCurrent).ConfigureAwait(true))
-            {
-                Log.Write($"{status.Recipe.Id}: pastas dos jogadores desatualizadas, montando de novo");
-                await InstallAsync(status, new Progress<InstallProgress>(), CancellationToken.None).ConfigureAwait(true);
-            }
-
-            copies = InstanceLauncher.Prepare(status.Recipe, own, devices, screen, layout);
-        }
-        else copies = InstanceLauncher.Prepare(status.Recipe, folder, status.Installed!, devices, screen, Settings.PhotonAppId, layout);
-
+        var copies = await PrepareCopiesAsync(status, devices, screen).ConfigureAwait(true);
         await GuardSavesAsync(status).ConfigureAwait(true);
         Log.Write($"{status.Recipe.Id}: abrindo {copies.Count} cópias ({string.Join(", ", devices.Select(d => d.Slot is { } slot ? $"controle {slot + 1}" : "teclado"))})");
         var started = DateTime.UtcNow;
@@ -504,7 +626,7 @@ public sealed class CoopService
             CopiesOpen = false;
             Log.Write($"{status.Recipe.Id}: não abriu ({ex.Message})");
             // As cópias já foram encerradas: a partida termina aqui.
-            ReturnSaves(status.Recipe, status.Game);
+            ReturnSaves(status.Recipe, status.Game!);
             throw;
         }
 
@@ -523,6 +645,24 @@ public sealed class CoopService
 
             return PlayEnd.Closed;
         }
+    }
+
+    /// <param name="users">Outro lugar para os saves e a configuração das cópias. Só o teste automático usa.</param>
+    private async Task<IReadOnlyList<GameCopy>> PrepareCopiesAsync(GameStatus status, IReadOnlyList<PlayerDevice> devices, ScreenArea screen, string? users = null)
+    {
+        if (IsRunning(status.Recipe, status.Game!)) throw new LaunchException(LaunchFailure.AlreadyOpen);
+        if (!status.Game!.FullyInstalled) throw new GameNotReadyException();
+        EnsureSteamIsOpen();
+        var layout = Settings.Layouts.GetValueOrDefault(status.Recipe.Id);
+        if (CopiesOf(status.Recipe, status.Game, users) is not { } own)
+            return InstanceLauncher.Prepare(status.Recipe, new GameFolder(status.Game.Folder), status.Installed!, devices, screen, Settings.PhotonAppId, layout);
+        if (!await Task.Run(() => own.IsCurrent).ConfigureAwait(true))
+        {
+            Log.Write($"{status.Recipe.Id}: pastas dos jogadores desatualizadas, montando de novo");
+            await InstallAsync(status, new Progress<InstallProgress>(), CancellationToken.None).ConfigureAwait(true);
+        }
+
+        return InstanceLauncher.Prepare(status.Recipe, own, devices, screen, layout);
     }
 
     private bool IsSteamOpen() => SteamFolder is not null && _options.Environment.IsRunning(Path.Combine(SteamFolder, "steam.exe"));
@@ -563,6 +703,7 @@ public sealed class CoopService
                 text.AppendLine(CultureInfo.InvariantCulture, $"pasta {game.Folder}; build {game.Build ?? "?"}; completo {game.FullyInstalled}; compatibilidade {status.Build}");
                 if (status.Installed is not { } record) continue;
                 text.AppendLine(CultureInfo.InvariantCulture, $"instalado em {record.InstalledAt:u}, build {record.GameBuild ?? "?"}, {record.Files.Count} arquivos");
+                if (recipe.Launch.SelfTest is not null) text.AppendLine(CultureInfo.InvariantCulture, $"teste automático: {FindSelfTest(status)?.ToString() ?? "não rodou"}");
                 var own = CopiesOf(recipe, game);
                 foreach (var file in own is null ? InstallerFor(game).FindChanges() : []) text.AppendLine(CultureInfo.InvariantCulture, $"  mudou: {file}");
                 var logs = Path.Combine(game.Folder, "BepInEx");

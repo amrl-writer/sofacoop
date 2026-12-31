@@ -314,5 +314,5 @@ public class PlayTests
 
     private static string LogPath(Couch couch) => Path.Combine(couch.GamePath, "BepInEx", "LogOutput.log");
 
-    private static void WriteLog(Couch couch, string text) => File.WriteAllText(LogPath(couch), text);
+    internal static void WriteLog(Couch couch, string text) => File.WriteAllText(LogPath(couch), text);
 }

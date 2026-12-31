@@ -52,7 +52,10 @@ public sealed class PlanScreen : Screen
         var screen = new ProgressScreen(Shell, Texts.ProgressDownloading, cancel);
         Shell.Go(screen);
         await Shell.Service.InstallAsync(_status, new Progress<InstallProgress>(screen.Report), cancel.Token);
+        var installed = Shell.Service.GetStatus(_status.Recipe);
         Shell.Go(new GameScreen(Shell, _status.Recipe, Texts.InstalledNow));
+        // A partir da tela do jogo: se o teste não abrir, tentar de novo repete o teste, não a instalação.
+        if (Shell.Service.NeedsSelfTest(installed)) SelfTestRun.Start(Shell, installed);
     }
 
     private static string FormatSize(long bytes) =>

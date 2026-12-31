@@ -13,6 +13,9 @@ public sealed class AppSettings
     /// <summary>Divisão da tela escolhida em cada receita. Sem escolha, vale a do mod.</summary>
     public Dictionary<string, SplitLayout> Layouts { get; init => field = value ?? []; } = [];
 
+    /// <summary>Resultado do teste automático de cada receita, com a versão de tudo que foi testado.</summary>
+    public Dictionary<string, string> SelfTests { get; init => field = value ?? []; } = [];
+
     /// <summary>Joy-Cons que já estiveram aqui: voltam sem SYNC. Fica só neste computador.</summary>
     public HashSet<string> JoyCons { get; init => field = value ?? []; } = [];
 

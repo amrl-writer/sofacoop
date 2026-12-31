@@ -16,6 +16,7 @@
   "launch": {
     "kind": "multiInstance",
     "inputIsolatedOn": "2026-12-30",
+    "selfTest": { "wake": "a", "probe": ["down", "up"] },
     "copies": {
       "launcher": "Game/ds3sc_launcher.exe",
       "locks": [

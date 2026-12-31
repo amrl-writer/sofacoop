@@ -126,8 +126,9 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
     }
 
     /// <summary>Põe de volta os saves de antes da partida que sumiram ou ficaram sem conteúdo durante ela.</summary>
+    /// <param name="everything">Ninguém jogou, foi só o teste automático: volta tudo que mudou.</param>
     /// <returns>Quantos arquivos voltaram.</returns>
-    public int End(IReadOnlyList<BackupPathOperation> operations)
+    public int End(IReadOnlyList<BackupPathOperation> operations, bool everything = false)
     {
         if (state.ReadSession() is not { } session) return 0;
         // O registro está em disco e pode ter sido adulterado: só vale o nome de uma pasta nossa.
@@ -135,7 +136,10 @@ internal sealed class SaveKeeper(StateStore state, GameFolder game, IDisk disk, 
         var returned = 0;
         foreach (var (operation, saved, target) in Files(operations, snapshot))
         {
-            if (File.Exists(target) ? !HasContent(target) && HasContent(saved) : operation.RestoreDeleted && !Directory.Exists(target)) PutBack(saved, target);
+            var lost = File.Exists(target)
+                ? everything ? FileHash.Compute(target) != FileHash.Compute(saved) : !HasContent(target) && HasContent(saved)
+                : (everything || operation.RestoreDeleted) && !Directory.Exists(target);
+            if (lost) PutBack(saved, target);
         }
 
         state.DeleteSession();

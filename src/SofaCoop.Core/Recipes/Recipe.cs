@@ -69,6 +69,9 @@ public sealed record LaunchInfo(LaunchKind Kind)
     /// <summary>Uma pasta de jogo por pessoa. Só para <see cref="LaunchKind.MultiInstance"/>.</summary>
     public CopySetup? Copies { get; init; }
 
+    /// <summary>Como o launcher testa o coop sozinho antes da primeira partida (ADR 0020).</summary>
+    public SelfTest? SelfTest { get; init; }
+
     public bool NeedsPhotonAppId => Arguments.Any(a => a.Contains("{photonAppId}", StringComparison.Ordinal));
 }
 

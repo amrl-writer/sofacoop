@@ -95,6 +95,60 @@ public static class InstanceLauncher
         }
     }
 
+    /// <summary>Abre as cópias, testa os controles com botões simulados e fecha tudo (ADR 0020).</summary>
+    public static async Task<SelfTestEnd> TestAsync(IReadOnlyList<GameCopy> copies, SelfTest setup, Action<string> log)
+    {
+        var pads = new SimulatedPads(copies.Count);
+        var games = new List<Process>();
+        using var isolation = InputIsolation.TryCreate(copies, pads.Read) ?? throw new LaunchException(LaunchFailure.NotIsolated, "nenhuma DLL serve neste jogo");
+        try
+        {
+            var closed = await OpenAsync(copies, p => isolation.FindProblemAsync(p, CheckTimeout), WindowTimeout, BetweenCopies, AfterLast, Keep).ConfigureAwait(false);
+            try
+            {
+                return await new ScreenTest(setup, copies.Count, pads, LookAsync, Task.Delay, log).RunAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is TimeoutException or LaunchException { Failure: LaunchFailure.CopyClosed })
+            {
+                // Abriu e isolou. Fechar ou travar aqui pode ser culpa dos botões do teste, e não impede de jogar.
+                log($"teste: interrompido, {(ex is TimeoutException ? "a janela travou" : "uma cópia fechou")}");
+                return SelfTestEnd.Unclear;
+            }
+            finally
+            {
+                foreach (var game in games) TryKill(game);
+                await Task.WhenAny(Task.WhenAll(games.Select(g => g.WaitForExitAsync()).Append(closed)), Task.Delay(TimeSpan.FromSeconds(10))).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            foreach (var game in games) game.Dispose();
+        }
+
+        // Um objeto só do teste: o outro é descartado quando a cópia fecha.
+        void Keep(Process process)
+        {
+            try
+            {
+                var own = Process.GetProcessById(process.Id);
+                games.Add(own);
+                _ = own.SafeHandle;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                throw new LaunchException(LaunchFailure.CopyClosed);
+            }
+        }
+
+        Task<byte[]?> LookAsync(int player)
+        {
+            var game = games[player];
+            if (game.HasExited) throw new LaunchException(LaunchFailure.CopyClosed);
+            game.Refresh();
+            return WindowCamera.LookAsync(game.MainWindowHandle);
+        }
+    }
+
     /// <summary>Tira da pasta do jogo a DLL de isolamento que uma queda de energia tenha deixado.</summary>
     public static void CleanUp(string executable)
     {
@@ -105,7 +159,7 @@ public static class InstanceLauncher
     /// Uma de cada vez: a cópia seguinte só abre depois que a janela da anterior aparece.
     /// Ou ficam todas abertas, ou nenhuma: se uma fecha ou não confirma o isolamento, as que esta chamada abriu são encerradas.
     /// </summary>
-    internal static async Task<Task> OpenAsync(IReadOnlyList<GameCopy> copies, Func<Process, Task<string?>> findProblem, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast)
+    internal static async Task<Task> OpenAsync(IReadOnlyList<GameCopy> copies, Func<Process, Task<string?>> findProblem, TimeSpan windowTimeout, TimeSpan between, TimeSpan afterLast, Action<Process>? started = null)
     {
         var opened = new List<Process>();
         var areas = copies.Select(c => c.Area).OfType<ScreenArea>().ToList();
@@ -117,6 +171,7 @@ public static class InstanceLauncher
             {
                 var process = await StartGameAsync(copy, windowTimeout).ConfigureAwait(false);
                 opened.Add(process);
+                started?.Invoke(process);
                 await CheckAsync(process).ConfigureAwait(false);
                 var limit = Stopwatch.StartNew();
                 while (limit.Elapsed < windowTimeout && !process.HasExited)
@@ -186,7 +241,7 @@ public static class InstanceLauncher
         }
     }
 
-    private static Process? FindRunning(string executable)
+    internal static Process? FindRunning(string executable)
     {
         Process? found = null;
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable)))
@@ -229,13 +284,13 @@ public static class InstanceLauncher
         foreach (var process in copies) process.Dispose();
     }
 
-    private static void TryKill(Process process)
+    internal static void TryKill(Process process)
     {
         try
         {
             process.Kill(entireProcessTree: true);
         }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or AggregateException)
         {
             // Já estava fechando. As outras ainda precisam ser encerradas.
         }

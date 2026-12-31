@@ -21,6 +21,7 @@ namespace SofaCoop.Platform.Install;
 /// </summary>
 public sealed partial class GameCopies
 {
+    private static readonly TimeSpan ReleaseTimeout = TimeSpan.FromSeconds(15);
     private const string MarkerName = "sofacoop.json";
     private const long LinkFromBytes = 1024 * 1024;
     private const long SpaceMarginBytes = 64L * 1024 * 1024;
@@ -37,7 +38,8 @@ public sealed partial class GameCopies
         _game = new GameFolder(game.Folder);
         // No mesmo disco do jogo, que é onde link físico funciona.
         Root = Path.Combine(Path.GetDirectoryName(_game.Root)!, "SofaCoop", recipe.Id);
-        Users = Path.Combine(usersFolder, recipe.Id);
+        // O jogo abre em outra pasta: um caminho relativo apontaria para outro lugar, e ele ignoraria a configuração.
+        Users = Path.GetFullPath(Path.Combine(usersFolder, recipe.Id));
     }
 
     public string Root { get; }
@@ -322,10 +324,27 @@ public sealed partial class GameCopies
         if (leaving != folder)
         {
             DeleteTree(leaving);
-            Directory.Move(folder, leaving);
+            MoveWhenFree(folder, leaving);
         }
 
         DeleteTree(leaving);
+    }
+
+    /// <summary>Logo depois de fechar, o Windows ainda segura os arquivos do jogo por alguns instantes.</summary>
+    private static void MoveWhenFree(string from, string to)
+    {
+        for (var limit = Stopwatch.StartNew(); ;)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && limit.Elapsed < ReleaseTimeout)
+            {
+                Thread.Sleep(250);
+            }
+        }
     }
 
     private void TryDiscard(string folder)

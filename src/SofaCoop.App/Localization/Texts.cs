@@ -55,6 +55,13 @@ public static class Texts
     public static string RestoredClean => Get();
     public static string RestoredKept => Get();
     public static string RestoredAside => Get();
+    public static string SelfTestTitle => Get();
+    public static string SelfTestHint => Get();
+    public static string SelfTestPassed => Get();
+    public static string SelfTestLeaked => Get();
+    public static string SelfTestModFailed => Get();
+    public static string SelfTestUnclear => Get();
+    public static string ExperimentalTested => Get();
     public static string InstalledNow => Get();
     public static string PlanTitle => Get();
     public static string PlanDownload => Get();

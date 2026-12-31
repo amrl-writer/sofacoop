@@ -21,7 +21,8 @@ public sealed class GameScreen : Screen
     private const int MaxActions = 4;
 
     /// <param name="played">Como terminou a partida que acabou de fechar.</param>
-    public GameScreen(Shell shell, Recipe recipe, string? notice = null, PlayResult? played = null) : base(shell)
+    /// <param name="trouble">O que deu errado antes de chegar aqui.</param>
+    public GameScreen(Shell shell, Recipe recipe, string? notice = null, PlayResult? played = null, string? trouble = null) : base(shell)
     {
         _played = played;
         _status = shell.Service.GetStatus(recipe);
@@ -31,7 +32,7 @@ public sealed class GameScreen : Screen
         Players = Texts.PlayerCount(recipe.Players);
         Seats = Enumerable.Range(0, recipe.Players.Max).ToList();
         View = Texts.ScreenLong(recipe.PlayersSee);
-        Warning = FindTrouble() ?? FindWarning();
+        Warning = trouble ?? FindTrouble() ?? FindWarning();
         // Com tudo junto não cabe. Sai o que o B e o Esc já fazem.
         Actions = BuildActions().Take(MaxActions).ToList();
         Steps = _status.Installed is null ? [] : recipe.HowToPlay.Select((text, i) => $"{i + 1}. {text}").ToList();
@@ -78,6 +79,7 @@ public sealed class GameScreen : Screen
         : _status.Game is null ? Texts.GameMissingHint
         : _status.Build == BuildCompatibility.Changed ? Texts.BuildChangedHint
         : Standalone ? Texts.StandaloneHint
+        : _status.Installed is not null && Shell.Service.FindSelfTest(_status) is { } tested ? tested == SelfTestEnd.Passed ? _status.Recipe.Status == RecipeStatus.Experimental ? Texts.ExperimentalTested : null : Texts.SelfTestUnclear
         : _status.Recipe.Status == RecipeStatus.Experimental ? Texts.ExperimentalHint
         : null;
 
@@ -92,7 +94,7 @@ public sealed class GameScreen : Screen
             // Receita bloqueada depois de instalada: só resta voltar.
             var blocked = recipe.Status == RecipeStatus.Broken;
             var changed = _status.Build == BuildCompatibility.Changed;
-            if (!blocked) yield return Action(changed ? Texts.PlayAnyway : Standalone ? Texts.OpenProgram : Texts.PlayCoop, Play, primary: true);
+            if (!blocked) yield return new ScreenAction(changed ? Texts.PlayAnyway : Standalone ? Texts.OpenProgram : Texts.PlayCoop, new ActionCommand(Shell, PlayAsync), true);
             if ((changed || _played?.Mod == ModHealth.Broken) && !blocked) yield return new ScreenAction(Texts.LookForUpdate, new ActionCommand(Shell, OpenModPage), false);
             yield return new ScreenAction(Standalone ? Texts.RemoveProgram : Texts.Restore, new ActionCommand(Shell, RestoreAsync), blocked);
         }
@@ -112,6 +114,14 @@ public sealed class GameScreen : Screen
 
         if (Shell.Service.HasSaveCopies(_status)) yield return new ScreenAction(Texts.SavesOpen, new ActionCommand(Shell, () => SavesScreen.OpenAsync(Shell, _status)), false);
         yield return Action(Texts.GoBack, Back, primary: recipe.Status == RecipeStatus.Broken && _status.Installed is null);
+    }
+
+    private Task PlayAsync()
+    {
+        // O jogo, o mod ou o launcher mudou desde o último teste, ou ele não chegou a rodar.
+        if (Shell.Service.NeedsSelfTest(_status)) return SelfTestRun.StartAsync(Shell, _status, Play);
+        Play();
+        return Task.CompletedTask;
     }
 
     private void Play()

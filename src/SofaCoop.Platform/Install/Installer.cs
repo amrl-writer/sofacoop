@@ -129,13 +129,13 @@ public sealed class Installer
 
     /// <summary>Chamar com o jogo já fechado.</summary>
     /// <returns>Quantos saves apagados durante a partida voltaram.</returns>
-    public int EndSession(IReadOnlyList<BackupPathOperation> saves)
+    public int EndSession(IReadOnlyList<BackupPathOperation> saves, bool everything = false)
     {
         using var _ = _state.Lock();
         try
         {
             _saves.FinishRestore(saves);
-            return _saves.End(saves);
+            return _saves.End(saves, everything);
         }
         catch (Exception ex) when (Translate(ex) is { } failure)
         {

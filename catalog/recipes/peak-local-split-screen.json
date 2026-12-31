@@ -6,7 +6,19 @@
   "players": { "min": 2, "max": 4 },
   "testedGameBuilds": [],
   "status": "experimental",
-  "launch": { "kind": "steam" },
+  "launch": {
+    "kind": "steam",
+    "selfTest": {
+      "arguments": ["-splitscreen-autotest", "-players", "2", "-airport-only"],
+      "expect": [
+        "[SplitScreen] test spawn: passed",
+        "[SplitScreen] test player 1 controller steers only player 1: passed",
+        "[SplitScreen] test player 2 controller steers only player 2: passed",
+        "[SplitScreen] test split cameras: passed",
+        "[SplitScreen] test finished, quitting"
+      ]
+    }
+  },
   "howToPlay": [
     "Se a Steam perguntar, escolha DX12.",
     "No menu do PEAK, escolha \"Split the screen\".",

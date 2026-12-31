@@ -70,6 +70,13 @@ public static partial class RecipeReader
         if (r.Launch.Kind == LaunchKind.MultiInstance && r.Status != RecipeStatus.Broken && r.Launch.InputIsolatedOn is null)
             yield return "multiInstance exige launch.inputIsolatedOn: sem isolamento medido, a receita fica broken";
         if (r.Launch.Kind != LaunchKind.MultiInstance && r.Launch.InputIsolatedOn is not null) yield return "launch.inputIsolatedOn só vale para multiInstance";
+        if (r.Launch.SelfTest is { } test)
+        {
+            foreach (var problem in test.FindProblems(r.Launch.Kind)) yield return problem;
+            // Sem pasta própria, os botões do teste mexeriam no save de verdade.
+            if (r.Launch.Kind == LaunchKind.MultiInstance && r.Launch.Copies is null) yield return "selfTest no multiInstance exige copies";
+        }
+
         if (r.Launch.Layout is { } layout)
         {
             if (r.Launch.Kind != LaunchKind.Steam) yield return "launch.layout só vale para steam";

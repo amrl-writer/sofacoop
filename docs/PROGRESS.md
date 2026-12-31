@@ -10,6 +10,7 @@
 | 3. Interface | Concluída. Fluxo inteiro só com controle, com capturas no CI |
 | 4. Pesquisa Souls | Concluída. O dono aceitou emulador de Steam se for tudo automático |
 | Extra. Catálogo e busca | Concluída: 50.830 jogos, 15 receitas (ADR 0008 a 0010 e 0014) |
+| Extra. Teste automático | No programa, com PEAK e Dark Souls III (ADR 0020) |
 | 5. Souls | Dark Souls III no programa, `experimental`: instala, abre, separa controles e saves, e desfaz (ADR 0019). Falta gente jogando |
 | 6. Lançamento | A fazer |
 
@@ -53,7 +54,15 @@
 
 - **Dark Souls III pelo programa** (2026-12-30, ADR 0019), pelo mesmo código da tela, com controles simulados: baixar, montar, abrir, isolar, dividir a tela lado a lado e empilhada, escrever o nome só com o controle, saves separados com cópia antes da partida, sessão de coop com senha sorteada, fechar e desfazer. O jogo da Steam ficou igual (89 arquivos, lidos um a um). Aberto de novo depois das correções da revisão: janelas no lugar e sem borda.
 
+- **Teste automático antes da primeira partida** (2026-12-30, ADR 0020), pelo mesmo código da tela, neste PC:
+  - PEAK: o mod se testou no jogo real e o launcher aprovou em 153 s, da abertura ao fechamento.
+  - Dark Souls III: aprovado três vezes seguidas com o método final. Em cada uma, 12 apertos: de 40 a 42 pontos mudaram na tela de quem apertou e nenhum na do outro.
+  - **Prova contrária**, no Dark Souls III: com as duas cópias ligadas de propósito ao controle 1, as duas telas mudaram (40 e 42), o launcher reprovou e desinstalou.
+  - Nos dois jogos, a pasta da Steam ficou igual depois de desfazer, e os saves também.
+  - O próprio teste revelou três defeitos, corrigidos: desfazer logo depois de fechar falhava porque o Windows ainda segurava a pasta; item de menu que pisca parecia vazamento; e a abertura podia comer um botão e levar o teste a "sair do jogo".
+
 ## Não testado
+- Teste automático: a tela do launcher do começo ao fim no jogo real (foi pelo mesmo código, sem a janela), outro computador, e mais de 2 jogadores.
 - Dark Souls III: a tela do launcher usada até o fim no jogo real, controles de verdade, tecla e mouse nas pastas novas, partida longa, chefe, e se o aviso do firewall some na segunda vez.
 - **Joy-Con de verdade, de nenhum dos dois Switch.** Os formatos vêm de documentação da comunidade. Também não: o ViGEmBus instalado, o controle virtual dentro de um jogo e o alcance do Bluetooth com quatro Joy-Cons.
 - Tela inicial nova numa TV, com controle de verdade.
@@ -90,6 +99,7 @@
 - Isolamento (ADR 0018), testado com um programa falso e a `dinput8.dll`: controle, tecla, movimento e clique só chegam à cópia do dono; cópia que não confirma derruba todas; a DLL sai no fim. **Não testado:** jogo real, teclado, mouse e controle físicos chegando a uma cópia, as DLLs `xinput*` e vibração. O Defender acusou `version.dll` e `winmm.dll`, que saíram do projeto. Se acusar outra, parar e avisar o dono.
 - Revisão independente do isolamento: 12 achados corrigidos ou anotados como limite no ADR 0018. DLL de controle trazida por outra DLL já vem isolada na primeira leitura. A primeira versão dessa correção travava a abertura; a atual abriu 80 cópias falsas seguidas sem travar, inclusive lendo por `xinput1_3`, `1_4` e `9_1_0`. A vibração, a camada da Steam e a queda do launcher foram corrigidas, mas **não testadas**.
 - O dono não tem tempo de testar à mão: medir tudo sozinho, com aparelhos simulados e comparação de imagens.
+- Teste automático nos próximos: R.E.P.O. e Skyrim precisam estar instalados para escrever a receita do teste. Valheim e Gang Beasts seguem `experimental`, sem teste. O dono autorizou desinstalar o Dark Souls III depois da prova: para mexer nele de novo, é preciso baixar outra vez.
 - Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
 - Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.
