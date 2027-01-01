@@ -12,7 +12,7 @@
 | Extra. Catálogo e busca | Concluída: 50.830 jogos, 15 receitas (ADR 0008 a 0010 e 0014) |
 | Extra. Teste automático | No programa, com PEAK e Dark Souls III (ADR 0020) |
 | 5. Souls | Dark Souls III no programa, `experimental`: instala, abre, separa controles e saves, e desfaz (ADR 0019). Falta gente jogando |
-| 6. Lançamento | A fazer |
+| 6. Lançamento | `v0.1.0` publicada como versão de teste em 2027-01-01, com o repositório público, a pedido do dono. Gerada à mão a partir do `1fb854c`, com `SHA256SUMS` e licenças. Faltam `release.yml`, SBOM e atestado |
 
 ## Testado (automático, com jogo falso)
 - Instalar e voltar deixa a pasta idêntica: conteúdo, datas, atributos e pastas.
@@ -86,7 +86,7 @@
 - PEAK está instalado na máquina de desenvolvimento. DS3 também, desde 2026-12-30. Elden Ring e DSR **não**.
 - O PEAK 3.2.0 apaga ao abrir o save rápido (`quicksave.peak`) de versões antigas, com ou sem mod. O backup do launcher guarda uma cópia.
 - SDK do .NET 10 instalado na pasta do usuário, fora do PATH. Para abrir com dois cliques, gere o programa pronto: `dotnet publish src/SofaCoop.App -c Release -o artifacts/SofaCoop`.
-- `main` sem proteção: o plano da conta não permite em repositório privado (ADR 0003).
+- `main` sem proteção. O repositório agora é público, então já dá para ligar (ADR 0003).
 - Merge é local, por fast-forward (ADR 0003).
 
 ## Próxima tarefa
@@ -101,6 +101,6 @@
 - O dono não tem tempo de testar à mão: medir tudo sozinho, com aparelhos simulados e comparação de imagens.
 - Teste automático nos próximos: R.E.P.O. e Skyrim precisam estar instalados para escrever a receita do teste. Valheim e Gang Beasts seguem `experimental`, sem teste. O dono autorizou desinstalar o Dark Souls III depois da prova: para mexer nele de novo, é preciso baixar outra vez.
 - Skyrim: receita com o [ALYSLC](https://github.com/Joessarian/Adventurers-Like-You-Skyrim-Local-Co-op), mesma tela, 2 a 4 pessoas. O download é pelo Nexus. Depois do Dark Souls III.
-- Fase 6: `release.yml`, README completo e teste do `.exe` único. Parar antes de publicar.
+- Fase 6: `release.yml`, SBOM, atestado e teste do `.exe` em outro PC.
 - Conferir num navegador se o Ko-fi do Two Fingers tem download.
 - Atualizar o catálogo: `python tools/coletar-catalogo.py catalog/games.tsv` (uns 15 minutos), depois revisar a mudança.

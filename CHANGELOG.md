@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões: 
 
 ## [Não lançado]
 
+## [0.1.0] - 2027-01-01
+
+Primeira versão de teste.
+
 ### Alterado
 - Jogo que abre uma cópia por pessoa só pode ser jogado depois de medido que mouse, teclado e controle de um não mexem na tela do outro. O R.E.P.O. fica em pausa até passar.
 
